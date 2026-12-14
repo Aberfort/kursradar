@@ -1,0 +1,893 @@
+import { and, desc, eq, sql } from 'drizzle-orm';
+import { getDb } from '@/db';
+import {
+  benchmarkRates,
+  branches,
+  cities,
+  currencies,
+  currentRates,
+  districts,
+  networks,
+  rateReports,
+  syncLogs,
+  type BranchFeatures,
+  type WorkingHoursSchedule,
+} from '@/db/schema';
+import {
+  SEED_BENCHMARKS,
+  SEED_BRANCHES,
+  SEED_CITIES,
+  SEED_CURRENCIES,
+  SEED_DISTRICTS,
+  SEED_NETWORKS,
+  type CurrencyCode,
+} from '@/db/seed-data';
+import { calculateMedian, detectRateAnomaly } from '@/lib/anomaly-detector';
+import { calculateDistanceMeters } from '@/lib/geo';
+import { computeTrustScore } from '@/lib/trust-score';
+
+export interface CityDTO {
+  id: number;
+  slug: string;
+  nameUk: string;
+  nameLocativeUk: string;
+  centerLat: number;
+  centerLng: number;
+  defaultZoom: number;
+  branchCount: number;
+}
+
+export interface DistrictDTO {
+  id: number;
+  citySlug: string;
+  slug: string;
+  nameUk: string;
+  type: 'district' | 'metro';
+  lat: number;
+  lng: number;
+}
+
+export interface CurrencyDTO {
+  code: CurrencyCode;
+  nameUk: string;
+  nameGenitiveUk: string;
+  symbol: string;
+}
+
+export interface RateDTO {
+  currencyCode: CurrencyCode;
+  buyRate: number;
+  sellRate: number;
+  wholesaleBuyRate: number | null;
+  wholesaleSellRate: number | null;
+  wholesaleMinAmount: number;
+  source: string;
+  isQuarantined: boolean;
+  updatedAt: string;
+}
+
+export interface BranchWithRatesDTO {
+  id: number;
+  slug: string;
+  citySlug: string;
+  cityNameUk: string;
+  districtSlug: string | null;
+  districtNameUk: string | null;
+  networkName: string;
+  legalEntity: string | null;
+  nbuLicense: string | null;
+  addressUk: string;
+  landmarkUk: string | null;
+  lat: number;
+  lng: number;
+  phone: string | null;
+  workingHours: WorkingHoursSchedule;
+  features: BranchFeatures;
+  trustScore: number;
+  isVerified: boolean;
+  isPinned: boolean;
+  distanceMeters: number | null;
+  rates: RateDTO[];
+}
+
+export interface BenchmarkDTO {
+  providerKey: string;
+  providerName: string;
+  currencyCode: CurrencyCode;
+  buyRate: number;
+  sellRate: number;
+  updatedAt: string;
+}
+
+export interface ReportDTO {
+  id: number;
+  branchId: number;
+  branchTitle: string;
+  citySlug: string;
+  currencyCode: string;
+  reportType: string;
+  comment: string | null;
+  status: string;
+  createdAt: string;
+}
+
+export interface SyncLogDTO {
+  id: number;
+  adapterKey: string;
+  status: string;
+  updatedCount: number;
+  quarantinedCount: number;
+  message: string | null;
+  executedAt: string;
+}
+
+// =========================================================================
+// In-memory store (zero-config fallback when DATABASE_URL is not configured)
+// =========================================================================
+
+interface MemoryStore {
+  branches: BranchWithRatesDTO[];
+  benchmarks: BenchmarkDTO[];
+  reports: ReportDTO[];
+  syncLogs: SyncLogDTO[];
+  nextReportId: number;
+  nextSyncLogId: number;
+}
+
+const globalForStore = globalThis as unknown as { __kursRadarStore?: MemoryStore };
+
+function getMemoryStore(): MemoryStore {
+  if (!globalForStore.__kursRadarStore) {
+    const now = Date.now();
+    const networkMap = new Map(SEED_NETWORKS.map((n) => [n.id, n]));
+    const cityMap = new Map(SEED_CITIES.map((c) => [c.slug, c]));
+    const districtMap = new Map(
+      SEED_DISTRICTS.map((d) => [`${d.citySlug}:${d.slug}`, d])
+    );
+
+    const branchList: BranchWithRatesDTO[] = SEED_BRANCHES.map((b) => {
+      const net = networkMap.get(b.networkId)!;
+      const city = cityMap.get(b.citySlug)!;
+      const dist = districtMap.get(`${b.citySlug}:${b.districtSlug}`);
+
+      return {
+        id: b.id,
+        slug: b.slug,
+        citySlug: b.citySlug,
+        cityNameUk: city.nameUk,
+        districtSlug: dist?.slug ?? null,
+        districtNameUk: dist?.nameUk ?? null,
+        networkName: net.name,
+        legalEntity: net.legalEntity,
+        nbuLicense: net.nbuLicense,
+        addressUk: b.addressUk,
+        landmarkUk: b.landmarkUk,
+        lat: b.lat,
+        lng: b.lng,
+        phone: b.phone,
+        workingHours: b.workingHours,
+        features: b.features,
+        trustScore: b.trustScore,
+        isVerified: b.isVerified,
+        isPinned: b.isPinned,
+        distanceMeters: null,
+        rates: b.rates.map((r) => ({
+          currencyCode: r.currencyCode,
+          buyRate: r.buyRate,
+          sellRate: r.sellRate,
+          wholesaleBuyRate: r.wholesaleBuyRate ?? null,
+          wholesaleSellRate: r.wholesaleSellRate ?? null,
+          wholesaleMinAmount: r.wholesaleMinAmount ?? 1000,
+          source: r.source,
+          isQuarantined: false,
+          updatedAt: new Date(now - r.minutesAgo * 60_000).toISOString(),
+        })),
+      };
+    });
+
+    const benchmarkList: BenchmarkDTO[] = SEED_BENCHMARKS.map((bm) => ({
+      ...bm,
+      updatedAt: new Date(now - 15 * 60_000).toISOString(),
+    }));
+
+    globalForStore.__kursRadarStore = {
+      branches: branchList,
+      benchmarks: benchmarkList,
+      reports: [
+        {
+          id: 1,
+          branchId: 105,
+          branchTitle: 'Кит Валют — вул. Симона Петлюри, 30',
+          citySlug: 'kyiv',
+          currencyCode: 'USD',
+          reportType: 'mismatch',
+          comment: 'На касі продаж 41.90 замість 41.86',
+          status: 'new',
+          createdAt: new Date(now - 42 * 60_000).toISOString(),
+        },
+      ],
+      syncLogs: [
+        {
+          id: 1,
+          adapterKey: 'nbu_official',
+          status: 'success',
+          updatedCount: 5,
+          quarantinedCount: 0,
+          message: 'Початкові пілотні курси завантажено',
+          executedAt: new Date(now - 15 * 60_000).toISOString(),
+        },
+      ],
+      nextReportId: 2,
+      nextSyncLogId: 2,
+    };
+  }
+
+  return globalForStore.__kursRadarStore;
+}
+
+// =========================================================================
+// Public Read Queries
+// =========================================================================
+
+export async function getCurrencies(): Promise<CurrencyDTO[]> {
+  const db = getDb();
+  if (!db) {
+    return SEED_CURRENCIES.map((c) => ({
+      code: c.code,
+      nameUk: c.nameUk,
+      nameGenitiveUk: c.nameGenitiveUk,
+      symbol: c.symbol,
+    }));
+  }
+
+  const rows = await db
+    .select()
+    .from(currencies)
+    .orderBy(currencies.sortOrder);
+
+  return rows.map((r) => ({
+    code: r.code as CurrencyCode,
+    nameUk: r.nameUk,
+    nameGenitiveUk: r.nameGenitiveUk,
+    symbol: r.symbol,
+  }));
+}
+
+export async function getCities(): Promise<CityDTO[]> {
+  const db = getDb();
+  if (!db) {
+    const store = getMemoryStore();
+    return SEED_CITIES.map((c) => ({
+      id: c.id,
+      slug: c.slug,
+      nameUk: c.nameUk,
+      nameLocativeUk: c.nameLocativeUk,
+      centerLat: c.centerLat,
+      centerLng: c.centerLng,
+      defaultZoom: c.defaultZoom,
+      branchCount: store.branches.filter((b) => b.citySlug === c.slug).length,
+    }));
+  }
+
+  const rows = await db
+    .select({
+      id: cities.id,
+      slug: cities.slug,
+      nameUk: cities.nameUk,
+      nameLocativeUk: cities.nameLocativeUk,
+      centerLat: cities.centerLat,
+      centerLng: cities.centerLng,
+      defaultZoom: cities.defaultZoom,
+      branchCount: sql<number>`count(${branches.id})::int`,
+    })
+    .from(cities)
+    .leftJoin(branches, and(eq(branches.cityId, cities.id), eq(branches.isActive, true)))
+    .where(eq(cities.isActive, true))
+    .groupBy(cities.id)
+    .orderBy(desc(cities.population));
+
+  return rows;
+}
+
+export async function getCityBySlug(slug: string): Promise<CityDTO | null> {
+  const all = await getCities();
+  return all.find((c) => c.slug === slug.toLowerCase()) ?? null;
+}
+
+export async function getDistrictsByCity(citySlug: string): Promise<DistrictDTO[]> {
+  const db = getDb();
+  if (!db) {
+    return SEED_DISTRICTS.filter((d) => d.citySlug === citySlug.toLowerCase());
+  }
+
+  const rows = await db
+    .select({
+      id: districts.id,
+      citySlug: cities.slug,
+      slug: districts.slug,
+      nameUk: districts.nameUk,
+      type: districts.type,
+      lat: districts.lat,
+      lng: districts.lng,
+    })
+    .from(districts)
+    .innerJoin(cities, eq(cities.id, districts.cityId))
+    .where(eq(cities.slug, citySlug.toLowerCase()));
+
+  return rows.map((r) => ({
+    ...r,
+    type: r.type === 'metro' ? 'metro' : 'district',
+  }));
+}
+
+export async function getBenchmarks(currencyCode?: CurrencyCode): Promise<BenchmarkDTO[]> {
+  const db = getDb();
+  if (!db) {
+    const store = getMemoryStore();
+    return currencyCode
+      ? store.benchmarks.filter((b) => b.currencyCode === currencyCode)
+      : store.benchmarks;
+  }
+
+  const query = currencyCode
+    ? db
+        .select()
+        .from(benchmarkRates)
+        .where(eq(benchmarkRates.currencyCode, currencyCode))
+    : db.select().from(benchmarkRates);
+
+  const rows = await query;
+  return rows.map((r) => ({
+    providerKey: r.providerKey,
+    providerName: r.providerName,
+    currencyCode: r.currencyCode as CurrencyCode,
+    buyRate: Number(r.buyRate),
+    sellRate: Number(r.sellRate),
+    updatedAt: r.updatedAt.toISOString(),
+  }));
+}
+
+export async function getBranchesForCity(params: {
+  citySlug: string;
+  districtSlug?: string;
+  userLat?: number | null;
+  userLng?: number | null;
+  maxRadiusMeters?: number | null;
+}): Promise<BranchWithRatesDTO[]> {
+  const citySlug = params.citySlug.toLowerCase();
+  const districtSlug = params.districtSlug?.toLowerCase();
+  const db = getDb();
+
+  if (!db) {
+    const store = getMemoryStore();
+    let list = store.branches.filter((b) => b.citySlug === citySlug);
+    if (districtSlug) {
+      list = list.filter((b) => b.districtSlug === districtSlug);
+    }
+
+    return list
+      .map((b) => {
+        const distanceMeters =
+          params.userLat != null && params.userLng != null
+            ? calculateDistanceMeters(params.userLat, params.userLng, b.lat, b.lng)
+            : null;
+        return { ...b, distanceMeters };
+      })
+      .filter((b) =>
+        params.maxRadiusMeters && b.distanceMeters != null
+          ? b.distanceMeters <= params.maxRadiusMeters
+          : true
+      );
+  }
+
+  const hasGeo = params.userLat != null && params.userLng != null;
+  const distanceSql = hasGeo
+    ? sql<number>`ROUND(ST_Distance(${branches.location}::geography, ST_SetSRID(ST_MakePoint(${params.userLng}, ${params.userLat}), 4326)::geography))::int`
+    : sql<number | null>`NULL`;
+
+  const conditions = [eq(cities.slug, citySlug), eq(branches.isActive, true)];
+  if (districtSlug) {
+    conditions.push(eq(districts.slug, districtSlug));
+  }
+  if (hasGeo && params.maxRadiusMeters) {
+    conditions.push(
+      sql`ST_DWithin(${branches.location}::geography, ST_SetSRID(ST_MakePoint(${params.userLng}, ${params.userLat}), 4326)::geography, ${params.maxRadiusMeters})`
+    );
+  }
+
+  const branchRows = await db
+    .select({
+      id: branches.id,
+      slug: branches.slug,
+      citySlug: cities.slug,
+      cityNameUk: cities.nameUk,
+      districtSlug: districts.slug,
+      districtNameUk: districts.nameUk,
+      networkName: networks.name,
+      legalEntity: networks.legalEntity,
+      nbuLicense: networks.nbuLicense,
+      addressUk: branches.addressUk,
+      landmarkUk: branches.landmarkUk,
+      lat: branches.lat,
+      lng: branches.lng,
+      phone: branches.phone,
+      workingHours: branches.workingHours,
+      features: branches.features,
+      trustScore: branches.trustScore,
+      isVerified: branches.isVerified,
+      isPinned: branches.isPinned,
+      distanceMeters: distanceSql,
+    })
+    .from(branches)
+    .innerJoin(cities, eq(cities.id, branches.cityId))
+    .innerJoin(networks, eq(networks.id, branches.networkId))
+    .leftJoin(districts, eq(districts.id, branches.districtId))
+    .where(and(...conditions));
+
+  if (branchRows.length === 0) return [];
+
+  const rateRows = await db
+    .select()
+    .from(currentRates)
+    .where(eq(currentRates.isQuarantined, false));
+
+  const ratesByBranch = new Map<number, RateDTO[]>();
+  for (const r of rateRows) {
+    const arr = ratesByBranch.get(r.branchId) ?? [];
+    arr.push({
+      currencyCode: r.currencyCode as CurrencyCode,
+      buyRate: Number(r.buyRate),
+      sellRate: Number(r.sellRate),
+      wholesaleBuyRate: r.wholesaleBuyRate ? Number(r.wholesaleBuyRate) : null,
+      wholesaleSellRate: r.wholesaleSellRate ? Number(r.wholesaleSellRate) : null,
+      wholesaleMinAmount: r.wholesaleMinAmount ?? 1000,
+      source: r.source,
+      isQuarantined: r.isQuarantined,
+      updatedAt: r.updatedAt.toISOString(),
+    });
+    ratesByBranch.set(r.branchId, arr);
+  }
+
+  return branchRows.map((b) => ({
+    ...b,
+    rates: ratesByBranch.get(b.id) ?? [],
+  }));
+}
+
+export async function getBranchBySlug(slug: string): Promise<BranchWithRatesDTO | null> {
+  const db = getDb();
+  if (!db) {
+    const store = getMemoryStore();
+    return store.branches.find((b) => b.slug === slug) ?? null;
+  }
+
+  const rows = await db
+    .select({
+      id: branches.id,
+      slug: branches.slug,
+      citySlug: cities.slug,
+      cityNameUk: cities.nameUk,
+      districtSlug: districts.slug,
+      districtNameUk: districts.nameUk,
+      networkName: networks.name,
+      legalEntity: networks.legalEntity,
+      nbuLicense: networks.nbuLicense,
+      addressUk: branches.addressUk,
+      landmarkUk: branches.landmarkUk,
+      lat: branches.lat,
+      lng: branches.lng,
+      phone: branches.phone,
+      workingHours: branches.workingHours,
+      features: branches.features,
+      trustScore: branches.trustScore,
+      isVerified: branches.isVerified,
+      isPinned: branches.isPinned,
+    })
+    .from(branches)
+    .innerJoin(cities, eq(cities.id, branches.cityId))
+    .innerJoin(networks, eq(networks.id, branches.networkId))
+    .leftJoin(districts, eq(districts.id, branches.districtId))
+    .where(eq(branches.slug, slug))
+    .limit(1);
+
+  if (rows.length === 0) return null;
+  const branch = rows[0];
+
+  const rateRows = await db
+    .select()
+    .from(currentRates)
+    .where(and(eq(currentRates.branchId, branch.id), eq(currentRates.isQuarantined, false)));
+
+  return {
+    ...branch,
+    distanceMeters: null,
+    rates: rateRows.map((r) => ({
+      currencyCode: r.currencyCode as CurrencyCode,
+      buyRate: Number(r.buyRate),
+      sellRate: Number(r.sellRate),
+      wholesaleBuyRate: r.wholesaleBuyRate ? Number(r.wholesaleBuyRate) : null,
+      wholesaleSellRate: r.wholesaleSellRate ? Number(r.wholesaleSellRate) : null,
+      wholesaleMinAmount: r.wholesaleMinAmount ?? 1000,
+      source: r.source,
+      isQuarantined: r.isQuarantined,
+      updatedAt: r.updatedAt.toISOString(),
+    })),
+  };
+}
+
+// =========================================================================
+// Mutations (Reports, Rate Updates, Benchmarks, Admin)
+// =========================================================================
+
+export async function submitRateReport(input: {
+  branchId: number;
+  currencyCode: string;
+  reportType: 'mismatch' | 'closed' | 'no_cash' | 'confirmed';
+  comment?: string;
+  ipHash: string;
+}): Promise<{ id: number; newTrustScore: number; branchTitle: string }> {
+  const db = getDb();
+
+  if (!db) {
+    const store = getMemoryStore();
+    const branch = store.branches.find((b) => b.id === input.branchId);
+    if (!branch) {
+      throw new Error('Відділення не знайдено');
+    }
+
+    const branchTitle = `${branch.networkName} — ${branch.addressUk}`;
+    const report: ReportDTO = {
+      id: store.nextReportId++,
+      branchId: input.branchId,
+      branchTitle,
+      citySlug: branch.citySlug,
+      currencyCode: input.currencyCode,
+      reportType: input.reportType,
+      comment: input.comment ?? null,
+      status: 'new',
+      createdAt: new Date().toISOString(),
+    };
+    store.reports.unshift(report);
+
+    const recentMismatches = store.reports.filter(
+      (r) => r.branchId === input.branchId && r.reportType !== 'confirmed' && r.status === 'new'
+    ).length;
+    const recentConfirmations = store.reports.filter(
+      (r) => r.branchId === input.branchId && r.reportType === 'confirmed'
+    ).length;
+
+    branch.trustScore = computeTrustScore({
+      isVerified: branch.isVerified,
+      hasNbuLicense: Boolean(branch.nbuLicense),
+      minutesSinceUpdate: 10,
+      recentMismatchReports: recentMismatches,
+      recentConfirmations,
+    });
+
+    return { id: report.id, newTrustScore: branch.trustScore, branchTitle };
+  }
+
+  const [branchRow] = await db
+    .select({
+      id: branches.id,
+      addressUk: branches.addressUk,
+      networkName: networks.name,
+      nbuLicense: networks.nbuLicense,
+      isVerified: branches.isVerified,
+    })
+    .from(branches)
+    .innerJoin(networks, eq(networks.id, branches.networkId))
+    .where(eq(branches.id, input.branchId))
+    .limit(1);
+
+  if (!branchRow) {
+    throw new Error('Відділення не знайдено');
+  }
+
+  const [inserted] = await db
+    .insert(rateReports)
+    .values({
+      branchId: input.branchId,
+      currencyCode: input.currencyCode,
+      reportType: input.reportType,
+      comment: input.comment ?? null,
+      ipHash: input.ipHash,
+      status: 'new',
+    })
+    .returning({ id: rateReports.id });
+
+  const recentReports = await db
+    .select()
+    .from(rateReports)
+    .where(eq(rateReports.branchId, input.branchId));
+
+  const newTrustScore = computeTrustScore({
+    isVerified: branchRow.isVerified,
+    hasNbuLicense: Boolean(branchRow.nbuLicense),
+    minutesSinceUpdate: 15,
+    recentMismatchReports: recentReports.filter(
+      (r) => r.reportType !== 'confirmed' && r.status === 'new'
+    ).length,
+    recentConfirmations: recentReports.filter((r) => r.reportType === 'confirmed').length,
+  });
+
+  await db
+    .update(branches)
+    .set({ trustScore: newTrustScore })
+    .where(eq(branches.id, input.branchId));
+
+  return {
+    id: inserted.id,
+    newTrustScore,
+    branchTitle: `${branchRow.networkName} — ${branchRow.addressUk}`,
+  };
+}
+
+export async function updateBranchRate(input: {
+  branchId: number;
+  currencyCode: CurrencyCode;
+  buyRate: number;
+  sellRate: number;
+  wholesaleBuyRate?: number | null;
+  wholesaleSellRate?: number | null;
+  source: 'scraper' | 'telegram' | 'admin';
+}): Promise<{ quarantined: boolean; reason?: string }> {
+  const db = getDb();
+
+  if (!db) {
+    const store = getMemoryStore();
+    const branch = store.branches.find((b) => b.id === input.branchId);
+    if (!branch) throw new Error('Відділення не знайдено');
+
+    const peerRates = store.branches
+      .filter((b) => b.citySlug === branch.citySlug)
+      .flatMap((b) => b.rates)
+      .filter((r) => r.currencyCode === input.currencyCode && !r.isQuarantined);
+
+    const anomaly = detectRateAnomaly({
+      buyRate: input.buyRate,
+      sellRate: input.sellRate,
+      marketMedianBuy: calculateMedian(peerRates.map((r) => r.buyRate)),
+      marketMedianSell: calculateMedian(peerRates.map((r) => r.sellRate)),
+    });
+
+    const existing = branch.rates.find((r) => r.currencyCode === input.currencyCode);
+    const updatedRate: RateDTO = {
+      currencyCode: input.currencyCode,
+      buyRate: input.buyRate,
+      sellRate: input.sellRate,
+      wholesaleBuyRate: input.wholesaleBuyRate ?? existing?.wholesaleBuyRate ?? null,
+      wholesaleSellRate: input.wholesaleSellRate ?? existing?.wholesaleSellRate ?? null,
+      wholesaleMinAmount: existing?.wholesaleMinAmount ?? 1000,
+      source: input.source,
+      isQuarantined: anomaly.isAnomaly,
+      updatedAt: new Date().toISOString(),
+    };
+
+    if (existing) {
+      Object.assign(existing, updatedRate);
+    } else {
+      branch.rates.push(updatedRate);
+    }
+
+    return { quarantined: anomaly.isAnomaly, reason: anomaly.reason };
+  }
+
+  const peerRows = await db
+    .select({
+      buyRate: currentRates.buyRate,
+      sellRate: currentRates.sellRate,
+    })
+    .from(currentRates)
+    .where(
+      and(
+        eq(currentRates.currencyCode, input.currencyCode),
+        eq(currentRates.isQuarantined, false)
+      )
+    );
+
+  const anomaly = detectRateAnomaly({
+    buyRate: input.buyRate,
+    sellRate: input.sellRate,
+    marketMedianBuy: calculateMedian(peerRows.map((r) => Number(r.buyRate))),
+    marketMedianSell: calculateMedian(peerRows.map((r) => Number(r.sellRate))),
+  });
+
+  await db
+    .insert(currentRates)
+    .values({
+      branchId: input.branchId,
+      currencyCode: input.currencyCode,
+      buyRate: input.buyRate.toFixed(4),
+      sellRate: input.sellRate.toFixed(4),
+      wholesaleBuyRate: input.wholesaleBuyRate ? input.wholesaleBuyRate.toFixed(4) : null,
+      wholesaleSellRate: input.wholesaleSellRate ? input.wholesaleSellRate.toFixed(4) : null,
+      source: input.source,
+      isQuarantined: anomaly.isAnomaly,
+      updatedAt: new Date(),
+    })
+    .onConflictDoUpdate({
+      target: [currentRates.branchId, currentRates.currencyCode],
+      set: {
+        buyRate: input.buyRate.toFixed(4),
+        sellRate: input.sellRate.toFixed(4),
+        wholesaleBuyRate: input.wholesaleBuyRate ? input.wholesaleBuyRate.toFixed(4) : undefined,
+        wholesaleSellRate: input.wholesaleSellRate ? input.wholesaleSellRate.toFixed(4) : undefined,
+        source: input.source,
+        isQuarantined: anomaly.isAnomaly,
+        updatedAt: new Date(),
+      },
+    });
+
+  return { quarantined: anomaly.isAnomaly, reason: anomaly.reason };
+}
+
+export async function upsertBenchmarks(
+  items: Array<{
+    providerKey: string;
+    providerName: string;
+    currencyCode: CurrencyCode;
+    buyRate: number;
+    sellRate: number;
+  }>
+): Promise<void> {
+  const db = getDb();
+  const nowIso = new Date().toISOString();
+
+  if (!db) {
+    const store = getMemoryStore();
+    for (const item of items) {
+      const idx = store.benchmarks.findIndex(
+        (b) =>
+          b.providerKey === item.providerKey && b.currencyCode === item.currencyCode
+      );
+      const next: BenchmarkDTO = { ...item, updatedAt: nowIso };
+      if (idx >= 0) {
+        store.benchmarks[idx] = next;
+      } else {
+        store.benchmarks.push(next);
+      }
+    }
+    return;
+  }
+
+  for (const item of items) {
+    await db
+      .insert(benchmarkRates)
+      .values({
+        providerKey: item.providerKey,
+        providerName: item.providerName,
+        currencyCode: item.currencyCode,
+        buyRate: item.buyRate.toFixed(4),
+        sellRate: item.sellRate.toFixed(4),
+        updatedAt: new Date(),
+      })
+      .onConflictDoUpdate({
+        target: [benchmarkRates.providerKey, benchmarkRates.currencyCode],
+        set: {
+          buyRate: item.buyRate.toFixed(4),
+          sellRate: item.sellRate.toFixed(4),
+          updatedAt: new Date(),
+        },
+      });
+  }
+}
+
+export async function recordSyncLog(entry: {
+  adapterKey: string;
+  status: 'success' | 'partial' | 'error';
+  updatedCount: number;
+  quarantinedCount: number;
+  message?: string;
+}): Promise<void> {
+  const db = getDb();
+  if (!db) {
+    const store = getMemoryStore();
+    store.syncLogs.unshift({
+      id: store.nextSyncLogId++,
+      adapterKey: entry.adapterKey,
+      status: entry.status,
+      updatedCount: entry.updatedCount,
+      quarantinedCount: entry.quarantinedCount,
+      message: entry.message ?? null,
+      executedAt: new Date().toISOString(),
+    });
+    store.syncLogs = store.syncLogs.slice(0, 30);
+    return;
+  }
+
+  await db.insert(syncLogs).values({
+    adapterKey: entry.adapterKey,
+    status: entry.status,
+    updatedCount: entry.updatedCount,
+    quarantinedCount: entry.quarantinedCount,
+    message: entry.message ?? null,
+  });
+}
+
+export async function getAdminDashboardData(): Promise<{
+  mode: 'postgres' | 'memory';
+  branches: BranchWithRatesDTO[];
+  reports: ReportDTO[];
+  syncLogs: SyncLogDTO[];
+}> {
+  const db = getDb();
+  if (!db) {
+    const store = getMemoryStore();
+    return {
+      mode: 'memory',
+      branches: store.branches,
+      reports: store.reports,
+      syncLogs: store.syncLogs,
+    };
+  }
+
+  const allCities = await getCities();
+  const branchGroups = await Promise.all(
+    allCities.map((c) => getBranchesForCity({ citySlug: c.slug }))
+  );
+
+  const reportRows = await db
+    .select({
+      id: rateReports.id,
+      branchId: rateReports.branchId,
+      addressUk: branches.addressUk,
+      networkName: networks.name,
+      citySlug: cities.slug,
+      currencyCode: rateReports.currencyCode,
+      reportType: rateReports.reportType,
+      comment: rateReports.comment,
+      status: rateReports.status,
+      createdAt: rateReports.createdAt,
+    })
+    .from(rateReports)
+    .innerJoin(branches, eq(branches.id, rateReports.branchId))
+    .innerJoin(networks, eq(networks.id, branches.networkId))
+    .innerJoin(cities, eq(cities.id, branches.cityId))
+    .orderBy(desc(rateReports.createdAt))
+    .limit(50);
+
+  const logRows = await db
+    .select()
+    .from(syncLogs)
+    .orderBy(desc(syncLogs.executedAt))
+    .limit(30);
+
+  return {
+    mode: 'postgres',
+    branches: branchGroups.flat(),
+    reports: reportRows.map((r) => ({
+      id: r.id,
+      branchId: r.branchId,
+      branchTitle: `${r.networkName} — ${r.addressUk}`,
+      citySlug: r.citySlug,
+      currencyCode: r.currencyCode,
+      reportType: r.reportType,
+      comment: r.comment,
+      status: r.status,
+      createdAt: r.createdAt.toISOString(),
+    })),
+    syncLogs: logRows.map((l) => ({
+      ...l,
+      executedAt: l.executedAt.toISOString(),
+    })),
+  };
+}
+
+export async function resolveReportStatus(
+  reportId: number,
+  status: 'resolved' | 'dismissed'
+): Promise<void> {
+  const db = getDb();
+  if (!db) {
+    const store = getMemoryStore();
+    const item = store.reports.find((r) => r.id === reportId);
+    if (item) item.status = status;
+    return;
+  }
+
+  await db
+    .update(rateReports)
+    .set({ status })
+    .where(eq(rateReports.id, reportId));
+}

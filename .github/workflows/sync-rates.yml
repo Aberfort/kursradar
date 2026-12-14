@@ -1,0 +1,21 @@
+name: Sync Exchange Rates (Free Cron)
+
+on:
+  schedule:
+    # Кожні 30 хвилин з 06:00 до 19:00 UTC (08:00-21:00 за Києвом)
+    - cron: '*/30 6-19 * * *'
+  workflow_dispatch:
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger Next.js Sync Rates Endpoint
+        run: |
+          if [ -z "${{ secrets.SITE_URL }}" ] || [ -z "${{ secrets.CRON_SECRET }}" ]; then
+            echo "Set SITE_URL and CRON_SECRET in GitHub repository secrets."
+            exit 0
+          fi
+          curl --fail -sS -X POST "${{ secrets.SITE_URL }}/api/cron/sync-rates" \
+            -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
+            -H "Content-Type: application/json"

@@ -1,0 +1,202 @@
+import {
+  pgTable,
+  serial,
+  text,
+  integer,
+  boolean,
+  doublePrecision,
+  numeric,
+  timestamp,
+  jsonb,
+  geometry,
+  index,
+  uniqueIndex,
+} from 'drizzle-orm/pg-core';
+
+export interface WorkingHoursSchedule {
+  mon_fri: string; // e.g. "08:30-20:00"
+  sat: string;     // e.g. "09:00-19:00"
+  sun: string;     // e.g. "10:00-18:00" or "closed"
+}
+
+export interface BranchFeatures {
+  wholesale?: boolean;
+  new_bills?: boolean;
+  generator?: boolean;
+  no_commission?: boolean;
+}
+
+export const cities = pgTable('cities', {
+  id: serial('id').primaryKey(),
+  slug: text('slug').notNull().unique(),
+  nameUk: text('name_uk').notNull(),
+  nameLocativeUk: text('name_locative_uk').notNull(), // "у Києві", "у Львові", "у Полтаві"
+  centerLat: doublePrecision('center_lat').notNull(),
+  centerLng: doublePrecision('center_lng').notNull(),
+  defaultZoom: integer('default_zoom').notNull().default(12),
+  population: integer('population').notNull().default(0),
+  isActive: boolean('is_active').notNull().default(true),
+});
+
+export const districts = pgTable(
+  'districts',
+  {
+    id: serial('id').primaryKey(),
+    cityId: integer('city_id')
+      .notNull()
+      .references(() => cities.id, { onDelete: 'cascade' }),
+    slug: text('slug').notNull(),
+    nameUk: text('name_uk').notNull(),
+    type: text('type').notNull().default('district'), // 'district' | 'metro'
+    lat: doublePrecision('lat').notNull(),
+    lng: doublePrecision('lng').notNull(),
+    location: geometry('location', { type: 'point', mode: 'xy', srid: 4326 }),
+  },
+  (table) => [
+    uniqueIndex('districts_city_slug_idx').on(table.cityId, table.slug),
+    index('districts_location_gist_idx').using('gist', table.location),
+  ]
+);
+
+export const networks = pgTable('networks', {
+  id: serial('id').primaryKey(),
+  slug: text('slug').notNull().unique(),
+  name: text('name').notNull(),
+  legalEntity: text('legal_entity'),
+  nbuLicense: text('nbu_license'),
+  website: text('website'),
+  scraperKey: text('scraper_key'),
+  dataSourceType: text('data_source_type').notNull().default('scraper'), // 'scraper' | 'telegram' | 'manual' | 'api'
+  isPartner: boolean('is_partner').notNull().default(false),
+  partnerTier: text('partner_tier').notNull().default('free'), // 'free' | 'pro'
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const branches = pgTable(
+  'branches',
+  {
+    id: serial('id').primaryKey(),
+    networkId: integer('network_id')
+      .notNull()
+      .references(() => networks.id, { onDelete: 'cascade' }),
+    cityId: integer('city_id')
+      .notNull()
+      .references(() => cities.id, { onDelete: 'cascade' }),
+    districtId: integer('district_id').references(() => districts.id, {
+      onDelete: 'set null',
+    }),
+    slug: text('slug').notNull().unique(),
+    addressUk: text('address_uk').notNull(),
+    landmarkUk: text('landmark_uk'),
+    lat: doublePrecision('lat').notNull(),
+    lng: doublePrecision('lng').notNull(),
+    location: geometry('location', { type: 'point', mode: 'xy', srid: 4326 }),
+    phone: text('phone'),
+    workingHours: jsonb('working_hours').$type<WorkingHoursSchedule>().notNull(),
+    features: jsonb('features').$type<BranchFeatures>().notNull().default({}),
+    trustScore: integer('trust_score').notNull().default(85),
+    isVerified: boolean('is_verified').notNull().default(false),
+    isPinned: boolean('is_pinned').notNull().default(false),
+    isActive: boolean('is_active').notNull().default(true),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    index('branches_city_idx').on(table.cityId),
+    index('branches_district_idx').on(table.districtId),
+    index('branches_location_gist_idx').using('gist', table.location),
+  ]
+);
+
+export const currencies = pgTable('currencies', {
+  code: text('code').primaryKey(), // USD, EUR, PLN, GBP, CHF
+  nameUk: text('name_uk').notNull(),
+  nameGenitiveUk: text('name_genitive_uk').notNull(), // "долара", "євро", "злотого"
+  symbol: text('symbol').notNull(),
+  sortOrder: integer('sort_order').notNull().default(0),
+});
+
+export const currentRates = pgTable(
+  'current_rates',
+  {
+    id: serial('id').primaryKey(),
+    branchId: integer('branch_id')
+      .notNull()
+      .references(() => branches.id, { onDelete: 'cascade' }),
+    currencyCode: text('currency_code')
+      .notNull()
+      .references(() => currencies.code, { onDelete: 'cascade' }),
+    buyRate: numeric('buy_rate', { precision: 10, scale: 4 }).notNull(),
+    sellRate: numeric('sell_rate', { precision: 10, scale: 4 }).notNull(),
+    wholesaleBuyRate: numeric('wholesale_buy_rate', { precision: 10, scale: 4 }),
+    wholesaleSellRate: numeric('wholesale_sell_rate', { precision: 10, scale: 4 }),
+    wholesaleMinAmount: integer('wholesale_min_amount').default(1000),
+    source: text('source').notNull().default('scraper'), // 'scraper' | 'telegram' | 'admin'
+    isQuarantined: boolean('is_quarantined').notNull().default(false),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex('current_rates_branch_currency_idx').on(
+      table.branchId,
+      table.currencyCode
+    ),
+    index('current_rates_currency_idx').on(table.currencyCode),
+  ]
+);
+
+export const benchmarkRates = pgTable(
+  'benchmark_rates',
+  {
+    id: serial('id').primaryKey(),
+    providerKey: text('provider_key').notNull(), // 'nbu' | 'privatbank' | 'monobank'
+    providerName: text('provider_name').notNull(),
+    currencyCode: text('currency_code')
+      .notNull()
+      .references(() => currencies.code, { onDelete: 'cascade' }),
+    buyRate: numeric('buy_rate', { precision: 10, scale: 4 }).notNull(),
+    sellRate: numeric('sell_rate', { precision: 10, scale: 4 }).notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex('benchmark_provider_currency_idx').on(
+      table.providerKey,
+      table.currencyCode
+    ),
+  ]
+);
+
+export const rateReports = pgTable(
+  'rate_reports',
+  {
+    id: serial('id').primaryKey(),
+    branchId: integer('branch_id')
+      .notNull()
+      .references(() => branches.id, { onDelete: 'cascade' }),
+    currencyCode: text('currency_code').notNull(),
+    reportType: text('report_type').notNull(), // 'mismatch' | 'closed' | 'no_cash' | 'confirmed'
+    comment: text('comment'),
+    ipHash: text('ip_hash').notNull(),
+    status: text('status').notNull().default('new'), // 'new' | 'resolved' | 'dismissed'
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [index('rate_reports_branch_idx').on(table.branchId)]
+);
+
+export const syncLogs = pgTable('sync_logs', {
+  id: serial('id').primaryKey(),
+  adapterKey: text('adapter_key').notNull(),
+  status: text('status').notNull(), // 'success' | 'partial' | 'error'
+  updatedCount: integer('updated_count').notNull().default(0),
+  quarantinedCount: integer('quarantined_count').notNull().default(0),
+  message: text('message'),
+  executedAt: timestamp('executed_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const analyticsEvents = pgTable('analytics_events', {
+  id: serial('id').primaryKey(),
+  branchId: integer('branch_id').references(() => branches.id, {
+    onDelete: 'set null',
+  }),
+  eventType: text('event_type').notNull(), // 'open_route' | 'reveal_phone' | 'view_branch'
+  citySlug: text('city_slug'),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+});

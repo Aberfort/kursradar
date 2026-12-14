@@ -1,0 +1,280 @@
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import {
+  ArrowLeft,
+  BadgeCheck,
+  Building2,
+  Clock,
+  MapPin,
+  Navigation,
+  Phone,
+  ShieldCheck,
+  Zap,
+} from 'lucide-react';
+import { getBranchBySlug } from '@/lib/data/repository';
+import { formatFreshnessUk, isBranchOpenNow } from '@/lib/geo';
+import { formatRate } from '@/lib/utils';
+import { ReportRateWidget } from '@/components/branch/ReportRateWidget';
+
+export const revalidate = 300;
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+  const { slug } = await params;
+  const branch = await getBranchBySlug(slug);
+  if (!branch) return {};
+
+  const usd = branch.rates.find((r) => r.currencyCode === 'USD');
+
+  return {
+    title: `${branch.networkName} (${branch.addressUk}, ${branch.cityNameUk}) — курс валют`,
+    description: usd
+      ? `Актуальний курс валют у ${branch.networkName} за адресою ${branch.addressUk}, ${branch.cityNameUk}: USD ${formatRate(usd.buyRate)} / ${formatRate(usd.sellRate)} ₴. Графік роботи, маршрут та індекс довіри.`
+      : `Курс валют, графік роботи та маршрут до відділення ${branch.networkName} (${branch.addressUk}).`,
+  };
+}
+
+export default async function BranchDetailPage({
+  params,
+}: {
+  params: Promise<{ city: string; slug: string }>;
+}) {
+  const { slug } = await params;
+  const branch = await getBranchBySlug(slug);
+  if (!branch) notFound();
+
+  const openInfo = isBranchOpenNow(branch.workingHours);
+  const gmapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${branch.lat},${branch.lng}`;
+  const appleMapsUrl = `https://maps.apple.com/?daddr=${branch.lat},${branch.lng}`;
+
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'FinancialService',
+    name: `${branch.networkName} — ${branch.addressUk}`,
+    address: {
+      '@type': 'PostalAddress',
+      streetAddress: branch.addressUk,
+      addressLocality: branch.cityNameUk,
+      addressCountry: 'UA',
+    },
+    geo: {
+      '@type': 'GeoCoordinates',
+      latitude: branch.lat,
+      longitude: branch.lng,
+    },
+    telephone: branch.phone ?? undefined,
+  };
+
+  return (
+    <div className="mx-auto max-w-4xl space-y-6">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
+
+      <Link
+        href={`/${branch.citySlug}/usd`}
+        className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 hover:text-emerald-700"
+      >
+        <ArrowLeft className="h-4 w-4" />
+        Усі обмінники — {branch.cityNameUk}
+      </Link>
+
+      {/* Header Card */}
+      <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="text-2xl font-extrabold text-slate-900">
+                {branch.networkName}
+              </h1>
+              {branch.isVerified && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">
+                  <BadgeCheck className="h-3.5 w-3.5" />
+                  Верифіковано
+                </span>
+              )}
+            </div>
+
+            <p className="mt-2 flex items-center gap-1.5 text-base font-medium text-slate-700">
+              <MapPin className="h-4 w-4 text-emerald-600" />
+              {branch.cityNameUk}, {branch.addressUk}
+            </p>
+            {branch.landmarkUk && (
+              <p className="mt-0.5 text-sm text-slate-500">{branch.landmarkUk}</p>
+            )}
+          </div>
+
+          <span
+            className={`rounded-full px-3 py-1 text-xs font-semibold ${
+              openInfo.isOpen
+                ? 'bg-emerald-100 text-emerald-800'
+                : 'bg-rose-100 text-rose-700'
+            }`}
+          >
+            {openInfo.isOpen ? `Відчинено сьогодні: ${openInfo.todayHours}` : 'Зараз зачинено'}
+          </span>
+        </div>
+
+        {/* Features */}
+        <div className="mt-4 flex flex-wrap gap-2 text-xs">
+          {branch.nbuLicense && (
+            <span className="inline-flex items-center gap-1 rounded-lg bg-slate-100 px-2.5 py-1 font-medium text-slate-700">
+              <Building2 className="h-3.5 w-3.5 text-slate-500" />
+              {branch.legalEntity} ({branch.nbuLicense})
+            </span>
+          )}
+          {branch.features.wholesale && (
+            <span className="rounded-lg bg-emerald-50 px-2.5 py-1 font-medium text-emerald-800">
+              Оптовий обмін
+            </span>
+          )}
+          {branch.features.new_bills && (
+            <span className="rounded-lg bg-blue-50 px-2.5 py-1 font-medium text-blue-800">
+              Купюри нового зразка
+            </span>
+          )}
+          {branch.features.generator && (
+            <span className="inline-flex items-center gap-1 rounded-lg bg-amber-50 px-2.5 py-1 font-medium text-amber-800">
+              <Zap className="h-3.5 w-3.5" />
+              Працює з генератором
+            </span>
+          )}
+        </div>
+
+        {/* Primary actions */}
+        <div className="mt-5 flex flex-wrap gap-2.5 border-t border-slate-100 pt-4">
+          <a
+            href={gmapsUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-700"
+          >
+            <Navigation className="h-4 w-4" />
+            Маршрут у Google Maps
+          </a>
+          <a
+            href={appleMapsUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
+          >
+            Apple Maps
+          </a>
+          {branch.phone && (
+            <a
+              href={`tel:${branch.phone.replace(/[^\d+]/g, '')}`}
+              className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
+            >
+              <Phone className="h-4 w-4 text-emerald-600" />
+              {branch.phone}
+            </a>
+          )}
+        </div>
+      </div>
+
+      {/* Full Rates Table */}
+      <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+        <div className="border-b border-slate-100 px-6 py-4">
+          <h2 className="text-lg font-bold text-slate-900">
+            Актуальна таблиця курсів (роздріб та опт)
+          </h2>
+        </div>
+
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-sm">
+            <thead className="bg-slate-50 text-xs font-semibold uppercase text-slate-500">
+              <tr>
+                <th className="px-6 py-3">Валюта</th>
+                <th className="px-6 py-3">Купівля</th>
+                <th className="px-6 py-3">Продаж</th>
+                <th className="px-6 py-3">Опт (купівля / продаж)</th>
+                <th className="px-6 py-3">Оновлено</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {branch.rates.map((r) => {
+                const fresh = formatFreshnessUk(r.updatedAt);
+                return (
+                  <tr key={r.currencyCode} className="hover:bg-slate-50/70">
+                    <td className="px-6 py-3.5 font-bold text-slate-900">
+                      {r.currencyCode}
+                    </td>
+                    <td className="px-6 py-3.5 font-mono text-base font-bold text-slate-800">
+                      {formatRate(r.buyRate)} ₴
+                    </td>
+                    <td className="px-6 py-3.5 font-mono text-base font-bold text-emerald-700">
+                      {formatRate(r.sellRate)} ₴
+                    </td>
+                    <td className="px-6 py-3.5 font-mono text-xs text-slate-700">
+                      {r.wholesaleBuyRate && r.wholesaleSellRate ? (
+                        <div>
+                          <span className="font-semibold text-slate-900">
+                            {formatRate(r.wholesaleBuyRate)} / {formatRate(r.wholesaleSellRate)} ₴
+                          </span>
+                          <span className="ml-1.5 text-slate-500">
+                            (від {r.wholesaleMinAmount})
+                          </span>
+                        </div>
+                      ) : (
+                        <span className="text-slate-400">—</span>
+                      )}
+                    </td>
+                    <td className="px-6 py-3.5 text-xs text-slate-500">{fresh.label}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {/* Working Hours */}
+      <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+        <div className="flex items-center gap-2">
+          <Clock className="h-4 w-4 text-emerald-600" />
+          <h2 className="text-base font-bold text-slate-900">Графік роботи</h2>
+        </div>
+        <dl className="mt-3 grid gap-2 text-sm sm:grid-cols-3">
+          <div className="rounded-xl bg-slate-50 p-3">
+            <dt className="text-xs text-slate-500">Пн – Пт</dt>
+            <dd className="mt-0.5 font-semibold text-slate-900">
+              {branch.workingHours.mon_fri}
+            </dd>
+          </div>
+          <div className="rounded-xl bg-slate-50 p-3">
+            <dt className="text-xs text-slate-500">Субота</dt>
+            <dd className="mt-0.5 font-semibold text-slate-900">
+              {branch.workingHours.sat}
+            </dd>
+          </div>
+          <div className="rounded-xl bg-slate-50 p-3">
+            <dt className="text-xs text-slate-500">Неділя</dt>
+            <dd className="mt-0.5 font-semibold text-slate-900">
+              {branch.workingHours.sun}
+            </dd>
+          </div>
+        </dl>
+      </div>
+
+      {/* Trust & Report Widget */}
+      <ReportRateWidget
+        branchId={branch.id}
+        initialTrustScore={branch.trustScore}
+        defaultCurrency="USD"
+      />
+
+      <div className="flex items-start gap-2 rounded-xl border border-slate-200 bg-slate-100/70 p-4 text-xs text-slate-600">
+        <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-slate-500" />
+        <p>
+          Перед обміном великої суми рекомендуємо уточнити наявність готівки та актуальний
+          оптовий курс за телефоном відділення.
+        </p>
+      </div>
+    </div>
+  );
+}
