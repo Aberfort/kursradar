@@ -32,10 +32,10 @@ pnpm dev
 
 1. Створіть безкоштовний проєкт на [Neon](https://neon.tech) або [Supabase](https://supabase.com).
 2. Скопіюйте `.env.example` у `.env.local` та вставте `DATABASE_URL`.
-3. Накатіть схему та заповніть пілотні міста:
+3. Накатіть міграцію (вона автоматично увімкне `PostGIS`) та заповніть пілотні міста:
 
 ```bash
-pnpm db:push
+pnpm db:migrate
 pnpm db:seed
 ```
 

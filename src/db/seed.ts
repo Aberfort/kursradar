@@ -141,6 +141,7 @@ async function main() {
         slug: b.slug,
         addressUk: b.addressUk,
         landmarkUk: b.landmarkUk,
+        externalDeskId: b.externalDeskId ?? null,
         lat: b.lat,
         lng: b.lng,
         location: { x: b.lng, y: b.lat },
@@ -157,6 +158,7 @@ async function main() {
         set: {
           addressUk: b.addressUk,
           landmarkUk: b.landmarkUk,
+          externalDeskId: b.externalDeskId ?? null,
           lat: b.lat,
           lng: b.lng,
           location: { x: b.lng, y: b.lat },

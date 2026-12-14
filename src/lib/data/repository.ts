@@ -74,10 +74,12 @@ export interface BranchWithRatesDTO {
   districtSlug: string | null;
   districtNameUk: string | null;
   networkName: string;
+  networkSlug: string;
   legalEntity: string | null;
   nbuLicense: string | null;
   addressUk: string;
   landmarkUk: string | null;
+  externalDeskId: number | null;
   lat: number;
   lng: number;
   phone: string | null;
@@ -158,10 +160,12 @@ function getMemoryStore(): MemoryStore {
         districtSlug: dist?.slug ?? null,
         districtNameUk: dist?.nameUk ?? null,
         networkName: net.name,
+        networkSlug: net.slug,
         legalEntity: net.legalEntity,
         nbuLicense: net.nbuLicense,
         addressUk: b.addressUk,
         landmarkUk: b.landmarkUk,
+        externalDeskId: b.externalDeskId ?? null,
         lat: b.lat,
         lng: b.lng,
         phone: b.phone,
@@ -196,12 +200,12 @@ function getMemoryStore(): MemoryStore {
       reports: [
         {
           id: 1,
-          branchId: 105,
-          branchTitle: 'Кит Валют — вул. Симона Петлюри, 30',
+          branchId: 108,
+          branchTitle: 'Garant Money — вул. Вʼячеслава Чорновола, 37/1',
           citySlug: 'kyiv',
           currencyCode: 'USD',
           reportType: 'mismatch',
-          comment: 'На касі продаж 41.90 замість 41.86',
+          comment: 'На касі продаж 45.70 замість 45.60',
           status: 'new',
           createdAt: new Date(now - 42 * 60_000).toISOString(),
         },
@@ -404,10 +408,12 @@ export async function getBranchesForCity(params: {
       districtSlug: districts.slug,
       districtNameUk: districts.nameUk,
       networkName: networks.name,
+      networkSlug: networks.slug,
       legalEntity: networks.legalEntity,
       nbuLicense: networks.nbuLicense,
       addressUk: branches.addressUk,
       landmarkUk: branches.landmarkUk,
+      externalDeskId: branches.externalDeskId,
       lat: branches.lat,
       lng: branches.lng,
       phone: branches.phone,
@@ -470,10 +476,12 @@ export async function getBranchBySlug(slug: string): Promise<BranchWithRatesDTO 
       districtSlug: districts.slug,
       districtNameUk: districts.nameUk,
       networkName: networks.name,
+      networkSlug: networks.slug,
       legalEntity: networks.legalEntity,
       nbuLicense: networks.nbuLicense,
       addressUk: branches.addressUk,
       landmarkUk: branches.landmarkUk,
+      externalDeskId: branches.externalDeskId,
       lat: branches.lat,
       lng: branches.lng,
       phone: branches.phone,
@@ -630,6 +638,7 @@ export async function updateBranchRate(input: {
   sellRate: number;
   wholesaleBuyRate?: number | null;
   wholesaleSellRate?: number | null;
+  wholesaleMinAmount?: number | null;
   source: 'scraper' | 'telegram' | 'admin';
 }): Promise<{ quarantined: boolean; reason?: string }> {
   const db = getDb();
@@ -658,7 +667,7 @@ export async function updateBranchRate(input: {
       sellRate: input.sellRate,
       wholesaleBuyRate: input.wholesaleBuyRate ?? existing?.wholesaleBuyRate ?? null,
       wholesaleSellRate: input.wholesaleSellRate ?? existing?.wholesaleSellRate ?? null,
-      wholesaleMinAmount: existing?.wholesaleMinAmount ?? 1000,
+      wholesaleMinAmount: input.wholesaleMinAmount ?? existing?.wholesaleMinAmount ?? 1000,
       source: input.source,
       isQuarantined: anomaly.isAnomaly,
       updatedAt: new Date().toISOString(),
@@ -702,6 +711,7 @@ export async function updateBranchRate(input: {
       sellRate: input.sellRate.toFixed(4),
       wholesaleBuyRate: input.wholesaleBuyRate ? input.wholesaleBuyRate.toFixed(4) : null,
       wholesaleSellRate: input.wholesaleSellRate ? input.wholesaleSellRate.toFixed(4) : null,
+      wholesaleMinAmount: input.wholesaleMinAmount ?? 1000,
       source: input.source,
       isQuarantined: anomaly.isAnomaly,
       updatedAt: new Date(),
@@ -713,6 +723,7 @@ export async function updateBranchRate(input: {
         sellRate: input.sellRate.toFixed(4),
         wholesaleBuyRate: input.wholesaleBuyRate ? input.wholesaleBuyRate.toFixed(4) : undefined,
         wholesaleSellRate: input.wholesaleSellRate ? input.wholesaleSellRate.toFixed(4) : undefined,
+        wholesaleMinAmount: input.wholesaleMinAmount ?? undefined,
         source: input.source,
         isQuarantined: anomaly.isAnomaly,
         updatedAt: new Date(),

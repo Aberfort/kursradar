@@ -88,6 +88,7 @@ export const branches = pgTable(
     slug: text('slug').notNull().unique(),
     addressUk: text('address_uk').notNull(),
     landmarkUk: text('landmark_uk'),
+    externalDeskId: integer('external_desk_id'),
     lat: doublePrecision('lat').notNull(),
     lng: doublePrecision('lng').notNull(),
     location: geometry('location', { type: 'point', mode: 'xy', srid: 4326 }),

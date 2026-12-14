@@ -46,8 +46,8 @@ export function AdminClient({
     data?.branches[0]?.id ?? 101
   );
   const [currencyCode, setCurrencyCode] = useState<CurrencyCode>('USD');
-  const [buyRate, setBuyRate] = useState('41.45');
-  const [sellRate, setSellRate] = useState('41.80');
+  const [buyRate, setBuyRate] = useState('45.25');
+  const [sellRate, setSellRate] = useState('45.65');
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
