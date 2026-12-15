@@ -115,10 +115,10 @@ export default function AboutPage() {
           місто України, пройти верифікацію або налаштувати пряму передачу курсів через
           Telegram-бот чи API? Напишіть нам на{' '}
           <a
-            href="mailto:admin@kursradar.com.ua"
+            href="mailto:kursradar.ua@gmail.com"
             className="font-semibold text-emerald-800 underline"
           >
-            admin@kursradar.com.ua
+            kursradar.ua@gmail.com
           </a>
           .
         </p>

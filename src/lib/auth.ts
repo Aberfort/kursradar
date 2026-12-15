@@ -13,7 +13,7 @@ function getSessionSecret(): string {
 
 export function getAdminCredentials(): { email: string; password: string } {
   return {
-    email: process.env.ADMIN_EMAIL || 'admin@kursradar.com.ua',
+    email: process.env.ADMIN_EMAIL || 'kursradar.ua@gmail.com',
     password: process.env.ADMIN_PASSWORD || 'admin123',
   };
 }

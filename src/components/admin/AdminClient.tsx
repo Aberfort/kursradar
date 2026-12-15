@@ -55,7 +55,7 @@ export function AdminClient({
 }: AdminClientProps) {
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<AdminTab>('overview');
-  const [email, setEmail] = useState('admin@kursradar.com.ua');
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loginError, setLoginError] = useState<string | null>(null);
   const [syncing, setSyncing] = useState(false);
@@ -285,22 +285,22 @@ export function AdminClient({
 
   if (!isAuthenticated || !data) {
     return (
-      <div className="mx-auto max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-        <h1 className="text-xl font-bold text-slate-900">Вхід в адмінку КурсРадар</h1>
-        <p className="mt-1 text-xs text-slate-500">
-          Для локальної розробки за замовчуванням: <code>admin@kursradar.com.ua</code> /{' '}
-          <code>admin123</code> (змініть у <code>.env.local</code>).
+      <div className="mx-auto max-w-md rounded-2xl border border-[#E4E2D9] bg-white p-6 shadow-sm">
+        <h1 className="text-xl font-bold text-[#0E1A16]">Вхід в адмінку КурсРадар</h1>
+        <p className="mt-1 text-xs text-[#5A6560]">
+          Введіть облікові дані адміністратора (<code>ADMIN_EMAIL</code> / <code>ADMIN_PASSWORD</code>).
         </p>
 
         <form onSubmit={handleLogin} className="mt-5 space-y-4">
           <div>
-            <label className="block text-xs font-medium text-slate-700">Email</label>
+            <label className="block text-xs font-medium text-[#3F4A45]">Email</label>
             <input
               type="email"
               required
+              placeholder="kursradar.ua@gmail.com"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
+              className="mt-1 w-full rounded-xl border border-[#D8D5C9] px-3 py-2 text-sm"
             />
           </div>
           <div>

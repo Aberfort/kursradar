@@ -56,10 +56,10 @@ export default function TermsPage() {
           Якщо ви є представником фінансової установи та виявили неточність у даних вашого
           відділення або бажаєте видалити/оновити інформацію, зверніться на{' '}
           <a
-            href="mailto:admin@kursradar.com.ua"
+            href="mailto:kursradar.ua@gmail.com"
             className="font-semibold text-emerald-700 underline"
           >
-            admin@kursradar.com.ua
+            kursradar.ua@gmail.com
           </a>
           .
         </p>

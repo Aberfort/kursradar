@@ -55,10 +55,10 @@ export default function PrivacyPage() {
         <p>
           З будь-яких питань щодо захисту персональних даних звертайтесь на{' '}
           <a
-            href="mailto:admin@kursradar.com.ua"
+            href="mailto:kursradar.ua@gmail.com"
             className="font-semibold text-emerald-700 underline"
           >
-            admin@kursradar.com.ua
+            kursradar.ua@gmail.com
           </a>
           .
         </p>
