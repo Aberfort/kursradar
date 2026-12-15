@@ -761,6 +761,14 @@ export function CityExchangeExplorer({
                             aria-label="Верифіковано"
                           />
                         )}
+                        {branch.isPinned && (
+                          <span
+                            title="Партнерське розміщення: пріоритет у списку"
+                            className="rounded-md border border-[#E4E2D9] bg-[#F6F5F0] px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wider text-[#5A6560]"
+                          >
+                            Партнер
+                          </span>
+                        )}
                         <button
                           type="button"
                           onClick={(e) => {

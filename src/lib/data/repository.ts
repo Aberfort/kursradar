@@ -502,7 +502,7 @@ export async function getBranchesForCity(params: {
       features: branches.features,
       trustScore: branches.trustScore,
       isVerified: branches.isVerified,
-      isPinned: branches.isPinned,
+      isPinned: sql<boolean>`(${branches.isPinned} OR (${networks.partnerTier} = 'pro' AND (${networks.planUntil} IS NULL OR ${networks.planUntil} > now())))`,
       distanceMeters: distanceSql,
     })
     .from(branches)
@@ -570,7 +570,7 @@ export async function getBranchBySlug(slug: string): Promise<BranchWithRatesDTO 
       features: branches.features,
       trustScore: branches.trustScore,
       isVerified: branches.isVerified,
-      isPinned: branches.isPinned,
+      isPinned: sql<boolean>`(${branches.isPinned} OR (${networks.partnerTier} = 'pro' AND (${networks.planUntil} IS NULL OR ${networks.planUntil} > now())))`,
     })
     .from(branches)
     .innerJoin(cities, eq(cities.id, branches.cityId))
@@ -720,7 +720,7 @@ export async function updateBranchRate(input: {
   wholesaleBuyRate?: number | null;
   wholesaleSellRate?: number | null;
   wholesaleMinAmount?: number | null;
-  source: 'scraper' | 'telegram' | 'admin';
+  source: 'scraper' | 'telegram' | 'admin' | 'partner';
 }): Promise<{ quarantined: boolean; reason?: string }> {
   const db = getDb();
 

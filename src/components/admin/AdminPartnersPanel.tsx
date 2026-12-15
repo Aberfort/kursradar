@@ -1,0 +1,178 @@
+'use client';
+
+import { useState } from 'react';
+import { Crown, Loader2, UserPlus } from 'lucide-react';
+
+interface Props {
+  networks: { slug: string; name: string }[];
+}
+
+async function post(body: unknown) {
+  const res = await fetch('/api/admin/partners', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || 'Помилка');
+  return data;
+}
+
+export function AdminPartnersPanel({ networks }: Props) {
+  const [networkSlug, setNetworkSlug] = useState(networks[0]?.slug ?? '');
+  const [email, setEmail] = useState('');
+  const [name, setName] = useState('');
+  const [tier, setTier] = useState<'free' | 'pro'>('pro');
+  const [months, setMonths] = useState('1');
+  const [busy, setBusy] = useState<string | null>(null);
+  const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null);
+
+  async function createUser(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy('user');
+    setResult(null);
+    try {
+      const r = await post({ action: 'create_user', networkSlug, email, name });
+      setResult({
+        ok: true,
+        text: `Акаунт створено. Логін: ${r.email} · Пароль (показується один раз): ${r.password}`,
+      });
+      setEmail('');
+      setName('');
+    } catch (err) {
+      setResult({ ok: false, text: err instanceof Error ? err.message : 'Помилка' });
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function savePlan(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy('plan');
+    setResult(null);
+    try {
+      const m = Math.max(1, Number(months) || 1);
+      const planUntil =
+        tier === 'pro' ? new Date(Date.now() + m * 30 * 24 * 3600 * 1000).toISOString() : null;
+      const r = await post({ action: 'set_plan', networkSlug, tier, planUntil });
+      setResult({
+        ok: true,
+        text: `${r.name}: тариф ${String(r.tier).toUpperCase()}${
+          r.planUntil ? ` до ${new Date(r.planUntil).toLocaleDateString('uk-UA')}` : ''
+        }`,
+      });
+    } catch (err) {
+      setResult({ ok: false, text: err instanceof Error ? err.message : 'Помилка' });
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  const field =
+    'rounded-xl border border-[#E4E2D9] bg-[#F6F5F0] px-3 py-2.5 text-sm outline-none focus:border-[#0E1A16]';
+
+  return (
+    <section className="mx-auto mt-8 max-w-7xl rounded-3xl border border-[#E4E2D9] bg-white p-6 sm:p-8">
+      <span className="font-mono text-[11px] font-bold uppercase tracking-widest text-[#0F4C3A]">
+        B2B
+      </span>
+      <h2 className="mt-1 text-xl font-extrabold tracking-tight text-[#0E1A16]">
+        Партнери: акаунти та тарифи
+      </h2>
+
+      <div className="mt-4">
+        <label className="block text-[11px] font-semibold text-[#5A6560]">Мережа</label>
+        <select
+          value={networkSlug}
+          onChange={(e) => setNetworkSlug(e.target.value)}
+          className={`${field} mt-1 w-full sm:w-96`}
+        >
+          {networks.map((n) => (
+            <option key={n.slug} value={n.slug}>
+              {n.name}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      <div className="mt-5 grid gap-6 lg:grid-cols-2">
+        <form onSubmit={createUser} className="space-y-3 rounded-2xl border border-[#EFECE3] p-4">
+          <h3 className="flex items-center gap-2 text-sm font-extrabold text-[#0E1A16]">
+            <UserPlus className="h-4 w-4" /> Новий акаунт партнера
+          </h3>
+          <input
+            required
+            type="email"
+            placeholder="Email партнера"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            className={`${field} w-full`}
+          />
+          <input
+            required
+            placeholder="Ім’я контактної особи"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            className={`${field} w-full`}
+          />
+          <button
+            type="submit"
+            disabled={busy === 'user'}
+            className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-[#0E1A16] px-4 py-2.5 text-sm font-extrabold text-[#C8F169] hover:bg-[#13231E] disabled:opacity-60"
+          >
+            {busy === 'user' && <Loader2 className="h-4 w-4 animate-spin" />}
+            Створити та згенерувати пароль
+          </button>
+        </form>
+
+        <form onSubmit={savePlan} className="space-y-3 rounded-2xl border border-[#EFECE3] p-4">
+          <h3 className="flex items-center gap-2 text-sm font-extrabold text-[#0E1A16]">
+            <Crown className="h-4 w-4" /> Тариф мережі
+          </h3>
+          <div className="flex gap-3">
+            <select
+              value={tier}
+              onChange={(e) => setTier(e.target.value as 'free' | 'pro')}
+              className={`${field} flex-1`}
+            >
+              <option value="pro">PRO</option>
+              <option value="free">Free</option>
+            </select>
+            {tier === 'pro' && (
+              <input
+                type="number"
+                min={1}
+                max={36}
+                value={months}
+                onChange={(e) => setMonths(e.target.value)}
+                className={`${field} w-28`}
+                aria-label="Місяців"
+                title="Кількість місяців"
+              />
+            )}
+          </div>
+          <button
+            type="submit"
+            disabled={busy === 'plan'}
+            className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-[#0E1A16] px-4 py-2.5 text-sm font-extrabold text-[#C8F169] hover:bg-[#13231E] disabled:opacity-60"
+          >
+            {busy === 'plan' && <Loader2 className="h-4 w-4 animate-spin" />}
+            Зберегти тариф
+          </button>
+        </form>
+      </div>
+
+      {result && (
+        <p
+          className={`mt-4 rounded-xl border px-4 py-2.5 text-sm font-semibold break-all ${
+            result.ok
+              ? 'border-[#0F4C3A]/20 bg-[#0F4C3A]/8 text-[#0F4C3A]'
+              : 'border-rose-300 bg-rose-50 text-rose-700'
+          }`}
+        >
+          {result.text}
+        </p>
+      )}
+    </section>
+  );
+}

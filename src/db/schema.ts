@@ -69,6 +69,7 @@ export const networks = pgTable('networks', {
   dataSourceType: text('data_source_type').notNull().default('scraper'), // 'scraper' | 'telegram' | 'manual' | 'api'
   isPartner: boolean('is_partner').notNull().default(false),
   partnerTier: text('partner_tier').notNull().default('free'), // 'free' | 'pro'
+  planUntil: timestamp('plan_until', { withTimezone: true }),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
 });
 
@@ -216,6 +217,35 @@ export const rateAlerts = pgTable(
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   },
   (table) => [index('rate_alerts_chat_idx').on(table.chatId)]
+);
+
+export const partnerUsers = pgTable(
+  'partner_users',
+  {
+    id: serial('id').primaryKey(),
+    networkId: integer('network_id')
+      .notNull()
+      .references(() => networks.id, { onDelete: 'cascade' }),
+    email: text('email').notNull(),
+    name: text('name').notNull(),
+    passwordHash: text('password_hash').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [uniqueIndex('partner_users_email_uq').on(table.email)]
+);
+
+export const partnerCashiers = pgTable(
+  'partner_cashiers',
+  {
+    id: serial('id').primaryKey(),
+    networkId: integer('network_id')
+      .notNull()
+      .references(() => networks.id, { onDelete: 'cascade' }),
+    telegramId: text('telegram_id').notNull(),
+    label: text('label').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [uniqueIndex('partner_cashiers_uq').on(table.networkId, table.telegramId)]
 );
 
 export const bookings = pgTable(

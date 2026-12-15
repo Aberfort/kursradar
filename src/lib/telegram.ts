@@ -1,9 +1,11 @@
 import { revalidatePath } from 'next/cache';
 import { Bot } from 'grammy';
 import type { CurrencyCode } from '@/db/seed-data';
+import { getBranchCashierIds, isCashierForBranch } from '@/lib/data/partners';
 import {
   createRateAlert,
   deleteRateAlert,
+  getBookingByCode,
   getBranchesForCity,
   getCities,
   getUserRateAlerts,
@@ -270,9 +272,20 @@ export function getTelegramBot(): Bot | null {
       }
     });
 
+    bot.command('myid', async (ctx) => {
+      await ctx.reply(
+        `Ваш Telegram ID: ${ctx.from?.id}\nПередайте його власнику мережі, щоб вас додали касиром у кабінеті партнера kursradar.com.ua/partner`
+      );
+    });
+
     bot.callbackQuery(/^bk:(c|d):(KR-[A-Z0-9]+)$/, async (ctx) => {
       const senderId = String(ctx.from?.id ?? '');
-      if (!getBookingResponderIds().has(senderId)) {
+      const existing = await getBookingByCode(ctx.match[2]);
+      const authorized =
+        getBookingResponderIds().has(senderId) ||
+        (existing != null && (await isCashierForBranch(senderId, existing.branchId)));
+
+      if (!authorized) {
         await ctx.answerCallbackQuery({
           text: 'Ви не авторизовані для підтвердження бронювань',
           show_alert: true,
@@ -384,7 +397,12 @@ export async function sendBookingToCashiers(booking: BookingDTO): Promise<number
   const token = process.env.TELEGRAM_BOT_TOKEN;
   if (!token) return 0;
 
-  const recipients = [...getBookingResponderIds()];
+  const branchCashiers = await getBranchCashierIds(booking.branchId).catch(() => []);
+  const admin = process.env.TELEGRAM_ADMIN_CHAT_ID?.trim();
+  const recipients =
+    branchCashiers.length > 0
+      ? [...new Set([...branchCashiers, ...(admin ? [admin] : [])])]
+      : [...getBookingResponderIds()];
   let delivered = 0;
 
   for (const chatId of recipients) {

@@ -79,6 +79,9 @@ export function SiteFooter({ cities }: SiteFooterProps) {
             <Link href="/privacy" className="transition hover:text-white">
               Конфіденційність
             </Link>
+            <Link href="/partner" className="transition hover:text-white">
+              Партнерам
+            </Link>
             <Link href="/admin" className="transition hover:text-white">
               Адмінка
             </Link>

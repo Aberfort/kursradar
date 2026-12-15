@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { getAdminSession } from '@/lib/auth';
 import { getAdminDashboardData } from '@/lib/data/repository';
 import { AdminClient } from '@/components/admin/AdminClient';
+import { AdminPartnersPanel } from '@/components/admin/AdminPartnersPanel';
 
 export const dynamic = 'force-dynamic';
 
@@ -20,10 +21,11 @@ export default async function AdminPage() {
   const data = await getAdminDashboardData();
 
   return (
-    <AdminClient
-      isAuthenticated={true}
-      adminEmail={session.email}
-      data={data}
-    />
+    <>
+      <AdminClient isAuthenticated={true} adminEmail={session.email} data={data} />
+      <AdminPartnersPanel
+        networks={data.networks.map((n) => ({ slug: n.slug, name: n.name }))}
+      />
+    </>
   );
 }
