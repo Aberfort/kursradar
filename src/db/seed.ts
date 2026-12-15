@@ -44,7 +44,7 @@ async function main() {
       });
   }
 
-  console.log('3/6 Заповнення пілотних міст (Київ, Львів, Полтава)...');
+  console.log('3/6 Заповнення міст України...');
   const cityIdMap = new Map<string, number>();
   for (const city of SEED_CITIES) {
     const [row] = await db
@@ -183,16 +183,8 @@ async function main() {
           source: rate.source,
           updatedAt,
         })
-        .onConflictDoUpdate({
+        .onConflictDoNothing({
           target: [currentRates.branchId, currentRates.currencyCode],
-          set: {
-            buyRate: rate.buyRate.toFixed(4),
-            sellRate: rate.sellRate.toFixed(4),
-            wholesaleBuyRate: rate.wholesaleBuyRate?.toFixed(4) ?? null,
-            wholesaleSellRate: rate.wholesaleSellRate?.toFixed(4) ?? null,
-            wholesaleMinAmount: rate.wholesaleMinAmount ?? 1000,
-            updatedAt,
-          },
         });
     }
   }
@@ -208,13 +200,8 @@ async function main() {
         buyRate: bm.buyRate.toFixed(4),
         sellRate: bm.sellRate.toFixed(4),
       })
-      .onConflictDoUpdate({
+      .onConflictDoNothing({
         target: [benchmarkRates.providerKey, benchmarkRates.currencyCode],
-        set: {
-          buyRate: bm.buyRate.toFixed(4),
-          sellRate: bm.sellRate.toFixed(4),
-          updatedAt: new Date(),
-        },
       });
   }
 

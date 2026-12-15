@@ -95,7 +95,7 @@ export default async function HomePage() {
           <div className="lg:col-span-7">
             <div className="inline-flex items-center gap-2 rounded-full border border-[#C8F169]/30 bg-[#C8F169]/10 px-3.5 py-1 text-xs font-semibold text-[#C8F169]">
               <span className="h-1.5 w-1.5 rounded-full bg-[#C8F169]" />
-              Київ • Львів • Полтава — реальні обмінники НФУ
+              {cities.length} міст України — реальні обмінники НФУ
             </div>
 
             <h1 className="mt-5 text-3xl font-extrabold leading-[1.08] tracking-tight text-white sm:text-5xl">

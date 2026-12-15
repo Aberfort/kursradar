@@ -16,7 +16,15 @@ import {
 } from '@/lib/data/repository';
 
 const VALID_CURRENCIES = new Set<CurrencyCode>(['USD', 'EUR', 'PLN', 'GBP', 'CHF']);
-const VALID_CITIES = new Set(['kyiv', 'lviv', 'poltava']);
+const VALID_CITIES = new Set([
+  'kyiv',
+  'lviv',
+  'poltava',
+  'odesa',
+  'dnipro',
+  'kharkiv',
+  'vinnytsia',
+]);
 
 let cachedBot: Bot | null = null;
 
@@ -58,7 +66,7 @@ export function getTelegramBot(): Bot | null {
           '• /delalert <ID> — видалити сповіщення',
           '',
           '💼 Команди для партнерів і касирів:',
-          '• /branches [kyiv|lviv|poltava] — список відділень та ID',
+          '• /branches [kyiv|lviv|poltava|odesa|dnipro|kharkiv|vinnytsia] — список відділень та ID',
           '• /rate <ID> <ВАЛЮТА> <КУПІВЛЯ> <ПРОДАЖ> [ОПТ_КУПІВЛЯ ОПТ_ПРОДАЖ]',
           '• Бронювання курсу від клієнтів приходять сюди з кнопками «Підтвердити / Відхилити»',
         ].join('\n')
@@ -97,7 +105,9 @@ export function getTelegramBot(): Bot | null {
       const targetRate = Number(rateRaw.replace(',', '.'));
 
       if (!VALID_CITIES.has(citySlug)) {
-        await ctx.reply('Невідоме місто. Використовуйте: kyiv, lviv або poltava.');
+        await ctx.reply(
+          'Невідоме місто. Доступні: kyiv, lviv, poltava, odesa, dnipro, kharkiv, vinnytsia.'
+        );
         return;
       }
       if (!VALID_CURRENCIES.has(currencyCode)) {

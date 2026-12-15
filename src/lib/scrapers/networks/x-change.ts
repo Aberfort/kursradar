@@ -16,18 +16,19 @@ interface XChangeRawRate {
 }
 
 export interface XChangeParsedRate {
-  citySlug: 'kyiv' | 'poltava';
+  citySlug: 'kyiv' | 'poltava' | 'vinnytsia';
   currencyCode: CurrencyCode;
   buyRate: number;
   sellRate: number;
 }
 
 const CITY_ENDPOINTS: Array<{
-  citySlug: 'kyiv' | 'poltava';
+  citySlug: 'kyiv' | 'poltava' | 'vinnytsia';
   url: string;
 }> = [
   { citySlug: 'kyiv', url: 'https://x-change-x.com/kyiv/' },
   { citySlug: 'poltava', url: 'https://x-change-x.com/poltava/' },
+  { citySlug: 'vinnytsia', url: 'https://x-change-x.com/vinnitsa/' },
 ];
 
 export async function fetchXChangeRates(): Promise<XChangeParsedRate[]> {

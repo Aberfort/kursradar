@@ -13,8 +13,17 @@ interface KytRawRate {
   rateAskOpt?: string;
 }
 
+export type KytCitySlug =
+  | 'kyiv'
+  | 'lviv'
+  | 'poltava'
+  | 'odesa'
+  | 'dnipro'
+  | 'kharkiv'
+  | 'vinnytsia';
+
 export interface KytParsedRate {
-  citySlug: 'kyiv' | 'lviv' | 'poltava';
+  citySlug: KytCitySlug;
   deskId: number | null;
   currencyCode: CurrencyCode;
   buyRate: number;
@@ -25,12 +34,16 @@ export interface KytParsedRate {
 }
 
 const CITY_ENDPOINTS: Array<{
-  citySlug: 'kyiv' | 'lviv' | 'poltava';
+  citySlug: KytCitySlug;
   url: string;
 }> = [
   { citySlug: 'kyiv', url: 'https://obmenka24.kiev.ua' },
   { citySlug: 'lviv', url: 'https://kyt-obmin.lviv.ua' },
   { citySlug: 'poltava', url: 'https://kyt-obmin.pl.ua' },
+  { citySlug: 'odesa', url: 'https://kyt-obmin.od.ua' },
+  { citySlug: 'dnipro', url: 'https://kyt-obmin.dp.ua' },
+  { citySlug: 'kharkiv', url: 'https://kyt-obmin.kh.ua' },
+  { citySlug: 'vinnytsia', url: 'https://kyt-obmin.vn.ua' },
 ];
 
 /**
@@ -75,55 +88,72 @@ function extractJsonArrayAfterKey(html: string, key: string): string | null {
 }
 
 export async function fetchKytGroupRates(): Promise<KytParsedRate[]> {
-  const results: KytParsedRate[] = [];
+  const settled = await Promise.allSettled(
+    CITY_ENDPOINTS.map(async (endpoint) => {
+      const res = await fetch(endpoint.url, {
+        headers: {
+          'User-Agent': 'Mozilla/5.0 (compatible; KursRadarBot/1.0)',
+          Accept: 'text/html',
+        },
+        signal: AbortSignal.timeout(10000),
+        cache: 'no-store',
+      });
 
-  for (const endpoint of CITY_ENDPOINTS) {
-    const res = await fetch(endpoint.url, {
-      headers: {
-        'User-Agent': 'Mozilla/5.0 (compatible; KursRadarBot/1.0)',
-        Accept: 'text/html',
-      },
-      signal: AbortSignal.timeout(10000),
-      cache: 'no-store',
-    });
-
-    if (!res.ok) {
-      throw new Error(`${endpoint.url} returned HTTP ${res.status}`);
-    }
-
-    const html = await res.text();
-    const rawArray = extractJsonArrayAfterKey(html, 'rates');
-    if (!rawArray) {
-      throw new Error(`Не знайдено JSON "rates" на ${endpoint.url}`);
-    }
-
-    const parsed = JSON.parse(rawArray) as KytRawRate[];
-
-    for (const r of parsed) {
-      if (r.currencyQuoted !== 'UAH') continue;
-      if (!VALID_CURRENCIES.has(r.currencyBase as CurrencyCode)) continue;
-
-      const buy = Number(r.rateBid);
-      const sell = Number(r.rateAsk);
-      if (!Number.isFinite(buy) || !Number.isFinite(sell) || buy <= 0 || sell <= 0) {
-        continue;
+      if (!res.ok) {
+        throw new Error(`${endpoint.url} returned HTTP ${res.status}`);
       }
 
-      const wBuy = r.rateBidOpt ? Number(r.rateBidOpt) : null;
-      const wSell = r.rateAskOpt ? Number(r.rateAskOpt) : null;
-      const minOpt = r.currencyAmountOpt ? Math.round(Number(r.currencyAmountOpt)) : 500;
+      const html = await res.text();
+      const rawArray = extractJsonArrayAfterKey(html, 'rates');
+      if (!rawArray) {
+        throw new Error(`Не знайдено JSON "rates" на ${endpoint.url}`);
+      }
 
-      results.push({
-        citySlug: endpoint.citySlug,
-        deskId: r.deskID ?? null,
-        currencyCode: r.currencyBase as CurrencyCode,
-        buyRate: Number(buy.toFixed(4)),
-        sellRate: Number(sell.toFixed(4)),
-        wholesaleBuyRate: wBuy && Number.isFinite(wBuy) ? Number(wBuy.toFixed(4)) : null,
-        wholesaleSellRate: wSell && Number.isFinite(wSell) ? Number(wSell.toFixed(4)) : null,
-        wholesaleMinAmount: Number.isFinite(minOpt) && minOpt > 0 ? minOpt : 500,
-      });
+      const parsed = JSON.parse(rawArray) as KytRawRate[];
+      const cityResults: KytParsedRate[] = [];
+
+      for (const r of parsed) {
+        if (r.currencyQuoted !== 'UAH') continue;
+        if (!VALID_CURRENCIES.has(r.currencyBase as CurrencyCode)) continue;
+
+        const buy = Number(r.rateBid);
+        const sell = Number(r.rateAsk);
+        if (!Number.isFinite(buy) || !Number.isFinite(sell) || buy <= 0 || sell <= 0) {
+          continue;
+        }
+
+        const wBuy = r.rateBidOpt ? Number(r.rateBidOpt) : null;
+        const wSell = r.rateAskOpt ? Number(r.rateAskOpt) : null;
+        const minOpt = r.currencyAmountOpt ? Math.round(Number(r.currencyAmountOpt)) : 500;
+
+        cityResults.push({
+          citySlug: endpoint.citySlug,
+          deskId: r.deskID ?? null,
+          currencyCode: r.currencyBase as CurrencyCode,
+          buyRate: Number(buy.toFixed(4)),
+          sellRate: Number(sell.toFixed(4)),
+          wholesaleBuyRate: wBuy && Number.isFinite(wBuy) ? Number(wBuy.toFixed(4)) : null,
+          wholesaleSellRate: wSell && Number.isFinite(wSell) ? Number(wSell.toFixed(4)) : null,
+          wholesaleMinAmount: Number.isFinite(minOpt) && minOpt > 0 ? minOpt : 500,
+        });
+      }
+
+      return cityResults;
+    })
+  );
+
+  const results: KytParsedRate[] = [];
+  const errors: string[] = [];
+  for (const item of settled) {
+    if (item.status === 'fulfilled') {
+      results.push(...item.value);
+    } else {
+      errors.push(item.reason instanceof Error ? item.reason.message : String(item.reason));
     }
+  }
+
+  if (results.length === 0 && errors.length > 0) {
+    throw new Error(errors.join('; '));
   }
 
   return results;

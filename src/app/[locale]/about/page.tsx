@@ -111,9 +111,9 @@ export default async function AboutPage() {
             </div>
             <div>
               <span className="block font-mono text-2xl font-extrabold tabular-nums text-[#C8F169]">
-                {cities.length} міста
+                {cities.length}
               </span>
-              <span className="text-xs text-[#9BA8A2]">Київ, Львів, Полтава</span>
+              <span className="text-xs text-[#9BA8A2]">міст України на карті</span>
             </div>
             <div>
               <span className="block font-mono text-2xl font-extrabold tabular-nums text-white">
@@ -367,7 +367,7 @@ export default async function AboutPage() {
               Підключити ліцензований обмінник
             </h2>
             <p className="mt-2 text-sm leading-relaxed text-[#B4C1BB]">
-              Маєте легальну мережу обмінників у Києві, Львові, Полтаві чи іншому місті
+              Маєте легальну мережу обмінників у Києві, Львові, Одесі, Дніпрі, Харкові, Полтаві, Вінниці чи іншому місті
               України? Напишіть на{' '}
               <a
                 href="mailto:kursradar.ua@gmail.com"
