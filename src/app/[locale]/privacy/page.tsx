@@ -1,0 +1,68 @@
+import type { Metadata } from 'next';
+
+export const metadata: Metadata = {
+  title: 'Політика конфіденційності',
+  description:
+    'Як КурсРадар обробляє геолокацію та технічні дані користувачів відповідно до Закону України «Про захист персональних даних».',
+  alternates: {
+    canonical: '/privacy',
+  },
+};
+
+export default function PrivacyPage() {
+  return (
+    <article className="mx-auto max-w-3xl space-y-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+      <div>
+        <h1 className="text-2xl font-extrabold text-slate-900">
+          Політика конфіденційності (Privacy Policy)
+        </h1>
+        <p className="mt-1 text-xs text-slate-500">Останнє оновлення: грудень 2026</p>
+      </div>
+
+      <section className="space-y-2 text-sm leading-relaxed text-slate-700">
+        <h2 className="text-base font-bold text-slate-900">1. Обробка геолокації</h2>
+        <p>
+          Коли ви натискаєте кнопку «Поруч зі мною», ваш браузер запитує дозвіл на передачу
+          поточних координат. Координати використовуються виключно для розрахунку відстані
+          до найближчих пунктів обміну валют і <strong>не зберігаються</strong> на серверах
+          КурсРадар та не передаються третім особам.
+        </p>
+      </section>
+
+      <section className="space-y-2 text-sm leading-relaxed text-slate-700">
+        <h2 className="text-base font-bold text-slate-900">
+          2. Технічні дані та захист від спаму
+        </h2>
+        <p>
+          Під час надсилання звернення («Курс актуальний» або «Курс не актуальний») ми
+          зберігаємо лише скорочений криптографічний хеш (SHA-256) IP-адреси, щоб запобігти
+          накруткам та спаму. З цього хешу неможливо відновити вашу реальну IP-адресу.
+        </p>
+      </section>
+
+      <section className="space-y-2 text-sm leading-relaxed text-slate-700">
+        <h2 className="text-base font-bold text-slate-900">3. Карти та сторонні сервіси</h2>
+        <p>
+          Для відображення інтерактивної карти використовуються відкриті векторні тайли
+          OpenFreeMap (на базі OpenStreetMap). Перехід за кнопкою «Маршрут» відкриває
+          зовнішній сервіс Google Maps або Apple Maps відповідно до їхніх політик
+          конфіденційності.
+        </p>
+      </section>
+
+      <section className="space-y-2 text-sm leading-relaxed text-slate-700">
+        <h2 className="text-base font-bold text-slate-900">4. Контакти з питань даних</h2>
+        <p>
+          З будь-яких питань щодо захисту персональних даних звертайтесь на{' '}
+          <a
+            href="mailto:admin@kursradar.com.ua"
+            className="font-semibold text-emerald-700 underline"
+          >
+            admin@kursradar.com.ua
+          </a>
+          .
+        </p>
+      </section>
+    </article>
+  );
+}

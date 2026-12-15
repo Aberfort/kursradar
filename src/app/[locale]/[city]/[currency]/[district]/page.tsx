@@ -44,6 +44,9 @@ export async function generateMetadata({
       ? `Курс ${currency.nameGenitiveUk} ${city.nameLocativeUk} (${district.nameUk}) — від ${formatRate(minSell)} ₴`
       : `Обмінники ${city.nameLocativeUk} — ${district.nameUk} (${currency.code})`,
     description: `Найближчі обмінники валют у районі ${district.nameUk} (${city.nameUk}). Порівняйте курс ${currency.nameGenitiveUk} на карті.`,
+    alternates: {
+      canonical: `/${city.slug}/${currency.code.toLowerCase()}/${district.slug}`,
+    },
   };
 }
 

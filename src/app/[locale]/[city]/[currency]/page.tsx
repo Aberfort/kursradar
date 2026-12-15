@@ -38,6 +38,9 @@ export async function generateMetadata({
       ? `Курс ${currency.nameGenitiveUk} (${currency.code}) ${city.nameLocativeUk} сьогодні — від ${formatRate(minSell)} ₴`
       : `Курс ${currency.nameGenitiveUk} (${currency.code}) в обмінниках ${city.nameLocativeUk}`,
     description: `Актуальний готівковий курс ${currency.nameGenitiveUk} ${city.nameLocativeUk}: роздріб та опт, обмінники поруч на карті, час оновлення та індекс довіри.`,
+    alternates: {
+      canonical: `/${city.slug}/${currency.code.toLowerCase()}`,
+    },
   };
 }
 

@@ -8,13 +8,19 @@ import { SiteHeader } from '@/components/layout/SiteHeader';
 import { SiteFooter } from '@/components/layout/SiteFooter';
 import '../globals.css';
 
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000';
+
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl),
   title: {
     default: 'КурсРадар — Найближчі обмінники та актуальний курс валют в Україні',
     template: '%s | КурсРадар',
   },
   description:
     'Порівнюйте реальний готівковий курс валют (USD, EUR, PLN, GBP, CHF) у легальних обмінниках Києва, Львова та Полтави. Карта поруч із вами, оптові курси та індекс довіри.',
+  alternates: {
+    canonical: '/',
+  },
 };
 
 export default async function LocaleLayout({

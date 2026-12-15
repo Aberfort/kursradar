@@ -35,6 +35,9 @@ export async function generateMetadata({
     description: usd
       ? `Актуальний курс валют у ${branch.networkName} за адресою ${branch.addressUk}, ${branch.cityNameUk}: USD ${formatRate(usd.buyRate)} / ${formatRate(usd.sellRate)} ₴. Графік роботи, маршрут та індекс довіри.`
       : `Курс валют, графік роботи та маршрут до відділення ${branch.networkName} (${branch.addressUk}).`,
+    alternates: {
+      canonical: `/${branch.citySlug}/branch/${branch.slug}`,
+    },
   };
 }
 

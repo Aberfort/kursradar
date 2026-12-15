@@ -32,6 +32,9 @@ export async function generateMetadata({
       ? `Обмінники ${city.nameLocativeUk} — курс долара від ${formatRate(minSell)} ₴ на карті`
       : `Обмінники та курс валют ${city.nameLocativeUk} на карті`,
     description: `Найближчі легальні обмінники валют ${city.nameLocativeUk}. Порівняння актуальних курсів USD, EUR, PLN, GBP, CHF (роздріб та опт) на карті.`,
+    alternates: {
+      canonical: `/${city.slug}`,
+    },
   };
 }
 

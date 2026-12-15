@@ -9,6 +9,7 @@ import type {
   DistrictDTO,
 } from '@/lib/data/repository';
 import { CityExchangeExplorer } from './CityExchangeExplorer';
+import { CitySeoInsights } from './CitySeoInsights';
 
 interface CityPageShellProps {
   city: CityDTO;
@@ -112,6 +113,14 @@ export function CityPageShell({
         currencies={currencies}
         initialCurrency={activeCurrency.code as CurrencyCode}
         initialBranches={branches}
+        benchmarks={benchmarks}
+      />
+
+      <CitySeoInsights
+        city={city}
+        activeDistrict={activeDistrict}
+        activeCurrency={activeCurrency}
+        branches={branches}
         benchmarks={benchmarks}
       />
     </div>
