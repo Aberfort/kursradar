@@ -2,12 +2,17 @@ import { revalidatePath } from 'next/cache';
 import { Bot } from 'grammy';
 import type { CurrencyCode } from '@/db/seed-data';
 import {
+  createRateAlert,
+  deleteRateAlert,
   getBranchesForCity,
   getCities,
+  getUserRateAlerts,
   updateBranchRate,
+  type TriggeredAlertDTO,
 } from '@/lib/data/repository';
 
 const VALID_CURRENCIES = new Set<CurrencyCode>(['USD', 'EUR', 'PLN', 'GBP', 'CHF']);
+const VALID_CITIES = new Set(['kyiv', 'lviv', 'poltava']);
 
 let cachedBot: Bot | null = null;
 
@@ -31,15 +36,122 @@ export function getTelegramBot(): Bot | null {
     bot.command('start', async (ctx) => {
       await ctx.reply(
         [
-          'Вітаємо у боті КурсРадар для касирів та партнерів!',
+          'Вітаємо у боті КурсРадар (kursradar.com.ua)!',
           '',
-          'Команди:',
-          '• /branches [kyiv|lviv|poltava] — список відділень та їхні ID',
+          '🔔 Сповіщення про вигідний курс (для всіх):',
+          '• /alert <місто> <валюта> [buy|sell] <курс>',
+          '  Приклади:',
+          '  /alert kyiv USD buy 45.40 — коли купити $ можна дешевше 45.40 ₴',
+          '  /alert lviv EUR sell 49.45 — коли здати € можна дорожче 49.45 ₴',
+          '• /alerts — ваші активні сповіщення',
+          '• /delalert <ID> — видалити сповіщення',
+          '',
+          '💼 Команди для партнерів і касирів:',
+          '• /branches [kyiv|lviv|poltava] — список відділень та ID',
           '• /rate <ID> <ВАЛЮТА> <КУПІВЛЯ> <ПРОДАЖ> [ОПТ_КУПІВЛЯ ОПТ_ПРОДАЖ]',
-          '',
-          'Приклад оновлення:',
-          '/rate 1 USD 45.25 45.65 45.32 45.55',
         ].join('\n')
+      );
+    });
+
+    bot.command('alert', async (ctx) => {
+      const chatId = String(ctx.chat?.id ?? ctx.from?.id ?? '');
+      if (!chatId) return;
+
+      const args = (ctx.match || '').trim().split(/\s+/).filter(Boolean);
+      if (args.length < 3) {
+        await ctx.reply(
+          [
+            'Формат команди:',
+            '/alert <місто> <валюта> [buy|sell] <курс>',
+            '',
+            'Доступні міста: kyiv, lviv, poltava',
+            'Доступні валюти: USD, EUR, PLN, GBP, CHF',
+            'Приклад: /alert kyiv USD buy 45.40',
+          ].join('\n')
+        );
+        return;
+      }
+
+      const citySlug = args[0].toLowerCase();
+      const currencyCode = args[1].toUpperCase() as CurrencyCode;
+
+      let operation: 'buy' | 'sell' = 'buy';
+      let rateRaw = args[2];
+      if (args.length >= 4 && (args[2].toLowerCase() === 'buy' || args[2].toLowerCase() === 'sell')) {
+        operation = args[2].toLowerCase() === 'sell' ? 'sell' : 'buy';
+        rateRaw = args[3];
+      }
+
+      const targetRate = Number(rateRaw.replace(',', '.'));
+
+      if (!VALID_CITIES.has(citySlug)) {
+        await ctx.reply('Невідоме місто. Використовуйте: kyiv, lviv або poltava.');
+        return;
+      }
+      if (!VALID_CURRENCIES.has(currencyCode)) {
+        await ctx.reply('Невідома валюта. Доступні: USD, EUR, PLN, GBP, CHF.');
+        return;
+      }
+      if (!Number.isFinite(targetRate) || targetRate <= 0 || targetRate > 500) {
+        await ctx.reply('Вкажіть коректний цільовий курс, наприклад: 45.40');
+        return;
+      }
+
+      try {
+        const created = await createRateAlert({
+          chatId,
+          citySlug,
+          currencyCode,
+          operation,
+          targetRate,
+        });
+
+        const conditionText =
+          operation === 'buy'
+            ? `купити ${currencyCode} можна буде за ≤ ${targetRate.toFixed(2)} ₴`
+            : `продати ${currencyCode} можна буде за ≥ ${targetRate.toFixed(2)} ₴`;
+
+        await ctx.reply(
+          `✅ Підписку #${created.id} створено!\nПовідомлю вас, щойно у місті ${citySlug} ${conditionText}.\n\nПереглянути всі: /alerts`
+        );
+      } catch (err) {
+        await ctx.reply(
+          `❌ ${err instanceof Error ? err.message : 'Не вдалося створити підписку'}`
+        );
+      }
+    });
+
+    bot.command('alerts', async (ctx) => {
+      const chatId = String(ctx.chat?.id ?? ctx.from?.id ?? '');
+      if (!chatId) return;
+
+      const list = await getUserRateAlerts(chatId);
+      if (list.length === 0) {
+        await ctx.reply(
+          'У вас поки немає активних сповіщень.\nСтворіть перше: /alert kyiv USD buy 45.40'
+        );
+        return;
+      }
+
+      const lines = list.map((a) => {
+        const sign = a.operation === 'buy' ? 'купівля ≤' : 'продаж ≥';
+        return `#${a.id} — ${a.citySlug.toUpperCase()} ${a.currencyCode} (${sign} ${a.targetRate.toFixed(2)} ₴)`;
+      });
+      lines.push('', 'Щоб видалити: /delalert <ID>');
+      await ctx.reply(lines.join('\n'));
+    });
+
+    bot.command('delalert', async (ctx) => {
+      const chatId = String(ctx.chat?.id ?? ctx.from?.id ?? '');
+      const id = Number((ctx.match || '').trim());
+      if (!chatId || !Number.isInteger(id) || id <= 0) {
+        await ctx.reply('Вкажіть ID підписки: /delalert 1');
+        return;
+      }
+
+      const ok = await deleteRateAlert(chatId, id);
+      await ctx.reply(
+        ok ? `🗑️ Підписку #${id} видалено.` : `Підписку #${id} не знайдено.`
       );
     });
 
@@ -154,13 +266,12 @@ export function getTelegramBot(): Bot | null {
   return cachedBot;
 }
 
-export async function sendAdminAlert(text: string): Promise<void> {
+export async function sendTelegramMessage(chatId: string, text: string): Promise<boolean> {
   const token = process.env.TELEGRAM_BOT_TOKEN;
-  const chatId = process.env.TELEGRAM_ADMIN_CHAT_ID;
-  if (!token || !chatId) return;
+  if (!token || !chatId) return false;
 
   try {
-    await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+    const res = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -169,7 +280,37 @@ export async function sendAdminAlert(text: string): Promise<void> {
       }),
       signal: AbortSignal.timeout(5000),
     });
+    return res.ok;
   } catch (err) {
-    console.error('[Telegram Admin Alert Error]', err);
+    console.error('[Telegram Send Error]', err);
+    return false;
   }
+}
+
+export async function sendAdminAlert(text: string): Promise<void> {
+  const chatId = process.env.TELEGRAM_ADMIN_CHAT_ID;
+  if (!chatId) return;
+  await sendTelegramMessage(chatId, text);
+}
+
+export async function sendUserRateAlert(alert: TriggeredAlertDTO): Promise<boolean> {
+  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || 'https://kursradar.com.ua').replace(
+    /\/$/,
+    ''
+  );
+  const actionLabel =
+    alert.operation === 'buy'
+      ? `Купити ${alert.currencyCode} можна за ${alert.bestRate.toFixed(2)} ₴ (ваша ціль ≤ ${alert.targetRate.toFixed(2)} ₴)`
+      : `Продати ${alert.currencyCode} можна за ${alert.bestRate.toFixed(2)} ₴ (ваша ціль ≥ ${alert.targetRate.toFixed(2)} ₴)`;
+
+  const message = [
+    `🔔 КурсРадар — спрацювало сповіщення (#${alert.alertId})`,
+    `📍 ${alert.cityNameUk}: ${actionLabel}`,
+    `🏦 ${alert.bestBranchName} (${alert.bestBranchAddress})`,
+    '',
+    `👉 Відкрити відділення: ${siteUrl}/${alert.citySlug}/branch/${alert.bestBranchSlug}`,
+    `Усі підписки: /alerts • Видалити: /delalert ${alert.alertId}`,
+  ].join('\n');
+
+  return sendTelegramMessage(alert.chatId, message);
 }

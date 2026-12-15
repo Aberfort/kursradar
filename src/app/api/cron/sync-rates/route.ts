@@ -1,7 +1,9 @@
 import { revalidatePath } from 'next/cache';
 import { NextResponse } from 'next/server';
 import { getAdminSession } from '@/lib/auth';
+import { evaluateAndTriggerRateAlerts } from '@/lib/data/repository';
 import { runAllSyncAdapters } from '@/lib/scrapers/registry';
+import { sendUserRateAlert } from '@/lib/telegram';
 
 export async function POST(request: Request) {
   const authHeader = request.headers.get('authorization');
@@ -15,11 +17,21 @@ export async function POST(request: Request) {
   }
 
   const summaries = await runAllSyncAdapters();
+  const triggeredAlerts = await evaluateAndTriggerRateAlerts();
+
+  let alertsSent = 0;
+  for (const alert of triggeredAlerts) {
+    const ok = await sendUserRateAlert(alert);
+    if (ok) alertsSent++;
+  }
+
   revalidatePath('/', 'layout');
 
   return NextResponse.json({
     ok: true,
     executedAt: new Date().toISOString(),
     summaries,
+    alertsMatched: triggeredAlerts.length,
+    alertsSent,
   });
 }

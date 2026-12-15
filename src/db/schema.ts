@@ -201,3 +201,19 @@ export const analyticsEvents = pgTable('analytics_events', {
   citySlug: text('city_slug'),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
 });
+
+export const rateAlerts = pgTable(
+  'rate_alerts',
+  {
+    id: serial('id').primaryKey(),
+    chatId: text('chat_id').notNull(),
+    citySlug: text('city_slug').notNull(),
+    currencyCode: text('currency_code').notNull(),
+    operation: text('operation').notNull().default('buy'), // 'buy' (<= target) | 'sell' (>= target)
+    targetRate: numeric('target_rate', { precision: 10, scale: 4 }).notNull(),
+    isActive: boolean('is_active').notNull().default(true),
+    lastTriggeredAt: timestamp('last_triggered_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [index('rate_alerts_chat_idx').on(table.chatId)]
+);

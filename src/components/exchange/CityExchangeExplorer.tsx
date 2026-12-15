@@ -6,6 +6,7 @@ import Link from 'next/link';
 import {
   ArrowDownUp,
   BadgeCheck,
+  Bell,
   Calculator,
   Check,
   Clock,
@@ -87,6 +88,7 @@ export function CityExchangeExplorer({
   const [favoritesOnly, setFavoritesOnly] = useState(false);
   const [favoriteIds, setFavoriteIds] = useState<number[]>([]);
   const [copiedBranchId, setCopiedBranchId] = useState<number | null>(null);
+  const [copiedAlertCmd, setCopiedAlertCmd] = useState(false);
   const [sortMode, setSortMode] = useState<SortMode>('best');
   const [mobileTab, setMobileTab] = useState<MobileTab>('list');
   const [selectedBranchId, setSelectedBranchId] = useState<number | null>(null);
@@ -603,6 +605,74 @@ export function CityExchangeExplorer({
             ))}
           </div>
         )}
+      </div>
+
+      {/* Telegram Rate Alert Banner */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#1E332B] bg-[#0E1A16] px-4 py-3 text-xs text-[#F6F5F0]">
+        <div className="flex items-center gap-2.5">
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#C8F169]/15 text-[#C8F169]">
+            <Bell className="h-4 w-4" />
+          </span>
+          <div>
+            <span className="font-bold text-white">
+              Повідомити в Telegram, коли {currency} {city.nameLocativeUk}{' '}
+              {operation === 'buy' ? 'стане дешевшим?' : 'виросте?'}
+            </span>
+            <p className="text-[11px] text-[#9BA8A2]">
+              Надішліть у{' '}
+              <code className="font-mono text-[#C8F169]">@kursradar_ua_bot</code> команду{' '}
+              <code className="font-mono text-white">
+                /alert {city.slug} {currency} {operation}{' '}
+                {processed.bestRate
+                  ? (
+                      processed.bestRate + (operation === 'buy' ? -0.1 : 0.1)
+                    ).toFixed(2)
+                  : '45.30'}
+              </code>
+            </p>
+          </div>
+        </div>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={async () => {
+              const target = processed.bestRate
+                ? (
+                    processed.bestRate + (operation === 'buy' ? -0.1 : 0.1)
+                  ).toFixed(2)
+                : '45.30';
+              const cmd = `/alert ${city.slug} ${currency} ${operation} ${target}`;
+              try {
+                await navigator.clipboard.writeText(cmd);
+                setCopiedAlertCmd(true);
+                setTimeout(() => setCopiedAlertCmd(false), 1800);
+              } catch {
+                // Ignore clipboard errors
+              }
+            }}
+            className="inline-flex cursor-pointer items-center gap-1 rounded-xl border border-white/15 bg-white/8 px-3 py-1.5 font-semibold text-white transition hover:bg-white/15"
+          >
+            {copiedAlertCmd ? (
+              <>
+                <Check className="h-3.5 w-3.5 text-[#C8F169]" />
+                Скопійовано
+              </>
+            ) : (
+              <>
+                <Copy className="h-3.5 w-3.5" />
+                Копіювати команду
+              </>
+            )}
+          </button>
+          <a
+            href="https://t.me/kursradar_ua_bot"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center rounded-xl bg-[#C8F169] px-3.5 py-1.5 font-extrabold text-[#0E1A16] transition hover:bg-[#d6f788]"
+          >
+            Відкрити бот →
+          </a>
+        </div>
       </div>
 
       {/* Mobile List / Map Switcher */}

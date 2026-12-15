@@ -9,6 +9,7 @@ import {
   currentRates,
   districts,
   networks,
+  rateAlerts,
   rateReports,
   syncLogs,
   type BranchFeatures,
@@ -163,6 +164,32 @@ export interface AnalyticsSummaryDTO {
   byBranch: BranchAnalyticsDTO[];
 }
 
+export interface RateAlertDTO {
+  id: number;
+  chatId: string;
+  citySlug: string;
+  currencyCode: CurrencyCode;
+  operation: 'buy' | 'sell';
+  targetRate: number;
+  isActive: boolean;
+  lastTriggeredAt: string | null;
+  createdAt: string;
+}
+
+export interface TriggeredAlertDTO {
+  alertId: number;
+  chatId: string;
+  citySlug: string;
+  cityNameUk: string;
+  currencyCode: CurrencyCode;
+  operation: 'buy' | 'sell';
+  targetRate: number;
+  bestRate: number;
+  bestBranchName: string;
+  bestBranchAddress: string;
+  bestBranchSlug: string;
+}
+
 // =========================================================================
 // In-memory store (zero-config fallback when DATABASE_URL is not configured)
 // =========================================================================
@@ -178,8 +205,10 @@ interface MemoryStore {
     citySlug: string;
     createdAt: string;
   }>;
+  alerts: RateAlertDTO[];
   nextReportId: number;
   nextSyncLogId: number;
+  nextAlertId: number;
 }
 
 const globalForStore = globalThis as unknown as { __kursRadarStore?: MemoryStore };
@@ -268,8 +297,10 @@ function getMemoryStore(): MemoryStore {
         },
       ],
       analytics: [],
+      alerts: [],
       nextReportId: 2,
       nextSyncLogId: 2,
+      nextAlertId: 1,
     };
   }
 
@@ -1371,4 +1402,223 @@ export async function resolveReportStatus(
     .update(rateReports)
     .set({ status })
     .where(eq(rateReports.id, reportId));
+}
+
+// =========================================================================
+// User Telegram Rate Alerts
+// =========================================================================
+
+export async function createRateAlert(input: {
+  chatId: string;
+  citySlug: string;
+  currencyCode: CurrencyCode;
+  operation: 'buy' | 'sell';
+  targetRate: number;
+}): Promise<RateAlertDTO> {
+  const db = getDb();
+  if (!db) {
+    const store = getMemoryStore();
+    const activeCount = store.alerts.filter(
+      (a) => a.chatId === input.chatId && a.isActive
+    ).length;
+    if (activeCount >= 10) {
+      throw new Error('Максимум 10 активних підписок на користувача.');
+    }
+
+    const created: RateAlertDTO = {
+      id: store.nextAlertId++,
+      chatId: input.chatId,
+      citySlug: input.citySlug,
+      currencyCode: input.currencyCode,
+      operation: input.operation,
+      targetRate: input.targetRate,
+      isActive: true,
+      lastTriggeredAt: null,
+      createdAt: new Date().toISOString(),
+    };
+    store.alerts.unshift(created);
+    return created;
+  }
+
+  const existing = await db
+    .select({ id: rateAlerts.id })
+    .from(rateAlerts)
+    .where(and(eq(rateAlerts.chatId, input.chatId), eq(rateAlerts.isActive, true)));
+
+  if (existing.length >= 10) {
+    throw new Error('Максимум 10 активних підписок. Видаліть старі через /delalert <ID>.');
+  }
+
+  const [row] = await db
+    .insert(rateAlerts)
+    .values({
+      chatId: input.chatId,
+      citySlug: input.citySlug,
+      currencyCode: input.currencyCode,
+      operation: input.operation,
+      targetRate: input.targetRate.toFixed(4),
+      isActive: true,
+    })
+    .returning();
+
+  return {
+    id: row.id,
+    chatId: row.chatId,
+    citySlug: row.citySlug,
+    currencyCode: row.currencyCode as CurrencyCode,
+    operation: row.operation === 'sell' ? 'sell' : 'buy',
+    targetRate: Number(row.targetRate),
+    isActive: row.isActive,
+    lastTriggeredAt: row.lastTriggeredAt?.toISOString() ?? null,
+    createdAt: row.createdAt.toISOString(),
+  };
+}
+
+export async function getUserRateAlerts(chatId: string): Promise<RateAlertDTO[]> {
+  const db = getDb();
+  if (!db) {
+    const store = getMemoryStore();
+    return store.alerts.filter((a) => a.chatId === chatId && a.isActive);
+  }
+
+  const rows = await db
+    .select()
+    .from(rateAlerts)
+    .where(and(eq(rateAlerts.chatId, chatId), eq(rateAlerts.isActive, true)))
+    .orderBy(desc(rateAlerts.createdAt));
+
+  return rows.map((row) => ({
+    id: row.id,
+    chatId: row.chatId,
+    citySlug: row.citySlug,
+    currencyCode: row.currencyCode as CurrencyCode,
+    operation: row.operation === 'sell' ? 'sell' : 'buy',
+    targetRate: Number(row.targetRate),
+    isActive: row.isActive,
+    lastTriggeredAt: row.lastTriggeredAt?.toISOString() ?? null,
+    createdAt: row.createdAt.toISOString(),
+  }));
+}
+
+export async function deleteRateAlert(
+  chatId: string,
+  alertId: number
+): Promise<boolean> {
+  const db = getDb();
+  if (!db) {
+    const store = getMemoryStore();
+    const found = store.alerts.find((a) => a.id === alertId && a.chatId === chatId);
+    if (!found) return false;
+    found.isActive = false;
+    return true;
+  }
+
+  const deleted = await db
+    .delete(rateAlerts)
+    .where(and(eq(rateAlerts.id, alertId), eq(rateAlerts.chatId, chatId)))
+    .returning({ id: rateAlerts.id });
+
+  return deleted.length > 0;
+}
+
+export async function evaluateAndTriggerRateAlerts(): Promise<TriggeredAlertDTO[]> {
+  const allCities = await getCities();
+  const cityMap = new Map(allCities.map((c) => [c.slug, c]));
+  const cooldownCutoffMs = Date.now() - 12 * 60 * 60 * 1000;
+
+  const db = getDb();
+  const activeAlerts: RateAlertDTO[] = !db
+    ? getMemoryStore().alerts.filter((a) => a.isActive)
+    : (
+        await db
+          .select()
+          .from(rateAlerts)
+          .where(eq(rateAlerts.isActive, true))
+      ).map((row) => ({
+        id: row.id,
+        chatId: row.chatId,
+        citySlug: row.citySlug,
+        currencyCode: row.currencyCode as CurrencyCode,
+        operation: row.operation === 'sell' ? 'sell' : 'buy',
+        targetRate: Number(row.targetRate),
+        isActive: row.isActive,
+        lastTriggeredAt: row.lastTriggeredAt?.toISOString() ?? null,
+        createdAt: row.createdAt.toISOString(),
+      }));
+
+  const dueAlerts = activeAlerts.filter(
+    (a) => !a.lastTriggeredAt || new Date(a.lastTriggeredAt).getTime() < cooldownCutoffMs
+  );
+
+  if (dueAlerts.length === 0) return [];
+
+  const uniqueCities = Array.from(new Set(dueAlerts.map((a) => a.citySlug)));
+  const branchesByCity = new Map<string, BranchWithRatesDTO[]>();
+  await Promise.all(
+    uniqueCities.map(async (slug) => {
+      branchesByCity.set(slug, await getBranchesForCity({ citySlug: slug }));
+    })
+  );
+
+  const triggered: TriggeredAlertDTO[] = [];
+
+  for (const alert of dueAlerts) {
+    const cityBranches = branchesByCity.get(alert.citySlug) ?? [];
+    let bestMatch: {
+      rate: number;
+      branch: BranchWithRatesDTO;
+    } | null = null;
+
+    for (const branch of cityBranches) {
+      const r = branch.rates.find(
+        (x) => x.currencyCode === alert.currencyCode && !x.isQuarantined
+      );
+      if (!r) continue;
+
+      if (alert.operation === 'buy') {
+        // Користувач хоче купити валюту: шукаємо найнижчий продаж <= targetRate
+        if (r.sellRate <= alert.targetRate) {
+          if (!bestMatch || r.sellRate < bestMatch.rate) {
+            bestMatch = { rate: r.sellRate, branch };
+          }
+        }
+      } else {
+        // Користувач хоче здати валюту: шукаємо найвищу купівлю >= targetRate
+        if (r.buyRate >= alert.targetRate) {
+          if (!bestMatch || r.buyRate > bestMatch.rate) {
+            bestMatch = { rate: r.buyRate, branch };
+          }
+        }
+      }
+    }
+
+    if (bestMatch) {
+      const city = cityMap.get(alert.citySlug);
+      triggered.push({
+        alertId: alert.id,
+        chatId: alert.chatId,
+        citySlug: alert.citySlug,
+        cityNameUk: city?.nameUk ?? alert.citySlug,
+        currencyCode: alert.currencyCode,
+        operation: alert.operation,
+        targetRate: alert.targetRate,
+        bestRate: bestMatch.rate,
+        bestBranchName: bestMatch.branch.networkName,
+        bestBranchAddress: bestMatch.branch.addressUk,
+        bestBranchSlug: bestMatch.branch.slug,
+      });
+
+      if (!db) {
+        const memAlert = getMemoryStore().alerts.find((a) => a.id === alert.id);
+        if (memAlert) memAlert.lastTriggeredAt = new Date().toISOString();
+      } else {
+        await db
+          .update(rateAlerts)
+          .set({ lastTriggeredAt: new Date() })
+          .where(eq(rateAlerts.id, alert.id));
+      }
+    }
+  }
+
+  return triggered;
 }
