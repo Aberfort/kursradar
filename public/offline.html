@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="uk">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#0E1A16" />
+    <title>Немає з’єднання — КурсРадар</title>
+    <style>
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+        background: #f6f5f0;
+        color: #0e1a16;
+        font-family: system-ui, -apple-system, sans-serif;
+      }
+      .card {
+        max-width: 420px;
+        width: 100%;
+        background: #0e1a16;
+        color: #f6f5f0;
+        border-radius: 24px;
+        padding: 32px 28px;
+        text-align: center;
+        box-shadow: 0 18px 40px rgba(14, 26, 22, 0.22);
+      }
+      .badge {
+        display: inline-block;
+        padding: 4px 12px;
+        border-radius: 999px;
+        background: rgba(200, 241, 105, 0.14);
+        color: #c8f169;
+        font-size: 12px;
+        font-weight: 700;
+      }
+      h1 {
+        margin: 16px 0 8px;
+        font-size: 22px;
+        font-weight: 800;
+      }
+      p {
+        margin: 0 0 22px;
+        font-size: 14px;
+        line-height: 1.5;
+        color: #b4c1bb;
+      }
+      button {
+        cursor: pointer;
+        border: 0;
+        border-radius: 12px;
+        padding: 12px 20px;
+        font-size: 14px;
+        font-weight: 800;
+        background: #c8f169;
+        color: #0e1a16;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="card">
+      <span class="badge">КурсРадар • Офлайн</span>
+      <h1>Немає підключення до інтернету</h1>
+      <p>
+        Щоб завантажити актуальні курси обмінників, перевірте зв’язок і оновіть сторінку.
+      </p>
+      <button type="button" onclick="window.location.reload()">Оновити сторінку</button>
+    </div>
+  </body>
+</html>

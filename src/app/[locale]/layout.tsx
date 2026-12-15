@@ -7,6 +7,7 @@ import { routing } from '@/i18n/routing';
 import { getBenchmarks, getCities } from '@/lib/data/repository';
 import { SiteHeader } from '@/components/layout/SiteHeader';
 import { SiteFooter } from '@/components/layout/SiteFooter';
+import { PwaRegistrar } from '@/components/pwa/PwaRegistrar';
 import '../globals.css';
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000';
@@ -59,6 +60,8 @@ export default async function LocaleLayout({
   return (
     <html lang={locale}>
       <head>
+        <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+        <link rel="apple-touch-icon" href="/icon-192.png" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link
@@ -84,6 +87,7 @@ export default async function LocaleLayout({
             {children}
           </main>
           <SiteFooter cities={cities} />
+          <PwaRegistrar />
         </NextIntlClientProvider>
       </body>
     </html>
