@@ -217,3 +217,21 @@ export const rateAlerts = pgTable(
   },
   (table) => [index('rate_alerts_chat_idx').on(table.chatId)]
 );
+
+export const rateHistory = pgTable(
+  'rate_history',
+  {
+    id: serial('id').primaryKey(),
+    citySlug: text('city_slug').notNull(),
+    currencyCode: text('currency_code').notNull(),
+    bestBuy: numeric('best_buy', { precision: 10, scale: 4 }).notNull(),
+    bestSell: numeric('best_sell', { precision: 10, scale: 4 }).notNull(),
+    avgBuy: numeric('avg_buy', { precision: 10, scale: 4 }).notNull(),
+    avgSell: numeric('avg_sell', { precision: 10, scale: 4 }).notNull(),
+    branchCount: integer('branch_count').notNull(),
+    capturedAt: timestamp('captured_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    index('rate_history_lookup_idx').on(table.citySlug, table.currencyCode, table.capturedAt),
+  ]
+);

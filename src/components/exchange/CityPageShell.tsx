@@ -10,6 +10,7 @@ import type {
 } from '@/lib/data/repository';
 import { CityExchangeExplorer } from './CityExchangeExplorer';
 import { CitySeoInsights } from './CitySeoInsights';
+import { RateHistorySection } from './RateHistorySection';
 
 interface CityPageShellProps {
   city: CityDTO;
@@ -70,7 +71,7 @@ export function CityPageShell({
       />
 
       {/* Breadcrumbs */}
-      <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1 text-xs text-slate-500">
+      <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1 text-xs text-[#5A6560]">
         <Link href="/" className="hover:text-emerald-700">
           Головна
         </Link>
@@ -95,7 +96,7 @@ export function CityPageShell({
 
       {/* SEO Heading */}
       <div>
-        <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
+        <h1 className="text-2xl font-extrabold tracking-tight text-[#0E1A16] sm:text-3xl">
           Курс {activeCurrency.nameGenitiveUk} ({activeCurrency.code}) в обмінниках{' '}
           {city.nameLocativeUk}
           {activeDistrict ? ` — ${activeDistrict.nameUk}` : ''}
@@ -114,6 +115,12 @@ export function CityPageShell({
         initialCurrency={activeCurrency.code as CurrencyCode}
         initialBranches={branches}
         benchmarks={benchmarks}
+      />
+
+      <RateHistorySection
+        citySlug={city.slug}
+        currencyCode={activeCurrency.code}
+        locationLabel={city.nameLocativeUk}
       />
 
       <CitySeoInsights

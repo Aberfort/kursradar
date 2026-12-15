@@ -10,6 +10,7 @@ import {
   districts,
   networks,
   rateAlerts,
+  rateHistory,
   rateReports,
   syncLogs,
   type BranchFeatures,
@@ -1621,4 +1622,127 @@ export async function evaluateAndTriggerRateAlerts(): Promise<TriggeredAlertDTO[
   }
 
   return triggered;
+}
+
+// ---------------------------------------------------------------------------
+// Історія курсів (rate_history)
+// ---------------------------------------------------------------------------
+
+export interface RateHistoryPointDTO {
+  capturedAt: string;
+  bestBuy: number;
+  bestSell: number;
+  avgBuy: number;
+  avgSell: number;
+  branchCount: number;
+}
+
+const HISTORY_MIN_INTERVAL_MINUTES = 25;
+
+/**
+ * Записує знімок «найкращих» і середніх курсів по кожному місту та валюті.
+ * Викликається з Cron після синхронізації; не частіше, ніж раз на ~25 хв.
+ */
+export async function recordRateHistorySnapshots(): Promise<{ inserted: number }> {
+  const db = getDb();
+  if (!db) return { inserted: 0 };
+
+  const cityRows = await db.select({ slug: cities.slug }).from(cities);
+  let inserted = 0;
+
+  for (const city of cityRows) {
+    const branchList = await getBranchesForCity({ citySlug: city.slug });
+    const byCurrency = new Map<string, RateDTO[]>();
+    for (const b of branchList) {
+      for (const r of b.rates) {
+        if (r.isQuarantined) continue;
+        const arr = byCurrency.get(r.currencyCode) ?? [];
+        arr.push(r);
+        byCurrency.set(r.currencyCode, arr);
+      }
+    }
+
+    for (const [currencyCode, rates] of byCurrency) {
+      if (rates.length === 0) continue;
+
+      const [last] = await db
+        .select({ capturedAt: rateHistory.capturedAt })
+        .from(rateHistory)
+        .where(
+          and(eq(rateHistory.citySlug, city.slug), eq(rateHistory.currencyCode, currencyCode))
+        )
+        .orderBy(desc(rateHistory.capturedAt))
+        .limit(1);
+
+      if (
+        last &&
+        Date.now() - last.capturedAt.getTime() < HISTORY_MIN_INTERVAL_MINUTES * 60_000
+      ) {
+        continue;
+      }
+
+      const buys = rates.map((r) => r.buyRate);
+      const sells = rates.map((r) => r.sellRate);
+      const avg = (v: number[]) => v.reduce((s, n) => s + n, 0) / v.length;
+
+      await db.insert(rateHistory).values({
+        citySlug: city.slug,
+        currencyCode,
+        bestBuy: Math.max(...buys).toFixed(4),
+        bestSell: Math.min(...sells).toFixed(4),
+        avgBuy: avg(buys).toFixed(4),
+        avgSell: avg(sells).toFixed(4),
+        branchCount: rates.length,
+      });
+      inserted++;
+    }
+  }
+
+  return { inserted };
+}
+
+/**
+ * Повертає історію курсів, агреговану по часових відрізках:
+ * 7 днів → кроки по 3 години, 30 днів → кроки по 12 годин.
+ */
+export async function getRateHistory(params: {
+  citySlug: string;
+  currencyCode: string;
+  days: 7 | 30;
+}): Promise<RateHistoryPointDTO[]> {
+  const db = getDb();
+  if (!db) return [];
+
+  const since = new Date(Date.now() - params.days * 24 * 3600 * 1000);
+  const bucketSeconds = params.days === 7 ? 3 * 3600 : 12 * 3600;
+
+  const rows = await db
+    .select({
+      bucket: sql<number>`floor(extract(epoch from ${rateHistory.capturedAt}) / ${bucketSeconds})`,
+      capturedAt: sql<string>`max(${rateHistory.capturedAt})`,
+      bestBuy: sql<string>`avg(${rateHistory.bestBuy})`,
+      bestSell: sql<string>`avg(${rateHistory.bestSell})`,
+      avgBuy: sql<string>`avg(${rateHistory.avgBuy})`,
+      avgSell: sql<string>`avg(${rateHistory.avgSell})`,
+      branchCount: sql<number>`round(avg(${rateHistory.branchCount}))`,
+    })
+    .from(rateHistory)
+    .where(
+      and(
+        eq(rateHistory.citySlug, params.citySlug.toLowerCase()),
+        eq(rateHistory.currencyCode, params.currencyCode.toUpperCase()),
+        gte(rateHistory.capturedAt, since)
+      )
+    )
+    .groupBy(sql`1`)
+    .orderBy(sql`1`);
+
+  return rows.map((r) => ({
+    capturedAt: new Date(r.capturedAt).toISOString(),
+    bestBuy: Number(r.bestBuy),
+    bestSell: Number(r.bestSell),
+    avgBuy: Number(r.avgBuy),
+    avgSell: Number(r.avgSell),
+    branchCount: Number(r.branchCount),
+  }));
 }

@@ -1,7 +1,7 @@
 import { revalidatePath } from 'next/cache';
 import { NextResponse } from 'next/server';
 import { getAdminSession } from '@/lib/auth';
-import { evaluateAndTriggerRateAlerts } from '@/lib/data/repository';
+import { evaluateAndTriggerRateAlerts, recordRateHistorySnapshots } from '@/lib/data/repository';
 import { runAllSyncAdapters } from '@/lib/scrapers/registry';
 import { sendUserRateAlert } from '@/lib/telegram';
 
@@ -17,6 +17,7 @@ export async function POST(request: Request) {
   }
 
   const summaries = await runAllSyncAdapters();
+  const history = await recordRateHistorySnapshots().catch(() => ({ inserted: 0 }));
   const triggeredAlerts = await evaluateAndTriggerRateAlerts();
 
   let alertsSent = 0;
@@ -33,5 +34,6 @@ export async function POST(request: Request) {
     summaries,
     alertsMatched: triggeredAlerts.length,
     alertsSent,
+    historySnapshots: history.inserted,
   });
 }
