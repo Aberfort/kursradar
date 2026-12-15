@@ -293,3 +293,31 @@ export const rateHistory = pgTable(
     index('rate_history_lookup_idx').on(table.citySlug, table.currencyCode, table.capturedAt),
   ]
 );
+
+export const articles = pgTable(
+  'articles',
+  {
+    id: serial('id').primaryKey(),
+    slug: text('slug').notNull(),
+    title: text('title').notNull(),
+    excerpt: text('excerpt').notNull(),
+    content: text('content').notNull(),
+    category: text('category').notNull().default('market'), // 'market' | 'nbu' | 'tips' | 'partners'
+    citySlug: text('city_slug'),
+    authorType: text('author_type').notNull().default('admin'), // 'admin' | 'partner'
+    authorName: text('author_name').notNull(),
+    networkId: integer('network_id').references(() => networks.id, {
+      onDelete: 'set null',
+    }),
+    status: text('status').notNull().default('draft'), // 'draft' | 'pending_review' | 'published' | 'rejected'
+    moderationNote: text('moderation_note'),
+    publishedAt: timestamp('published_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex('articles_slug_uq').on(table.slug),
+    index('articles_status_pub_idx').on(table.status, table.publishedAt),
+    index('articles_network_idx').on(table.networkId),
+  ]
+);

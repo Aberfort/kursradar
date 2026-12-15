@@ -1,4 +1,5 @@
 import type { MetadataRoute } from 'next';
+import { getPublishedArticles } from '@/lib/data/articles';
 import { CONVERTER_PAIRS } from '@/lib/data/converter-data';
 import {
   getBranchesForCity,
@@ -14,7 +15,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   );
   const now = new Date();
 
-  const [cities, currencies] = await Promise.all([getCities(), getCurrencies()]);
+  const [cities, currencies, publishedArticles] = await Promise.all([
+    getCities(),
+    getCurrencies(),
+    getPublishedArticles().catch(() => []),
+  ]);
   const entries: MetadataRoute.Sitemap = [
     {
       url: `${siteUrl}/`,
@@ -39,6 +44,18 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       lastModified: now,
       changeFrequency: 'hourly' as const,
       priority: 0.85,
+    })),
+    {
+      url: `${siteUrl}/news`,
+      lastModified: now,
+      changeFrequency: 'daily',
+      priority: 0.85,
+    },
+    ...publishedArticles.map((art) => ({
+      url: `${siteUrl}/news/${art.slug}`,
+      lastModified: new Date(art.publishedAt ?? art.createdAt),
+      changeFrequency: 'weekly' as const,
+      priority: 0.75,
     })),
     {
       url: `${siteUrl}/informer`,
