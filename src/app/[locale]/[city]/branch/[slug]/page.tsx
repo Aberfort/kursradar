@@ -7,14 +7,13 @@ import {
   Building2,
   Clock,
   MapPin,
-  Navigation,
-  Phone,
   ShieldCheck,
   Zap,
 } from 'lucide-react';
 import { getBranchBySlug } from '@/lib/data/repository';
 import { formatFreshnessUk, isBranchOpenNow } from '@/lib/geo';
 import { formatRate } from '@/lib/utils';
+import { BranchDetailActions } from '@/components/branch/BranchDetailActions';
 import { ReportRateWidget } from '@/components/branch/ReportRateWidget';
 
 export const revalidate = 300;
@@ -150,34 +149,13 @@ export default async function BranchDetailPage({
         </div>
 
         {/* Primary actions */}
-        <div className="mt-5 flex flex-wrap gap-2.5 border-t border-slate-100 pt-4">
-          <a
-            href={gmapsUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-700"
-          >
-            <Navigation className="h-4 w-4" />
-            Маршрут у Google Maps
-          </a>
-          <a
-            href={appleMapsUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
-          >
-            Apple Maps
-          </a>
-          {branch.phone && (
-            <a
-              href={`tel:${branch.phone.replace(/[^\d+]/g, '')}`}
-              className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
-            >
-              <Phone className="h-4 w-4 text-emerald-600" />
-              {branch.phone}
-            </a>
-          )}
-        </div>
+        <BranchDetailActions
+          branchId={branch.id}
+          citySlug={branch.citySlug}
+          gmapsUrl={gmapsUrl}
+          appleMapsUrl={appleMapsUrl}
+          phone={branch.phone}
+        />
       </div>
 
       {/* Full Rates Table */}

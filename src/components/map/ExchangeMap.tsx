@@ -8,6 +8,7 @@ import { ExternalLink, Navigation, ShieldCheck, X } from 'lucide-react';
 import type { CurrencyCode } from '@/db/seed-data';
 import type { BranchWithRatesDTO } from '@/lib/data/repository';
 import { formatDistance, formatFreshnessUk, isBranchOpenNow } from '@/lib/geo';
+import { trackBranchEvent } from '@/lib/analytics-client';
 import { formatRate } from '@/lib/utils';
 
 export interface MapBranchItem {
@@ -235,6 +236,9 @@ export function ExchangeMap({
                     href={gmapsUrl}
                     target="_blank"
                     rel="noopener noreferrer"
+                    onClick={() =>
+                      trackBranchEvent(branch.id, 'open_route', branch.citySlug)
+                    }
                     className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-2 text-xs font-semibold text-white transition hover:bg-emerald-700"
                   >
                     <Navigation className="h-3.5 w-3.5" />
@@ -242,6 +246,9 @@ export function ExchangeMap({
                   </a>
                   <Link
                     href={`/${branch.citySlug}/branch/${branch.slug}`}
+                    onClick={() =>
+                      trackBranchEvent(branch.id, 'view_branch', branch.citySlug)
+                    }
                     className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
                   >
                     Детальніше

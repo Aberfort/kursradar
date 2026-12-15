@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import {
   AlertTriangle,
   BadgeCheck,
+  BarChart3,
   Building2,
   Check,
   Database,
@@ -18,6 +19,7 @@ import {
 } from 'lucide-react';
 import type { CurrencyCode } from '@/db/seed-data';
 import type {
+  AnalyticsSummaryDTO,
   BranchWithRatesDTO,
   CityDTO,
   DistrictDTO,
@@ -40,10 +42,11 @@ interface AdminClientProps {
     quarantinedRates: QuarantinedRateDTO[];
     reports: ReportDTO[];
     syncLogs: SyncLogDTO[];
+    analytics: AnalyticsSummaryDTO;
   };
 }
 
-type AdminTab = 'overview' | 'quarantine' | 'branches';
+type AdminTab = 'overview' | 'quarantine' | 'branches' | 'analytics';
 
 export function AdminClient({
   isAuthenticated,
@@ -418,6 +421,19 @@ export function AdminClient({
         >
           <Building2 className="h-3.5 w-3.5" />
           Відділення ({data.branches.length})
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveTab('analytics')}
+          className={`inline-flex cursor-pointer items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold transition ${
+            activeTab === 'analytics'
+              ? 'bg-slate-900 text-white shadow-sm'
+              : 'bg-white text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50'
+          }`}
+        >
+          <BarChart3 className="h-3.5 w-3.5 text-emerald-600" />
+          Аналітика лідів ({data.analytics.totalRoutes + data.analytics.totalPhones})
         </button>
       </div>
 
@@ -913,6 +929,102 @@ export function AdminClient({
                 );
               })}
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* TAB 4: ANALYTICS */}
+      {activeTab === 'analytics' && (
+        <div className="space-y-6">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+              <span className="text-xs font-medium text-slate-500">
+                Побудовано маршрутів ({data.analytics.days} дн.)
+              </span>
+              <p className="mt-1 text-2xl font-extrabold text-emerald-700">
+                {data.analytics.totalRoutes}
+              </p>
+            </div>
+            <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+              <span className="text-xs font-medium text-slate-500">
+                Кліків по телефону ({data.analytics.days} дн.)
+              </span>
+              <p className="mt-1 text-2xl font-extrabold text-blue-700">
+                {data.analytics.totalPhones}
+              </p>
+            </div>
+            <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+              <span className="text-xs font-medium text-slate-500">
+                Переглядів карток ({data.analytics.days} дн.)
+              </span>
+              <p className="mt-1 text-2xl font-extrabold text-slate-900">
+                {data.analytics.totalViews}
+              </p>
+            </div>
+            <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-5 shadow-sm">
+              <span className="text-xs font-medium text-emerald-800">
+                Цільових лідів (Маршрут + Телефон)
+              </span>
+              <p className="mt-1 text-2xl font-extrabold text-emerald-700">
+                {data.analytics.totalRoutes + data.analytics.totalPhones}
+              </p>
+            </div>
+          </div>
+
+          <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+            <div className="border-b border-slate-100 px-5 py-4">
+              <h2 className="text-base font-bold text-slate-900">
+                Переходи та ліди по відділеннях (за останні {data.analytics.days} днів)
+              </h2>
+              <p className="mt-0.5 text-xs text-slate-500">
+                Статистика для B2B-переговорів із мережами обмінників: скільки клієнтів
+                побудували маршрут або зателефонували через КурсРадар.
+              </p>
+            </div>
+
+            {data.analytics.byBranch.length === 0 ? (
+              <p className="p-8 text-center text-xs text-slate-500">
+                Подій поки немає. Натисніть «Маршрут», телефон або «Детальніше» на сайті, щоб
+                побачити тут першу статистику.
+              </p>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead className="bg-slate-50 font-semibold uppercase text-slate-500">
+                    <tr>
+                      <th className="px-5 py-3">Відділення</th>
+                      <th className="px-5 py-3">Місто</th>
+                      <th className="px-5 py-3 text-right">Маршрути</th>
+                      <th className="px-5 py-3 text-right">Телефони</th>
+                      <th className="px-5 py-3 text-right">Перегляди</th>
+                      <th className="px-5 py-3 text-right">Усього лідів</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {data.analytics.byBranch.map((row) => (
+                      <tr key={row.branchId} className="hover:bg-slate-50">
+                        <td className="px-5 py-3 font-semibold text-slate-900">
+                          #{row.branchId} {row.branchTitle}
+                        </td>
+                        <td className="px-5 py-3 uppercase text-slate-500">{row.citySlug}</td>
+                        <td className="px-5 py-3 text-right font-mono font-bold text-emerald-700">
+                          {row.openRouteCount}
+                        </td>
+                        <td className="px-5 py-3 text-right font-mono font-bold text-blue-700">
+                          {row.revealPhoneCount}
+                        </td>
+                        <td className="px-5 py-3 text-right font-mono text-slate-600">
+                          {row.viewBranchCount}
+                        </td>
+                        <td className="px-5 py-3 text-right font-mono font-extrabold text-slate-900">
+                          {row.totalLeads}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </div>
         </div>
       )}

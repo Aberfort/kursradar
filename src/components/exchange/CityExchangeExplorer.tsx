@@ -34,6 +34,7 @@ import {
   isBranchOpenNow,
 } from '@/lib/geo';
 import { formatRate, formatUah } from '@/lib/utils';
+import { trackBranchEvent } from '@/lib/analytics-client';
 import type { MapBranchItem } from '@/components/map/ExchangeMap';
 
 const ExchangeMap = dynamic(
@@ -702,7 +703,10 @@ export function CityExchangeExplorer({
                       {branch.phone && (
                         <a
                           href={`tel:${branch.phone.replace(/[^\d+]/g, '')}`}
-                          onClick={(e) => e.stopPropagation()}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            trackBranchEvent(branch.id, 'reveal_phone', branch.citySlug);
+                          }}
                           className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
                         >
                           <Phone className="h-3.5 w-3.5 text-slate-400" />
@@ -716,7 +720,10 @@ export function CityExchangeExplorer({
                         href={gmapsUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        onClick={(e) => e.stopPropagation()}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          trackBranchEvent(branch.id, 'open_route', branch.citySlug);
+                        }}
                         className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-emerald-700"
                       >
                         <Navigation className="h-3.5 w-3.5" />
@@ -724,7 +731,10 @@ export function CityExchangeExplorer({
                       </a>
                       <Link
                         href={`/${branch.citySlug}/branch/${branch.slug}`}
-                        onClick={(e) => e.stopPropagation()}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          trackBranchEvent(branch.id, 'view_branch', branch.citySlug);
+                        }}
                         className="inline-flex items-center rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
                       >
                         Детальніше

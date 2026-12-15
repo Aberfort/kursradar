@@ -1,6 +1,7 @@
-import { and, desc, eq, sql } from 'drizzle-orm';
+import { and, desc, eq, gte, sql } from 'drizzle-orm';
 import { getDb } from '@/db';
 import {
+  analyticsEvents,
   benchmarkRates,
   branches,
   cities,
@@ -142,6 +143,26 @@ export interface NetworkOptionDTO {
   nbuLicense: string | null;
 }
 
+export type AnalyticsEventType = 'open_route' | 'reveal_phone' | 'view_branch';
+
+export interface BranchAnalyticsDTO {
+  branchId: number;
+  branchTitle: string;
+  citySlug: string;
+  openRouteCount: number;
+  revealPhoneCount: number;
+  viewBranchCount: number;
+  totalLeads: number;
+}
+
+export interface AnalyticsSummaryDTO {
+  days: number;
+  totalRoutes: number;
+  totalPhones: number;
+  totalViews: number;
+  byBranch: BranchAnalyticsDTO[];
+}
+
 // =========================================================================
 // In-memory store (zero-config fallback when DATABASE_URL is not configured)
 // =========================================================================
@@ -151,6 +172,12 @@ interface MemoryStore {
   benchmarks: BenchmarkDTO[];
   reports: ReportDTO[];
   syncLogs: SyncLogDTO[];
+  analytics: Array<{
+    branchId: number;
+    eventType: AnalyticsEventType;
+    citySlug: string;
+    createdAt: string;
+  }>;
   nextReportId: number;
   nextSyncLogId: number;
 }
@@ -240,6 +267,7 @@ function getMemoryStore(): MemoryStore {
           executedAt: new Date(now - 15 * 60_000).toISOString(),
         },
       ],
+      analytics: [],
       nextReportId: 2,
       nextSyncLogId: 2,
     };
@@ -857,6 +885,30 @@ export async function recordSyncLog(entry: {
   });
 }
 
+export async function trackAnalyticsEvent(input: {
+  branchId: number;
+  eventType: AnalyticsEventType;
+  citySlug?: string | null;
+}): Promise<void> {
+  const db = getDb();
+  if (!db) {
+    const store = getMemoryStore();
+    store.analytics.push({
+      branchId: input.branchId,
+      eventType: input.eventType,
+      citySlug: input.citySlug || 'kyiv',
+      createdAt: new Date().toISOString(),
+    });
+    return;
+  }
+
+  await db.insert(analyticsEvents).values({
+    branchId: input.branchId,
+    eventType: input.eventType,
+    citySlug: input.citySlug ?? null,
+  });
+}
+
 export async function getAdminDashboardData(): Promise<{
   mode: 'postgres' | 'memory';
   cities: CityDTO[];
@@ -866,6 +918,7 @@ export async function getAdminDashboardData(): Promise<{
   quarantinedRates: QuarantinedRateDTO[];
   reports: ReportDTO[];
   syncLogs: SyncLogDTO[];
+  analytics: AnalyticsSummaryDTO;
 }> {
   const db = getDb();
   const allCities = await getCities();
@@ -892,6 +945,39 @@ export async function getAdminDashboardData(): Promise<{
         }))
     );
 
+    const byBranchMap = new Map<number, BranchAnalyticsDTO>();
+    let totalRoutes = 0;
+    let totalPhones = 0;
+    let totalViews = 0;
+
+    for (const ev of store.analytics) {
+      const branch = store.branches.find((b) => b.id === ev.branchId);
+      if (!branch) continue;
+      const existing = byBranchMap.get(branch.id) ?? {
+        branchId: branch.id,
+        branchTitle: `${branch.networkName} — ${branch.addressUk}`,
+        citySlug: branch.citySlug,
+        openRouteCount: 0,
+        revealPhoneCount: 0,
+        viewBranchCount: 0,
+        totalLeads: 0,
+      };
+
+      if (ev.eventType === 'open_route') {
+        existing.openRouteCount++;
+        existing.totalLeads++;
+        totalRoutes++;
+      } else if (ev.eventType === 'reveal_phone') {
+        existing.revealPhoneCount++;
+        existing.totalLeads++;
+        totalPhones++;
+      } else {
+        existing.viewBranchCount++;
+        totalViews++;
+      }
+      byBranchMap.set(branch.id, existing);
+    }
+
     return {
       mode: 'memory',
       cities: allCities,
@@ -906,69 +992,88 @@ export async function getAdminDashboardData(): Promise<{
       quarantinedRates,
       reports: store.reports,
       syncLogs: store.syncLogs,
+      analytics: {
+        days: 30,
+        totalRoutes,
+        totalPhones,
+        totalViews,
+        byBranch: Array.from(byBranchMap.values()).sort(
+          (a, b) => b.totalLeads - a.totalLeads || b.viewBranchCount - a.viewBranchCount
+        ),
+      },
     };
   }
 
-  const [networkRows, branchRows, rateRows, reportRows, logRows] = await Promise.all([
-    db
-      .select({
-        id: networks.id,
-        slug: networks.slug,
-        name: networks.name,
-        nbuLicense: networks.nbuLicense,
-      })
-      .from(networks),
-    db
-      .select({
-        id: branches.id,
-        slug: branches.slug,
-        citySlug: cities.slug,
-        cityNameUk: cities.nameUk,
-        districtSlug: districts.slug,
-        districtNameUk: districts.nameUk,
-        networkName: networks.name,
-        networkSlug: networks.slug,
-        legalEntity: networks.legalEntity,
-        nbuLicense: networks.nbuLicense,
-        addressUk: branches.addressUk,
-        landmarkUk: branches.landmarkUk,
-        externalDeskId: branches.externalDeskId,
-        lat: branches.lat,
-        lng: branches.lng,
-        phone: branches.phone,
-        workingHours: branches.workingHours,
-        features: branches.features,
-        trustScore: branches.trustScore,
-        isVerified: branches.isVerified,
-        isPinned: branches.isPinned,
-      })
-      .from(branches)
-      .innerJoin(cities, eq(cities.id, branches.cityId))
-      .innerJoin(networks, eq(networks.id, branches.networkId))
-      .leftJoin(districts, eq(districts.id, branches.districtId))
-      .orderBy(desc(branches.id)),
-    db.select().from(currentRates),
-    db
-      .select({
-        id: rateReports.id,
-        branchId: rateReports.branchId,
-        addressUk: branches.addressUk,
-        networkName: networks.name,
-        citySlug: cities.slug,
-        currencyCode: rateReports.currencyCode,
-        reportType: rateReports.reportType,
-        comment: rateReports.comment,
-        status: rateReports.status,
-        createdAt: rateReports.createdAt,
-      })
-      .from(rateReports)
-      .innerJoin(branches, eq(branches.id, rateReports.branchId))
-      .innerJoin(networks, eq(networks.id, branches.networkId))
-      .innerJoin(cities, eq(cities.id, branches.cityId))
-      .orderBy(desc(rateReports.createdAt))
-      .limit(50),
-    db.select().from(syncLogs).orderBy(desc(syncLogs.executedAt)).limit(30),
-  ]);
+  const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+
+  const [networkRows, branchRows, rateRows, reportRows, logRows, analyticsRows] =
+    await Promise.all([
+      db
+        .select({
+          id: networks.id,
+          slug: networks.slug,
+          name: networks.name,
+          nbuLicense: networks.nbuLicense,
+        })
+        .from(networks),
+      db
+        .select({
+          id: branches.id,
+          slug: branches.slug,
+          citySlug: cities.slug,
+          cityNameUk: cities.nameUk,
+          districtSlug: districts.slug,
+          districtNameUk: districts.nameUk,
+          networkName: networks.name,
+          networkSlug: networks.slug,
+          legalEntity: networks.legalEntity,
+          nbuLicense: networks.nbuLicense,
+          addressUk: branches.addressUk,
+          landmarkUk: branches.landmarkUk,
+          externalDeskId: branches.externalDeskId,
+          lat: branches.lat,
+          lng: branches.lng,
+          phone: branches.phone,
+          workingHours: branches.workingHours,
+          features: branches.features,
+          trustScore: branches.trustScore,
+          isVerified: branches.isVerified,
+          isPinned: branches.isPinned,
+        })
+        .from(branches)
+        .innerJoin(cities, eq(cities.id, branches.cityId))
+        .innerJoin(networks, eq(networks.id, branches.networkId))
+        .leftJoin(districts, eq(districts.id, branches.districtId))
+        .orderBy(desc(branches.id)),
+      db.select().from(currentRates),
+      db
+        .select({
+          id: rateReports.id,
+          branchId: rateReports.branchId,
+          addressUk: branches.addressUk,
+          networkName: networks.name,
+          citySlug: cities.slug,
+          currencyCode: rateReports.currencyCode,
+          reportType: rateReports.reportType,
+          comment: rateReports.comment,
+          status: rateReports.status,
+          createdAt: rateReports.createdAt,
+        })
+        .from(rateReports)
+        .innerJoin(branches, eq(branches.id, rateReports.branchId))
+        .innerJoin(networks, eq(networks.id, branches.networkId))
+        .innerJoin(cities, eq(cities.id, branches.cityId))
+        .orderBy(desc(rateReports.createdAt))
+        .limit(50),
+      db.select().from(syncLogs).orderBy(desc(syncLogs.executedAt)).limit(30),
+      db
+        .select({
+          branchId: analyticsEvents.branchId,
+          eventType: analyticsEvents.eventType,
+        })
+        .from(analyticsEvents)
+        .where(gte(analyticsEvents.createdAt, thirtyDaysAgo)),
+    ]);
 
   const branchTitleMap = new Map(
     branchRows.map((b) => [
@@ -976,6 +1081,40 @@ export async function getAdminDashboardData(): Promise<{
       { title: `${b.networkName} — ${b.addressUk}`, citySlug: b.citySlug },
     ])
   );
+
+  const byBranchMap = new Map<number, BranchAnalyticsDTO>();
+  let totalRoutes = 0;
+  let totalPhones = 0;
+  let totalViews = 0;
+
+  for (const ev of analyticsRows) {
+    if (!ev.branchId) continue;
+    const meta = branchTitleMap.get(ev.branchId);
+    if (!meta) continue;
+    const entry = byBranchMap.get(ev.branchId) ?? {
+      branchId: ev.branchId,
+      branchTitle: meta.title,
+      citySlug: meta.citySlug,
+      openRouteCount: 0,
+      revealPhoneCount: 0,
+      viewBranchCount: 0,
+      totalLeads: 0,
+    };
+
+    if (ev.eventType === 'open_route') {
+      entry.openRouteCount++;
+      entry.totalLeads++;
+      totalRoutes++;
+    } else if (ev.eventType === 'reveal_phone') {
+      entry.revealPhoneCount++;
+      entry.totalLeads++;
+      totalPhones++;
+    } else if (ev.eventType === 'view_branch') {
+      entry.viewBranchCount++;
+      totalViews++;
+    }
+    byBranchMap.set(ev.branchId, entry);
+  }
 
   const ratesByBranch = new Map<number, RateDTO[]>();
   const quarantinedRates: QuarantinedRateDTO[] = [];
@@ -1038,6 +1177,15 @@ export async function getAdminDashboardData(): Promise<{
       ...l,
       executedAt: l.executedAt.toISOString(),
     })),
+    analytics: {
+      days: 30,
+      totalRoutes,
+      totalPhones,
+      totalViews,
+      byBranch: Array.from(byBranchMap.values()).sort(
+        (a, b) => b.totalLeads - a.totalLeads || b.viewBranchCount - a.viewBranchCount
+      ),
+    },
   };
 }
 
