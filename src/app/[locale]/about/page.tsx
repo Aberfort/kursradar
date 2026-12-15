@@ -1,13 +1,23 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import {
+  ArrowRight,
+  BellRing,
   Building2,
   CheckCircle2,
   Clock,
+  Compass,
   Mail,
+  MapPin,
   Radar,
+  ShieldAlert,
   ShieldCheck,
+  Zap,
 } from 'lucide-react';
+import { getBenchmarks, getCities } from '@/lib/data/repository';
+import { formatRate } from '@/lib/utils';
+
+export const revalidate = 300;
 
 export const metadata: Metadata = {
   title: 'Про сервіс та методологію перевірки курсів',
@@ -18,129 +28,370 @@ export const metadata: Metadata = {
   },
 };
 
-export default function AboutPage() {
+const TRUST_FACTORS = [
+  {
+    label: 'Базовий рейтинг обмінника в каталозі',
+    delta: '70',
+    tone: 'neutral' as const,
+  },
+  {
+    label: 'Наявна ліцензія НФУ (Національного банку України)',
+    delta: '+10',
+    tone: 'positive' as const,
+  },
+  {
+    label: 'Верифікований партнер із підтвердженою адресою каси',
+    delta: '+10',
+    tone: 'positive' as const,
+  },
+  {
+    label: 'Свіже оновлення курсу (до 30 хв / до 3 год)',
+    delta: '+10 / +5',
+    tone: 'positive' as const,
+  },
+  {
+    label: 'Підтвердження актуальності від відвідувачів (+2 за звіт)',
+    delta: 'до +8',
+    tone: 'positive' as const,
+  },
+  {
+    label: 'Застарілий курс (понад 12 годин без оновлення)',
+    delta: '-15',
+    tone: 'negative' as const,
+  },
+  {
+    label: 'Підтверджена скарга на невідповідність курсу на касі',
+    delta: '-12',
+    tone: 'negative' as const,
+  },
+];
+
+export default async function AboutPage() {
+  const [cities, benchmarks] = await Promise.all([getCities(), getBenchmarks()]);
+  const totalBranches = cities.reduce((acc, c) => acc + c.branchCount, 0);
+
+  const nbuRates = benchmarks.filter(
+    (b) => b.providerKey === 'nbu' && ['USD', 'EUR', 'PLN', 'GBP'].includes(b.currencyCode)
+  );
+
   return (
-    <div className="mx-auto max-w-4xl space-y-8">
-      <div className="rounded-3xl bg-slate-900 px-6 py-10 text-white sm:px-10">
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/20 px-3 py-1 text-xs font-semibold text-emerald-300 ring-1 ring-emerald-400/30">
-          <Radar className="h-3.5 w-3.5" />
-          Про проєкт КурсРадар
-        </span>
-        <h1 className="mt-4 text-3xl font-extrabold tracking-tight sm:text-4xl">
-          Чесний моніторинг готівкових курсів валют в Україні
-        </h1>
-        <p className="mt-3 text-sm leading-relaxed text-slate-300 sm:text-base">
-          КурсРадар — незалежний інформаційний агрегатор пунктів обміну валют. Наша мета —
-          допомогти швидко знайти найближчий легальний обмінник із реальним курсом на касі,
-          прозорими оптовими умовами та зрозумілим рейтингом довіри.
-        </p>
-      </div>
+    <div className="space-y-10">
+      {/* Editorial Dark Hero */}
+      <section className="relative overflow-hidden rounded-[28px] border border-[#1E332B] bg-[#0E1A16] px-6 py-10 text-[#F6F5F0] shadow-xl sm:px-10 sm:py-12">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-24 -right-24 h-80 w-80 rounded-full bg-[#C8F169]/10 blur-3xl"
+        />
 
-      <section className="grid gap-4 sm:grid-cols-2">
-        <div className="rounded-2xl border border-slate-200 bg-white p-6">
-          <Building2 className="h-6 w-6 text-emerald-600" />
-          <h2 className="mt-3 text-lg font-bold text-slate-900">
-            Лише ліцензовані установи (НФУ)
-          </h2>
-          <p className="mt-2 text-sm leading-relaxed text-slate-600">
-            Ми додаємо до каталогу пункти обміну, що належать фінансовим компаніям із
-            ліцензією Національного банку України (НБУ) на здійснення валютних операцій.
-            Для орієнтира ринку поруч завжди відображаються офіційний курс НБУ та курси
-            провідних банків.
-          </p>
-        </div>
+        <div className="relative max-w-4xl">
+          <span className="inline-flex items-center gap-2 rounded-full border border-[#C8F169]/30 bg-[#C8F169]/10 px-3.5 py-1 text-xs font-semibold text-[#C8F169]">
+            <Radar className="h-3.5 w-3.5" />
+            Методологія та прозорість ринку
+          </span>
 
-        <div className="rounded-2xl border border-slate-200 bg-white p-6">
-          <Clock className="h-6 w-6 text-blue-600" />
-          <h2 className="mt-3 text-lg font-bold text-slate-900">
-            Актуальність та автооновлення
-          </h2>
-          <p className="mt-2 text-sm leading-relaxed text-slate-600">
-            Курси оновлюються автоматично кожні 30 хвилин у робочий час з офіційних джерел
-            мереж обмінників, а партнерські каси можуть оновлювати котирування миттєво через
-            авторизований Telegram-бот. Біля кожного курсу показано точний час оновлення.
+          <h1 className="mt-5 text-3xl font-extrabold leading-[1.08] tracking-tight text-white sm:text-5xl">
+            Чесний моніторинг готівкових курсів{' '}
+            <span className="text-[#C8F169]">без сюрпризів на касі</span>
+          </h1>
+
+          <p className="mt-5 max-w-2xl text-base leading-relaxed text-[#B4C1BB]">
+            КурсРадар — незалежний інформаційний агрегатор пунктів обміну валют в Україні.
+            Ми об’єднуємо реальні роздрібні й оптові котирування легальних мереж, рахуємо
+            чисту вигоду з урахуванням відстані та відсіюємо фейкові курси через
+            автоматичний карантин.
           </p>
+
+          {/* Live Platform KPI Strip */}
+          <div className="mt-8 grid grid-cols-2 gap-4 border-t border-white/10 pt-6 sm:grid-cols-4">
+            <div>
+              <span className="block font-mono text-2xl font-extrabold tabular-nums text-white">
+                {totalBranches}
+              </span>
+              <span className="text-xs text-[#9BA8A2]">активних відділень у базі</span>
+            </div>
+            <div>
+              <span className="block font-mono text-2xl font-extrabold tabular-nums text-[#C8F169]">
+                {cities.length} міста
+              </span>
+              <span className="text-xs text-[#9BA8A2]">Київ, Львів, Полтава</span>
+            </div>
+            <div>
+              <span className="block font-mono text-2xl font-extrabold tabular-nums text-white">
+                30 хв
+              </span>
+              <span className="text-xs text-[#9BA8A2]">цикл автосинхронізації</span>
+            </div>
+            <div>
+              <span className="block font-mono text-2xl font-extrabold tabular-nums text-[#C8F169]">
+                15–100%
+              </span>
+              <span className="text-xs text-[#9BA8A2]">динамічний індекс довіри</span>
+            </div>
+          </div>
         </div>
       </section>
 
-      <section className="rounded-2xl border border-slate-200 bg-white p-6 sm:p-8">
-        <div className="flex items-center gap-2">
-          <ShieldCheck className="h-5 w-5 text-emerald-600" />
-          <h2 className="text-xl font-bold text-slate-900">
-            Методологія індексу довіри та антифрод
+      {/* Core Principles 2x2 Grid */}
+      <section>
+        <div className="mb-5">
+          <span className="font-mono text-[11px] font-bold uppercase tracking-widest text-[#0F4C3A]">
+            Принципи роботи
+          </span>
+          <h2 className="mt-1 text-2xl font-extrabold tracking-tight text-[#0E1A16] sm:text-3xl">
+            Як формується видача обмінників
           </h2>
         </div>
-        <p className="mt-3 text-sm leading-relaxed text-slate-600">
-          Щоб захистити користувачів від «рекламних» занижених курсів і технічних помилок,
-          у КурсРадар працюють два рівні перевірки:
-        </p>
 
-        <ul className="mt-4 space-y-3 text-sm text-slate-700">
-          <li className="flex items-start gap-2.5">
-            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
-            <span>
-              <strong>Автоматичний карантин аномалій:</strong> якщо новий курс відхиляється
-              від медіани ринку по місту більше ніж на ±4% (для USD/EUR) або ±6% (для
-              PLN/GBP/CHF), система автоматично приховує його до ручної перевірки модератором.
-            </span>
-          </li>
-          <li className="flex items-start gap-2.5">
-            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
-            <span>
-              <strong>Індекс довіри (0–100%):</strong> враховує наявність ліцензії НБУ,
-              статус верифікації, свіжість останнього оновлення та реальні підтвердження чи
-              скарги відвідувачів («Курс актуальний» / «Курс не актуальний»).
-            </span>
-          </li>
-          <li className="flex items-start gap-2.5">
-            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
-            <span>
-              <strong>Прозорість опту:</strong> при введенні суми в калькуляторі система
-              автоматично застосовує оптовий курс лише тих обмінників, чий мінімальний поріг
-              опту (наприклад, від $500 або $1000) відповідає вашій сумі.
-            </span>
-          </li>
-        </ul>
+        <div className="grid gap-5 sm:grid-cols-2">
+          <div className="rounded-3xl border border-[#E4E2D9] bg-white p-6 sm:p-7">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#0E1A16] text-[#C8F169]">
+              <Building2 className="h-5 w-5" />
+            </div>
+            <h3 className="mt-4 text-lg font-extrabold text-[#0E1A16]">
+              Лише ліцензовані установи (НФУ)
+            </h3>
+            <p className="mt-2 text-sm leading-relaxed text-[#5A6560]">
+              До каталогу потрапляють пункти обміну фінансових компаній із чинною ліцензією
+              Національного банку України (НБУ). Для орієнтира ринку у верхній стрічці та
+              на картках поруч завжди показані офіційний курс НБУ і котирування ПриватБанку
+              та Monobank.
+            </p>
+          </div>
+
+          <div className="rounded-3xl border border-[#E4E2D9] bg-white p-6 sm:p-7">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#0F4C3A]/10 text-[#0F4C3A]">
+              <Clock className="h-5 w-5" />
+            </div>
+            <h3 className="mt-4 text-lg font-extrabold text-[#0E1A16]">
+              Жива синхронізація та Telegram-касири
+            </h3>
+            <p className="mt-2 text-sm leading-relaxed text-[#5A6560]">
+              Кожні 30 хвилин автоматичний збирач оновлює курси з офіційних ресурсів мереж
+              обмінників, а авторизовані партнери можуть коригувати котирування миттєво через
+              Telegram-бот. Біля кожної пропозиції видно точний час останнього оновлення.
+            </p>
+          </div>
+
+          <div className="rounded-3xl border border-[#E4E2D9] bg-white p-6 sm:p-7">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-500/12 text-amber-700">
+              <Compass className="h-5 w-5" />
+            </div>
+            <h3 className="mt-4 text-lg font-extrabold text-[#0E1A16]">
+              Розумний геопошук та автоматичний опт
+            </h3>
+            <p className="mt-2 text-sm leading-relaxed text-[#5A6560]">
+              Режим «Оптимальні» зіставляє курсову вигоду на вашу суму з відстанню до каси,
+              щоб не їхати через усе місто заради копійчаної різниці. Якщо сума перевищує
+              поріг відділення (наприклад, $500 або $1000), система сама перемикає картку на
+              оптовий тариф.
+            </p>
+          </div>
+
+          <div className="rounded-3xl border border-[#E4E2D9] bg-white p-6 sm:p-7">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-500/12 text-emerald-800">
+              <Zap className="h-5 w-5" />
+            </div>
+            <h3 className="mt-4 text-lg font-extrabold text-[#0E1A16]">
+              Фільтри під реалії українського ринку
+            </h3>
+            <p className="mt-2 text-sm leading-relaxed text-[#5A6560]">
+              Можна миттєво відфільтрувати каси, що працюють на генераторі під час
+              відключень світла, відкриті просто зараз, видають купюри нового зразка або
+              розташовані в межах обраного району.
+            </p>
+          </div>
+        </div>
       </section>
 
-      <section className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-6">
-        <div className="flex items-center gap-2">
-          <Mail className="h-5 w-5 text-emerald-700" />
-          <h2 className="text-lg font-bold text-slate-900">
-            Для власників обмінників та звʼязок із редакцією
-          </h2>
+      {/* Trust Score Formula & Anti-Fraud Quarantine */}
+      <section className="rounded-3xl border border-[#E4E2D9] bg-white p-6 sm:p-8">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <span className="font-mono text-[11px] font-bold uppercase tracking-widest text-[#0F4C3A]">
+              Алгоритм якості даних
+            </span>
+            <h2 className="mt-1 text-2xl font-extrabold tracking-tight text-[#0E1A16]">
+              Формула індексу довіри та карантин аномалій
+            </h2>
+          </div>
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#E4E2D9] bg-[#F6F5F0] px-3 py-1 font-mono text-xs font-bold text-[#0F4C3A]">
+            <ShieldCheck className="h-4 w-4" />
+            Дворівневий антифрод
+          </span>
         </div>
-        <p className="mt-2 text-sm leading-relaxed text-slate-700">
-          Хочете додати вашу ліцензовану мережу обмінників у Київ, Львів, Полтаву чи інше
-          місто України, пройти верифікацію або налаштувати пряму передачу курсів через
-          Telegram-бот чи API? Напишіть нам на{' '}
-          <a
-            href="mailto:kursradar.ua@gmail.com"
-            className="font-semibold text-emerald-800 underline"
-          >
-            kursradar.ua@gmail.com
-          </a>
-          .
-        </p>
-        <div className="mt-4 flex flex-wrap gap-3 text-xs font-semibold">
-          <Link
-            href="/kyiv/usd"
-            className="rounded-lg bg-emerald-600 px-3.5 py-2 text-white hover:bg-emerald-700"
-          >
-            Обмінники Києва
-          </Link>
-          <Link
-            href="/lviv/usd"
-            className="rounded-lg bg-white px-3.5 py-2 text-slate-800 ring-1 ring-slate-200 hover:bg-slate-50"
-          >
-            Обмінники Львова
-          </Link>
-          <Link
-            href="/poltava/usd"
-            className="rounded-lg bg-white px-3.5 py-2 text-slate-800 ring-1 ring-slate-200 hover:bg-slate-50"
-          >
-            Обмінники Полтави
-          </Link>
+
+        <div className="mt-6 grid gap-6 lg:grid-cols-12">
+          {/* Left: Trust Score Breakdown */}
+          <div className="lg:col-span-7">
+            <h3 className="text-sm font-extrabold text-[#0E1A16]">
+              Як обчислюється Індекс довіри (15–100%)
+            </h3>
+            <p className="mt-1 text-xs leading-relaxed text-[#5A6560]">
+              Рейтинг перераховується динамічно для кожної каси з урахуванням ліцензії,
+              свіжості даних та фідбеку відвідувачів.
+            </p>
+
+            <div className="mt-4 space-y-2">
+              {TRUST_FACTORS.map((item) => (
+                <div
+                  key={item.label}
+                  className="flex items-center justify-between gap-3 rounded-xl border border-[#EFECE3] bg-[#F6F5F0] px-3.5 py-2.5 text-xs"
+                >
+                  <span className="font-medium text-[#3F4A45]">{item.label}</span>
+                  <span
+                    className={`shrink-0 rounded-lg px-2 py-0.5 font-mono font-bold tabular-nums ${
+                      item.tone === 'positive'
+                        ? 'bg-[#0F4C3A]/10 text-[#0F4C3A]'
+                        : item.tone === 'negative'
+                          ? 'bg-rose-500/10 text-rose-700'
+                          : 'bg-white text-[#0E1A16] ring-1 ring-[#E4E2D9]'
+                    }`}
+                  >
+                    {item.delta}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Right: Anti-fraud Quarantine Rules */}
+          <div className="flex flex-col justify-between gap-4 lg:col-span-5">
+            <div className="rounded-2xl border border-[#E4E2D9] bg-[#F6F5F0] p-5">
+              <div className="flex items-center gap-2 text-[#0E1A16]">
+                <ShieldAlert className="h-5 w-5 text-[#0F4C3A]" />
+                <h3 className="text-sm font-extrabold">Автоматичний карантин аномалій</h3>
+              </div>
+              <p className="mt-2 text-xs leading-relaxed text-[#5A6560]">
+                Щоб «рекламні» занижені курси або технічні помилки парсерів не спотворювали
+                рейтинг міста, перед збереженням кожне котирування проходить перевірку:
+              </p>
+
+              <ul className="mt-4 space-y-2.5 text-xs text-[#3F4A45]">
+                <li className="flex items-start gap-2">
+                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#0F4C3A]" />
+                  <span>
+                    <strong>Відхилення від медіани міста:</strong> якщо курс відрізняється
+                    більш ніж на <span className="font-mono font-bold">±4%</span> від
+                    ринкової медіани, запис потрапляє у карантин і приховується з видачі до
+                    ручного підтвердження.
+                  </span>
+                </li>
+                <li className="flex items-start gap-2">
+                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#0F4C3A]" />
+                  <span>
+                    <strong>Контроль спреду:</strong> автоматично блокуються некоректні
+                    значення та інверсії, де курс купівлі перевищує курс продажу.
+                  </span>
+                </li>
+                <li className="flex items-start gap-2">
+                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#0F4C3A]" />
+                  <span>
+                    <strong>Крауд-контроль:</strong> користувачі на сторінці обмінника
+                    можуть одним кліком підтвердити курс або повідомити про невідповідність.
+                  </span>
+                </li>
+              </ul>
+            </div>
+
+            {/* Live NBU Reference Card */}
+            {nbuRates.length > 0 && (
+              <div className="rounded-2xl border border-[#E4E2D9] bg-white p-5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-[#5A6560]">
+                    Орієнтир НБУ сьогодні
+                  </span>
+                  <span className="inline-flex items-center gap-1 font-mono text-[11px] font-semibold text-[#0F4C3A]">
+                    <span className="h-1.5 w-1.5 rounded-full bg-[#0F4C3A]" />
+                    LIVE
+                  </span>
+                </div>
+                <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-2">
+                  {nbuRates.map((item) => (
+                    <div
+                      key={item.currencyCode}
+                      className="flex items-center justify-between rounded-xl border border-[#EFECE3] bg-[#F6F5F0] px-3 py-2 text-xs"
+                    >
+                      <span className="font-mono font-bold text-[#5A6560]">
+                        {item.currencyCode}
+                      </span>
+                      <span className="font-mono font-extrabold tabular-nums text-[#0E1A16]">
+                        {formatRate(item.buyRate)} ₴
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      </section>
+
+      {/* Telegram Alerts & Partner Contact Banner */}
+      <section className="relative overflow-hidden rounded-[28px] border border-[#1E332B] bg-[#0E1A16] p-6 text-[#F6F5F0] shadow-xl sm:p-8">
+        <div className="grid gap-8 lg:grid-cols-12">
+          <div className="lg:col-span-6">
+            <div className="inline-flex items-center gap-2 rounded-full border border-[#C8F169]/30 bg-[#C8F169]/10 px-3 py-1 text-xs font-semibold text-[#C8F169]">
+              <BellRing className="h-3.5 w-3.5" />
+              Telegram-бот @kursradar_ua_bot
+            </div>
+            <h2 className="mt-4 text-2xl font-extrabold tracking-tight text-white">
+              Сповіщення про вигідний курс
+            </h2>
+            <p className="mt-2 text-sm leading-relaxed text-[#B4C1BB]">
+              Задайте цільовий курс командою{' '}
+              <code className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-xs text-[#C8F169]">
+                /alert kyiv usd sell 45.40
+              </code>{' '}
+              — щойно у вибраному місті з’явиться відповідна пропозиція, бот надішле адресу
+              каси та реальну ціну.
+            </p>
+            <div className="mt-5 flex flex-wrap gap-2.5">
+              <a
+                href="https://t.me/kursradar_ua_bot"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 rounded-xl bg-[#C8F169] px-4 py-2.5 text-sm font-extrabold text-[#0E1A16] transition hover:bg-[#d8fa88]"
+              >
+                Відкрити бота в Telegram
+                <ArrowRight className="h-4 w-4" />
+              </a>
+            </div>
+          </div>
+
+          <div className="border-t border-white/10 pt-6 lg:col-span-6 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-8">
+            <div className="inline-flex items-center gap-2 font-mono text-[11px] font-semibold uppercase tracking-widest text-[#C8F169]">
+              <Mail className="h-3.5 w-3.5" />
+              Для власників мереж і редакції
+            </div>
+            <h2 className="mt-3 text-2xl font-extrabold tracking-tight text-white">
+              Підключити ліцензований обмінник
+            </h2>
+            <p className="mt-2 text-sm leading-relaxed text-[#B4C1BB]">
+              Маєте легальну мережу обмінників у Києві, Львові, Полтаві чи іншому місті
+              України? Напишіть на{' '}
+              <a
+                href="mailto:kursradar.ua@gmail.com"
+                className="font-semibold text-[#C8F169] underline underline-offset-4 hover:text-white"
+              >
+                kursradar.ua@gmail.com
+              </a>
+              , щоб пройти верифікацію НФУ або налаштувати пряму передачу курсів через
+              Telegram-бота чи API.
+            </p>
+
+            <div className="mt-5 flex flex-wrap gap-2">
+              {cities.map((city) => (
+                <Link
+                  key={city.slug}
+                  href={`/${city.slug}/usd`}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/6 px-3.5 py-2 text-xs font-bold text-white transition hover:border-[#C8F169] hover:text-[#C8F169]"
+                >
+                  <MapPin className="h-3.5 w-3.5" />
+                  {city.nameUk}
+                </Link>
+              ))}
+            </div>
+          </div>
         </div>
       </section>
     </div>
