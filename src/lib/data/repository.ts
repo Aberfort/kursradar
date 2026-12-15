@@ -39,6 +39,7 @@ export interface CityDTO {
   centerLat: number;
   centerLng: number;
   defaultZoom: number;
+  population: number;
   branchCount: number;
 }
 
@@ -350,6 +351,7 @@ export async function getCities(): Promise<CityDTO[]> {
       centerLat: c.centerLat,
       centerLng: c.centerLng,
       defaultZoom: c.defaultZoom,
+      population: c.population,
       branchCount: store.branches.filter((b) => b.citySlug === c.slug).length,
     }));
   }
@@ -363,6 +365,7 @@ export async function getCities(): Promise<CityDTO[]> {
       centerLat: cities.centerLat,
       centerLng: cities.centerLng,
       defaultZoom: cities.defaultZoom,
+      population: cities.population,
       branchCount: sql<number>`count(${branches.id})::int`,
     })
     .from(cities)

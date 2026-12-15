@@ -1,8 +1,9 @@
 import Link from 'next/link';
-import { MapPin, ShieldCheck } from 'lucide-react';
+import { ShieldCheck } from 'lucide-react';
 import type { BenchmarkDTO, CityDTO } from '@/lib/data/repository';
 import { KursRadarLogo } from '@/components/brand/KursRadarLogo';
 import { formatRate } from '@/lib/utils';
+import { CityPickerNav } from './CityPickerNav';
 
 interface SiteHeaderProps {
   cities: CityDTO[];
@@ -13,7 +14,6 @@ interface SiteHeaderProps {
 export function SiteHeader({
   cities,
   benchmarks = [],
-  activeCitySlug,
 }: SiteHeaderProps) {
   const nbuUsd = benchmarks.find((b) => b.providerKey === 'nbu' && b.currencyCode === 'USD');
   const nbuEur = benchmarks.find((b) => b.providerKey === 'nbu' && b.currencyCode === 'EUR');
@@ -102,25 +102,7 @@ export function SiteHeader({
             </div>
           </Link>
 
-          <nav className="flex items-center gap-1 overflow-x-auto rounded-full border border-[#E4E2D9] bg-white p-1 shadow-[0_1px_2px_rgba(14,26,22,0.04)]">
-            {cities.map((city) => {
-              const isActive = city.slug === activeCitySlug;
-              return (
-                <Link
-                  key={city.slug}
-                  href={`/${city.slug}/usd`}
-                  className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold whitespace-nowrap transition sm:text-sm ${
-                    isActive
-                      ? 'bg-[#0E1A16] text-[#C8F169]'
-                      : 'text-[#3F4A45] hover:bg-[#F6F5F0] hover:text-[#0E1A16]'
-                  }`}
-                >
-                  <MapPin className="h-3.5 w-3.5 opacity-75" />
-                  {city.nameUk}
-                </Link>
-              );
-            })}
-          </nav>
+          <CityPickerNav cities={cities} />
 
           <div className="hidden items-center gap-2 md:flex">
             <Link

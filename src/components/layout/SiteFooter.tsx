@@ -35,24 +35,33 @@ export function SiteFooter({ cities }: SiteFooterProps) {
               Міста та валюти
             </h3>
             <ul className="mt-4 space-y-2 text-sm">
-              {cities.map((city) => (
-                <li key={city.slug} className="flex items-center gap-3">
-                  <Link
-                    href={`/${city.slug}/usd`}
-                    className="text-[#E6ECE9] transition hover:text-[#C8F169]"
-                  >
-                    Долар {city.nameLocativeUk}
-                  </Link>
-                  <span className="text-[#3C4F48]">•</span>
-                  <Link
-                    href={`/${city.slug}/eur`}
-                    className="text-[#9BA8A2] transition hover:text-[#C8F169]"
-                  >
-                    Євро
-                  </Link>
-                </li>
-              ))}
+              {[...cities]
+                .sort((a, b) => b.branchCount - a.branchCount || b.population - a.population)
+                .slice(0, 6)
+                .map((city) => (
+                  <li key={city.slug} className="flex items-center gap-3">
+                    <Link
+                      href={`/${city.slug}/usd`}
+                      className="text-[#E6ECE9] transition hover:text-[#C8F169]"
+                    >
+                      Долар {city.nameLocativeUk}
+                    </Link>
+                    <span className="text-[#3C4F48]">•</span>
+                    <Link
+                      href={`/${city.slug}/eur`}
+                      className="text-[#9BA8A2] transition hover:text-[#C8F169]"
+                    >
+                      Євро
+                    </Link>
+                  </li>
+                ))}
             </ul>
+            <Link
+              href="/cities"
+              className="mt-3 inline-block text-xs font-bold text-[#C8F169] underline-offset-4 hover:underline"
+            >
+              Усі міста України ({cities.length}) →
+            </Link>
           </div>
 
           <div className="md:col-span-4">

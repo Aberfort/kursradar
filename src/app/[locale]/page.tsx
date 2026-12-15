@@ -1,83 +1,20 @@
 import Link from 'next/link';
-import {
-  ArrowRight,
-  Clock,
-  Compass,
-  MapPin,
-  ShieldCheck,
-  Sparkles,
-  Zap,
-} from 'lucide-react';
-import {
-  getBenchmarks,
-  getBranchesForCity,
-  getCities,
-  getCurrencies,
-  type BranchWithRatesDTO,
-} from '@/lib/data/repository';
-import { formatRate } from '@/lib/utils';
+import { Clock, Compass, ShieldCheck, Sparkles, Zap } from 'lucide-react';
+import { getBenchmarks, getCurrencies } from '@/lib/data/repository';
+import { getCityMarketSummaries } from '@/lib/data/city-summaries';
 import { HeroInstantConverter } from '@/components/home/HeroInstantConverter';
+import { HeroCityQuickJump } from '@/components/home/HeroCityQuickJump';
+import { CityMatrixSection } from '@/components/home/CityMatrixSection';
 
 export const revalidate = 300;
 
 export default async function HomePage() {
-  const [cities, currencies, benchmarks] = await Promise.all([
-    getCities(),
-    getCurrencies(),
-    getBenchmarks(),
-  ]);
-
-  const branchesByCity: Record<string, BranchWithRatesDTO[]> = {};
-  const citySummaries = await Promise.all(
-    cities.map(async (city) => {
-      const branches = await getBranchesForCity({ citySlug: city.slug });
-      branchesByCity[city.slug] = branches;
-
-      const usdRates = branches
-        .map((b) => b.rates.find((r) => r.currencyCode === 'USD'))
-        .filter((v): v is NonNullable<typeof v> => Boolean(v));
-      const eurRates = branches
-        .map((b) => b.rates.find((r) => r.currencyCode === 'EUR'))
-        .filter((v): v is NonNullable<typeof v> => Boolean(v));
-      const plnRates = branches
-        .map((b) => b.rates.find((r) => r.currencyCode === 'PLN'))
-        .filter((v): v is NonNullable<typeof v> => Boolean(v));
-
-      const bestUsdBuy = usdRates.length
-        ? Math.max(...usdRates.map((r) => r.buyRate))
-        : null;
-      const bestUsdSell = usdRates.length
-        ? Math.min(...usdRates.map((r) => r.sellRate))
-        : null;
-      const bestUsdWholesaleSell = usdRates.some((r) => r.wholesaleSellRate != null)
-        ? Math.min(
-            ...usdRates
-              .map((r) => r.wholesaleSellRate)
-              .filter((v): v is number => typeof v === 'number')
-          )
-        : null;
-      const bestEurSell = eurRates.length
-        ? Math.min(...eurRates.map((r) => r.sellRate))
-        : null;
-      const bestPlnSell = plnRates.length
-        ? Math.min(...plnRates.map((r) => r.sellRate))
-        : null;
-
-      return {
-        city,
-        bestUsdBuy,
-        bestUsdSell,
-        bestUsdWholesaleSell,
-        bestEurSell,
-        bestPlnSell,
-        spread:
-          bestUsdBuy != null && bestUsdSell != null
-            ? Math.max(0, bestUsdSell - bestUsdBuy)
-            : null,
-        generatorCount: branches.filter((b) => b.features.generator).length,
-      };
-    })
-  );
+  const [{ cities, summaries, branchesByCity }, currencies, benchmarks] =
+    await Promise.all([
+      getCityMarketSummaries(),
+      getCurrencies(),
+      getBenchmarks(),
+    ]);
 
   const totalBranches = cities.reduce((acc, c) => acc + c.branchCount, 0);
 
@@ -109,20 +46,8 @@ export default async function HomePage() {
               курси через антифрод-карантин.
             </p>
 
-            {/* Quick city jump pills */}
-            <div className="mt-7 flex flex-wrap gap-2.5">
-              {cities.map((city) => (
-                <Link
-                  key={city.slug}
-                  href={`/${city.slug}/usd`}
-                  className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/6 px-4 py-2.5 text-sm font-bold text-white transition hover:border-[#C8F169] hover:bg-[#C8F169] hover:text-[#0E1A16]"
-                >
-                  <MapPin className="h-4 w-4" />
-                  {city.nameUk}
-                  <span className="font-mono text-xs opacity-70">{city.branchCount}</span>
-                </Link>
-              ))}
-            </div>
+            {/* Quick city search + Top 4 pills + All cities */}
+            <HeroCityQuickJump cities={cities} />
 
             {/* Trust KPI strip */}
             <div className="mt-8 grid grid-cols-3 gap-4 border-t border-white/10 pt-6">
@@ -159,122 +84,13 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* City Comparison Matrix */}
-      <section>
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <span className="font-mono text-[11px] font-bold uppercase tracking-widest text-[#0F4C3A]">
-              Зведення по містах
-            </span>
-            <h2 className="mt-1 text-2xl font-extrabold tracking-tight text-[#0E1A16] sm:text-3xl">
-              Кращі готівкові курси зараз
-            </h2>
-          </div>
-          <div className="flex flex-wrap gap-1.5">
-            {currencies.map((c) => (
-              <Link
-                key={c.code}
-                href={`/kyiv/${c.code.toLowerCase()}`}
-                className="rounded-lg border border-[#E4E2D9] bg-white px-2.5 py-1 font-mono text-xs font-bold text-[#0E1A16] transition hover:border-[#0E1A16]"
-              >
-                {c.symbol} {c.code}
-              </Link>
-            ))}
-          </div>
-        </div>
-
-        <div className="mt-5 grid gap-5 md:grid-cols-3">
-          {citySummaries.map(
-            ({
-              city,
-              bestUsdBuy,
-              bestUsdSell,
-              bestUsdWholesaleSell,
-              bestEurSell,
-              bestPlnSell,
-              spread,
-              generatorCount,
-            }) => (
-              <Link
-                key={city.slug}
-                href={`/${city.slug}/usd`}
-                className="group flex flex-col justify-between rounded-2xl border border-[#E4E2D9] bg-white p-6 transition duration-200 hover:-translate-y-0.5 hover:border-[#0E1A16] hover:shadow-[0_12px_30px_rgba(14,26,22,0.08)]"
-              >
-                <div>
-                  <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <h3 className="text-xl font-extrabold tracking-tight text-[#0E1A16] group-hover:text-[#0F4C3A]">
-                        {city.nameUk}
-                      </h3>
-                      <span className="text-xs text-[#5A6560]">
-                        {city.branchCount} пунктів обміну • {generatorCount} з генератором
-                      </span>
-                    </div>
-                    {spread != null && (
-                      <span className="rounded-full bg-[#EFECE3] px-2.5 py-1 font-mono text-[11px] font-bold text-[#0E1A16]">
-                        спред {spread.toFixed(2)} ₴
-                      </span>
-                    )}
-                  </div>
-
-                  {/* USD Retail */}
-                  <div className="mt-5 grid grid-cols-2 gap-2.5">
-                    <div className="rounded-xl border border-[#EFECE3] bg-[#F6F5F0] p-3">
-                      <span className="block text-[11px] font-semibold text-[#5A6560]">
-                        Купівля USD до
-                      </span>
-                      <span className="mt-1 block font-mono text-xl font-extrabold tabular-nums text-[#0E1A16]">
-                        {bestUsdBuy ? formatRate(bestUsdBuy) : '—'}
-                        <span className="ml-0.5 text-xs font-semibold text-[#5A6560]">₴</span>
-                      </span>
-                    </div>
-                    <div className="rounded-xl border border-[#0F4C3A]/15 bg-[#0F4C3A]/6 p-3">
-                      <span className="block text-[11px] font-semibold text-[#0F4C3A]">
-                        Продаж USD від
-                      </span>
-                      <span className="mt-1 block font-mono text-xl font-extrabold tabular-nums text-[#0F4C3A]">
-                        {bestUsdSell ? formatRate(bestUsdSell) : '—'}
-                        <span className="ml-0.5 text-xs font-semibold">₴</span>
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* Secondary currencies row */}
-                  <div className="mt-3.5 space-y-1.5 border-t border-[#EFECE3] pt-3 text-xs">
-                    {bestUsdWholesaleSell && (
-                      <div className="flex items-center justify-between">
-                        <span className="text-[#5A6560]">Опт USD (продаж від)</span>
-                        <span className="font-mono font-bold tabular-nums text-[#0F4C3A]">
-                          {formatRate(bestUsdWholesaleSell)} ₴
-                        </span>
-                      </div>
-                    )}
-                    <div className="flex items-center justify-between">
-                      <span className="text-[#5A6560]">Євро EUR (продаж від)</span>
-                      <span className="font-mono font-bold tabular-nums text-[#0E1A16]">
-                        {bestEurSell ? `${formatRate(bestEurSell)} ₴` : '—'}
-                      </span>
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <span className="text-[#5A6560]">Злотий PLN (продаж від)</span>
-                      <span className="font-mono font-bold tabular-nums text-[#0E1A16]">
-                        {bestPlnSell ? `${formatRate(bestPlnSell)} ₴` : '—'}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="mt-5 flex items-center justify-between border-t border-[#EFECE3] pt-4 text-sm font-bold text-[#0E1A16] group-hover:text-[#0F4C3A]">
-                  <span>Відкрити карту й список</span>
-                  <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#F6F5F0] transition group-hover:bg-[#0E1A16] group-hover:text-[#C8F169]">
-                    <ArrowRight className="h-4 w-4" />
-                  </span>
-                </div>
-              </Link>
-            )
-          )}
-        </div>
-      </section>
+      {/* City Comparison Matrix (Top 6 + Search + Expand) */}
+      <CityMatrixSection
+        summaries={summaries}
+        currencies={currencies}
+        initialLimit={6}
+        showSortControls={false}
+      />
 
       {/* Editorial Feature Grid */}
       <section className="rounded-3xl border border-[#E4E2D9] bg-white p-6 sm:p-8">
