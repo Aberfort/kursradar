@@ -705,14 +705,28 @@ export async function updateBranchRate(input: {
     return { quarantined: anomaly.isAnomaly, reason: anomaly.reason };
   }
 
+  const [branchRow] = await db
+    .select({ id: branches.id, cityId: branches.cityId })
+    .from(branches)
+    .where(eq(branches.id, input.branchId))
+    .limit(1);
+
+  if (!branchRow) {
+    throw new Error(
+      `Відділення #${input.branchId} не знайдено. Перевірте актуальний ID командою /branches.`
+    );
+  }
+
   const peerRows = await db
     .select({
       buyRate: currentRates.buyRate,
       sellRate: currentRates.sellRate,
     })
     .from(currentRates)
+    .innerJoin(branches, eq(branches.id, currentRates.branchId))
     .where(
       and(
+        eq(branches.cityId, branchRow.cityId),
         eq(currentRates.currencyCode, input.currencyCode),
         eq(currentRates.isQuarantined, false)
       )

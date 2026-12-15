@@ -1,6 +1,11 @@
+import { revalidatePath } from 'next/cache';
 import { Bot } from 'grammy';
 import type { CurrencyCode } from '@/db/seed-data';
-import { updateBranchRate } from '@/lib/data/repository';
+import {
+  getBranchesForCity,
+  getCities,
+  updateBranchRate,
+} from '@/lib/data/repository';
 
 const VALID_CURRENCIES = new Set<CurrencyCode>(['USD', 'EUR', 'PLN', 'GBP', 'CHF']);
 
@@ -28,13 +33,49 @@ export function getTelegramBot(): Bot | null {
         [
           'Вітаємо у боті КурсРадар для касирів та партнерів!',
           '',
-          'Щоб швидко оновити курс відділення, надішліть команду у форматі:',
-          '/rate <ID_відділення> <ВАЛЮТА> <КУПІВЛЯ> <ПРОДАЖ> [ОПТ_КУПІВЛЯ ОПТ_ПРОДАЖ]',
+          'Команди:',
+          '• /branches [kyiv|lviv|poltava] — список відділень та їхні ID',
+          '• /rate <ID> <ВАЛЮТА> <КУПІВЛЯ> <ПРОДАЖ> [ОПТ_КУПІВЛЯ ОПТ_ПРОДАЖ]',
           '',
-          'Приклад:',
-          '/rate 101 USD 41.45 41.80 41.52 41.72',
+          'Приклад оновлення:',
+          '/rate 1 USD 45.25 45.65 45.32 45.55',
         ].join('\n')
       );
+    });
+
+    bot.command('branches', async (ctx) => {
+      const senderId = String(ctx.from?.id ?? '');
+      const allowed = getAllowedCashierIds();
+
+      if (allowed.size > 0 && !allowed.has(senderId)) {
+        await ctx.reply(
+          `Ваш Telegram ID (${senderId}) ще не додано до списку авторизованих касирів.`
+        );
+        return;
+      }
+
+      const cityFilter = (ctx.match || '').trim().toLowerCase();
+      const cities = await getCities();
+      const targetCities = cityFilter
+        ? cities.filter((c) => c.slug === cityFilter)
+        : cities;
+
+      if (targetCities.length === 0) {
+        await ctx.reply('Місто не знайдено. Доступні: kyiv, lviv, poltava.');
+        return;
+      }
+
+      const lines: string[] = [];
+      for (const city of targetCities) {
+        const list = await getBranchesForCity({ citySlug: city.slug });
+        lines.push(`📍 ${city.nameUk} (${city.slug}):`);
+        for (const b of list) {
+          lines.push(`  #${b.id} — ${b.networkName}, ${b.addressUk}`);
+        }
+        lines.push('');
+      }
+
+      await ctx.reply(lines.join('\n').trim());
     });
 
     bot.command('rate', async (ctx) => {
@@ -51,7 +92,7 @@ export function getTelegramBot(): Bot | null {
       const args = (ctx.match || '').trim().split(/\s+/);
       if (args.length < 4) {
         await ctx.reply(
-          'Невірний формат. Приклад: /rate 101 USD 41.45 41.80 [41.52 41.72]'
+          'Невірний формат. Приклад: /rate 1 USD 45.25 45.65 [45.32 45.55]'
         );
         return;
       }
@@ -64,7 +105,9 @@ export function getTelegramBot(): Bot | null {
       const wholesaleSellRate = args[5] ? Number(args[5].replace(',', '.')) : null;
 
       if (!Number.isInteger(branchId) || !VALID_CURRENCIES.has(currencyCode)) {
-        await ctx.reply('Перевірте ID відділення та код валюти (USD, EUR, PLN, GBP, CHF).');
+        await ctx.reply(
+          'Перевірте ID відділення (дивіться /branches) та код валюти (USD, EUR, PLN, GBP, CHF).'
+        );
         return;
       }
 
@@ -78,6 +121,12 @@ export function getTelegramBot(): Bot | null {
           wholesaleSellRate,
           source: 'telegram',
         });
+
+        try {
+          revalidatePath('/', 'layout');
+        } catch {
+          // Ignore when executed outside Next.js request lifecycle
+        }
 
         if (result.quarantined) {
           await ctx.reply(
