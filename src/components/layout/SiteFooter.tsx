@@ -79,6 +79,9 @@ export function SiteFooter({ cities }: SiteFooterProps) {
         <div className="mt-10 flex flex-wrap items-center justify-between gap-4 border-t border-white/10 pt-6 text-xs text-[#8C9A94]">
           <span>© {new Date().getFullYear()} КурсРадар — Моніторинг обмінників України</span>
           <div className="flex flex-wrap items-center gap-5">
+            <Link href="/converter" className="transition hover:text-white">
+              Конвертер
+            </Link>
             <Link href="/about" className="transition hover:text-white">
               Про сервіс
             </Link>

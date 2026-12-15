@@ -1,4 +1,5 @@
 import type { MetadataRoute } from 'next';
+import { CONVERTER_PAIRS } from '@/lib/data/converter-data';
 import {
   getBranchesForCity,
   getCities,
@@ -27,6 +28,18 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: 'hourly',
       priority: 0.9,
     },
+    {
+      url: `${siteUrl}/converter`,
+      lastModified: now,
+      changeFrequency: 'hourly',
+      priority: 0.85,
+    },
+    ...CONVERTER_PAIRS.map((pair) => ({
+      url: `${siteUrl}/converter/${pair.slug}`,
+      lastModified: now,
+      changeFrequency: 'hourly' as const,
+      priority: 0.85,
+    })),
     {
       url: `${siteUrl}/about`,
       lastModified: now,

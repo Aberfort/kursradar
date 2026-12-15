@@ -106,6 +106,12 @@ export function SiteHeader({
 
           <div className="hidden items-center gap-2 md:flex">
             <Link
+              href="/converter"
+              className="rounded-lg px-3 py-1.5 text-xs font-semibold text-[#5A6560] transition hover:bg-white hover:text-[#0E1A16]"
+            >
+              Конвертер
+            </Link>
+            <Link
               href="/about"
               className="rounded-lg px-3 py-1.5 text-xs font-semibold text-[#5A6560] transition hover:bg-white hover:text-[#0E1A16]"
             >
