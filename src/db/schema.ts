@@ -218,6 +218,34 @@ export const rateAlerts = pgTable(
   (table) => [index('rate_alerts_chat_idx').on(table.chatId)]
 );
 
+export const bookings = pgTable(
+  'bookings',
+  {
+    id: serial('id').primaryKey(),
+    code: text('code').notNull(),
+    branchId: integer('branch_id')
+      .notNull()
+      .references(() => branches.id, { onDelete: 'cascade' }),
+    currencyCode: text('currency_code').notNull(),
+    operation: text('operation').notNull(), // 'buy' = клієнт купує валюту, 'sell' = клієнт продає
+    amount: numeric('amount', { precision: 14, scale: 2 }).notNull(),
+    lockedRate: numeric('locked_rate', { precision: 10, scale: 4 }).notNull(),
+    totalUah: numeric('total_uah', { precision: 14, scale: 2 }).notNull(),
+    isWholesale: boolean('is_wholesale').notNull().default(false),
+    customerName: text('customer_name').notNull(),
+    customerPhone: text('customer_phone').notNull(),
+    status: text('status').notNull().default('pending'), // pending | confirmed | declined | expired
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    respondedAt: timestamp('responded_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex('bookings_code_uq').on(table.code),
+    index('bookings_phone_idx').on(table.customerPhone),
+    index('bookings_branch_idx').on(table.branchId),
+  ]
+);
+
 export const rateHistory = pgTable(
   'rate_history',
   {

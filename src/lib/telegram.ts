@@ -7,7 +7,9 @@ import {
   getBranchesForCity,
   getCities,
   getUserRateAlerts,
+  respondToBooking,
   updateBranchRate,
+  type BookingDTO,
   type TriggeredAlertDTO,
 } from '@/lib/data/repository';
 
@@ -24,6 +26,13 @@ function getAllowedCashierIds(): Set<string> {
       .map((s) => s.trim())
       .filter(Boolean)
   );
+}
+
+function getBookingResponderIds(): Set<string> {
+  const ids = getAllowedCashierIds();
+  const admin = process.env.TELEGRAM_ADMIN_CHAT_ID?.trim();
+  if (admin) ids.add(admin);
+  return ids;
 }
 
 export function getTelegramBot(): Bot | null {
@@ -49,6 +58,7 @@ export function getTelegramBot(): Bot | null {
           '💼 Команди для партнерів і касирів:',
           '• /branches [kyiv|lviv|poltava] — список відділень та ID',
           '• /rate <ID> <ВАЛЮТА> <КУПІВЛЯ> <ПРОДАЖ> [ОПТ_КУПІВЛЯ ОПТ_ПРОДАЖ]',
+          '• Бронювання курсу від клієнтів приходять сюди з кнопками «Підтвердити / Відхилити»',
         ].join('\n')
       );
     });
@@ -260,6 +270,39 @@ export function getTelegramBot(): Bot | null {
       }
     });
 
+    bot.callbackQuery(/^bk:(c|d):(KR-[A-Z0-9]+)$/, async (ctx) => {
+      const senderId = String(ctx.from?.id ?? '');
+      if (!getBookingResponderIds().has(senderId)) {
+        await ctx.answerCallbackQuery({
+          text: 'Ви не авторизовані для підтвердження бронювань',
+          show_alert: true,
+        });
+        return;
+      }
+
+      const decision = ctx.match[1] === 'c' ? 'confirmed' : 'declined';
+      const result = await respondToBooking(ctx.match[2], decision);
+
+      if (!result.changed || !result.booking) {
+        await ctx.answerCallbackQuery({
+          text: result.reason ?? 'Не вдалося оновити бронювання',
+          show_alert: true,
+        });
+        return;
+      }
+
+      await ctx.answerCallbackQuery({
+        text: decision === 'confirmed' ? 'Бронювання підтверджено' : 'Бронювання відхилено',
+      });
+
+      const stamp = decision === 'confirmed' ? '✅ ПІДТВЕРДЖЕНО' : '❌ ВІДХИЛЕНО';
+      try {
+        await ctx.editMessageText(`${formatBookingMessage(result.booking)}\n\n${stamp}`);
+      } catch {
+        // повідомлення могло не змінитися
+      }
+    });
+
     cachedBot = bot;
   }
 
@@ -313,4 +356,61 @@ export async function sendUserRateAlert(alert: TriggeredAlertDTO): Promise<boole
   ].join('\n');
 
   return sendTelegramMessage(alert.chatId, message);
+}
+
+function formatBookingMessage(b: BookingDTO): string {
+  const action = b.operation === 'buy' ? 'Купує' : 'Продає';
+  const until = new Date(b.expiresAt).toLocaleTimeString('uk-UA', {
+    hour: '2-digit',
+    minute: '2-digit',
+    timeZone: 'Europe/Kyiv',
+  });
+
+  return [
+    `🧾 Бронювання курсу ${b.code}`,
+    `🏦 ${b.branchName} — ${b.branchAddress}`,
+    `👤 ${b.customerName}, ${b.customerPhone}`,
+    `💱 ${action} ${b.amount} ${b.currencyCode} за курсом ${b.lockedRate.toFixed(2)} ₴${b.isWholesale ? ' (опт)' : ''}`,
+    `💰 Разом: ${b.totalUah.toFixed(2)} ₴`,
+    `⏳ Курс зафіксовано до ${until} (Київ)`,
+  ].join('\n');
+}
+
+/**
+ * Надсилає касирам (та адміну) запит на підтвердження бронювання з кнопками.
+ * Повертає кількість успішно доставлених повідомлень.
+ */
+export async function sendBookingToCashiers(booking: BookingDTO): Promise<number> {
+  const token = process.env.TELEGRAM_BOT_TOKEN;
+  if (!token) return 0;
+
+  const recipients = [...getBookingResponderIds()];
+  let delivered = 0;
+
+  for (const chatId of recipients) {
+    try {
+      const res = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          chat_id: chatId,
+          text: formatBookingMessage(booking),
+          reply_markup: {
+            inline_keyboard: [
+              [
+                { text: '✅ Підтвердити', callback_data: `bk:c:${booking.code}` },
+                { text: '❌ Відхилити', callback_data: `bk:d:${booking.code}` },
+              ],
+            ],
+          },
+        }),
+        signal: AbortSignal.timeout(5000),
+      });
+      if (res.ok) delivered++;
+    } catch (err) {
+      console.error('[Telegram Booking Error]', err);
+    }
+  }
+
+  return delivered;
 }

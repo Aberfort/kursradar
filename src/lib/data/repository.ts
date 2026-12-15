@@ -1,8 +1,10 @@
-import { and, desc, eq, gte, sql } from 'drizzle-orm';
+import { and, desc, eq, gt, gte, inArray, sql } from 'drizzle-orm';
+import { randomBytes } from 'node:crypto';
 import { getDb } from '@/db';
 import {
   analyticsEvents,
   benchmarkRates,
+  bookings,
   branches,
   cities,
   currencies,
@@ -1745,4 +1747,230 @@ export async function getRateHistory(params: {
     avgSell: Number(r.avgSell),
     branchCount: Number(r.branchCount),
   }));
+}
+
+// ---------------------------------------------------------------------------
+// Бронювання курсу (bookings)
+// ---------------------------------------------------------------------------
+
+export type BookingStatus = 'pending' | 'confirmed' | 'declined' | 'expired';
+
+export const BOOKING_LOCK_MINUTES = 30;
+const BOOKING_MAX_ACTIVE_PER_PHONE = 2;
+const BOOKING_MAX_AMOUNT = 100_000;
+const BOOKING_CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+
+export interface BookingDTO {
+  code: string;
+  branchId: number;
+  branchName: string;
+  branchAddress: string;
+  branchSlug: string;
+  citySlug: string;
+  currencyCode: string;
+  operation: 'buy' | 'sell';
+  amount: number;
+  lockedRate: number;
+  totalUah: number;
+  isWholesale: boolean;
+  customerName: string;
+  customerPhone: string;
+  status: BookingStatus;
+  expiresAt: string;
+  createdAt: string;
+}
+
+export function normalizeUaPhone(raw: string): string | null {
+  const digits = raw.replace(/\D/g, '');
+  if (/^380\d{9}$/.test(digits)) return `+${digits}`;
+  if (/^0\d{9}$/.test(digits)) return `+38${digits}`;
+  return null;
+}
+
+function generateBookingCode(): string {
+  const bytes = randomBytes(8);
+  let out = '';
+  for (let i = 0; i < 8; i++) {
+    out += BOOKING_CODE_ALPHABET[bytes[i] % BOOKING_CODE_ALPHABET.length];
+  }
+  return `KR-${out}`;
+}
+
+async function loadBookingRow(code: string): Promise<BookingDTO | null> {
+  const db = getDb();
+  if (!db) return null;
+
+  const [row] = await db
+    .select({
+      booking: bookings,
+      branchSlug: branches.slug,
+      branchAddress: branches.addressUk,
+      networkName: networks.name,
+      citySlug: cities.slug,
+    })
+    .from(bookings)
+    .innerJoin(branches, eq(branches.id, bookings.branchId))
+    .innerJoin(networks, eq(networks.id, branches.networkId))
+    .innerJoin(cities, eq(cities.id, branches.cityId))
+    .where(eq(bookings.code, code.toUpperCase()))
+    .limit(1);
+
+  if (!row) return null;
+
+  const b = row.booking;
+  let status = b.status as BookingStatus;
+  if ((status === 'pending' || status === 'confirmed') && b.expiresAt.getTime() < Date.now()) {
+    status = 'expired';
+  }
+
+  return {
+    code: b.code,
+    branchId: b.branchId,
+    branchName: row.networkName,
+    branchAddress: row.branchAddress,
+    branchSlug: row.branchSlug,
+    citySlug: row.citySlug,
+    currencyCode: b.currencyCode,
+    operation: b.operation as 'buy' | 'sell',
+    amount: Number(b.amount),
+    lockedRate: Number(b.lockedRate),
+    totalUah: Number(b.totalUah),
+    isWholesale: b.isWholesale,
+    customerName: b.customerName,
+    customerPhone: b.customerPhone,
+    status,
+    expiresAt: b.expiresAt.toISOString(),
+    createdAt: b.createdAt.toISOString(),
+  };
+}
+
+export async function getBookingByCode(code: string): Promise<BookingDTO | null> {
+  return loadBookingRow(code);
+}
+
+export async function createBooking(input: {
+  branchId: number;
+  currencyCode: string;
+  operation: 'buy' | 'sell';
+  amount: number;
+  customerName: string;
+  customerPhone: string;
+}): Promise<BookingDTO> {
+  const db = getDb();
+  if (!db) throw new Error('Бронювання тимчасово недоступне');
+
+  const phone = normalizeUaPhone(input.customerPhone);
+  if (!phone) throw new Error('Вкажіть український номер телефону у форматі 0XX XXX XX XX');
+
+  const name = input.customerName.trim().slice(0, 60);
+  if (name.length < 2) throw new Error("Вкажіть ваше ім'я");
+
+  if (!Number.isFinite(input.amount) || input.amount <= 0 || input.amount > BOOKING_MAX_AMOUNT) {
+    throw new Error(`Сума має бути від 1 до ${BOOKING_MAX_AMOUNT}`);
+  }
+
+  const currencyCode = input.currencyCode.toUpperCase();
+
+  const [rate] = await db
+    .select({ rate: currentRates, isActive: branches.isActive })
+    .from(currentRates)
+    .innerJoin(branches, eq(branches.id, currentRates.branchId))
+    .where(
+      and(
+        eq(currentRates.branchId, input.branchId),
+        eq(currentRates.currencyCode, currencyCode),
+        eq(currentRates.isQuarantined, false)
+      )
+    )
+    .limit(1);
+
+  if (!rate || !rate.isActive) {
+    throw new Error('Актуальний курс для цього відділення зараз недоступний');
+  }
+
+  const r = rate.rate;
+  const wholesaleMin = r.wholesaleMinAmount ?? 1000;
+  const isWholesale =
+    r.wholesaleBuyRate != null && r.wholesaleSellRate != null && input.amount >= wholesaleMin;
+
+  const lockedRate =
+    input.operation === 'buy'
+      ? Number(isWholesale ? r.wholesaleSellRate : r.sellRate)
+      : Number(isWholesale ? r.wholesaleBuyRate : r.buyRate);
+
+  const totalUah = Math.round(input.amount * lockedRate * 100) / 100;
+
+  const [{ count }] = await db
+    .select({ count: sql<number>`count(*)::int` })
+    .from(bookings)
+    .where(
+      and(
+        eq(bookings.customerPhone, phone),
+        inArray(bookings.status, ['pending', 'confirmed']),
+        gt(bookings.expiresAt, new Date())
+      )
+    );
+
+  if (count >= BOOKING_MAX_ACTIVE_PER_PHONE) {
+    throw new Error('У вас вже є активні бронювання. Дочекайтесь їх завершення або скасування.');
+  }
+
+  const expiresAt = new Date(Date.now() + BOOKING_LOCK_MINUTES * 60_000);
+
+  let code = generateBookingCode();
+  for (let attempt = 0; attempt < 5; attempt++) {
+    try {
+      await db.insert(bookings).values({
+        code,
+        branchId: input.branchId,
+        currencyCode,
+        operation: input.operation,
+        amount: input.amount.toFixed(2),
+        lockedRate: lockedRate.toFixed(4),
+        totalUah: totalUah.toFixed(2),
+        isWholesale,
+        customerName: name,
+        customerPhone: phone,
+        status: 'pending',
+        expiresAt,
+      });
+      break;
+    } catch (err) {
+      if (attempt === 4) throw err;
+      code = generateBookingCode();
+    }
+  }
+
+  const created = await loadBookingRow(code);
+  if (!created) throw new Error('Не вдалося створити бронювання');
+  return created;
+}
+
+export async function respondToBooking(
+  code: string,
+  decision: 'confirmed' | 'declined'
+): Promise<{ booking: BookingDTO | null; changed: boolean; reason?: string }> {
+  const db = getDb();
+  if (!db) return { booking: null, changed: false, reason: 'База даних недоступна' };
+
+  const current = await loadBookingRow(code);
+  if (!current) return { booking: null, changed: false, reason: 'Бронювання не знайдено' };
+
+  if (current.status !== 'pending') {
+    return {
+      booking: current,
+      changed: false,
+      reason:
+        current.status === 'expired'
+          ? 'Термін бронювання вже минув'
+          : 'Це бронювання вже опрацьовано',
+    };
+  }
+
+  await db
+    .update(bookings)
+    .set({ status: decision, respondedAt: new Date() })
+    .where(and(eq(bookings.code, current.code), eq(bookings.status, 'pending')));
+
+  return { booking: await loadBookingRow(code), changed: true };
 }

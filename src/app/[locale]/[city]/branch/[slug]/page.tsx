@@ -161,7 +161,7 @@ export default async function BranchDetailPage({
       </div>
 
       {/* Live Branch Calculator */}
-      <BranchCalculator rates={branch.rates} />
+      <BranchCalculator rates={branch.rates} branchId={branch.id} phone={branch.phone} />
 
       {/* Full Rates Table */}
       <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">

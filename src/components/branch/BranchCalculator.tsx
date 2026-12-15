@@ -5,14 +5,17 @@ import { Calculator, Sparkles } from 'lucide-react';
 import type { CurrencyCode } from '@/db/seed-data';
 import type { RateDTO } from '@/lib/data/repository';
 import { formatRate, formatUah } from '@/lib/utils';
+import { BookingPanel } from './BookingPanel';
 
 interface BranchCalculatorProps {
   rates: RateDTO[];
+  branchId?: number;
+  phone?: string | null;
 }
 
 const PRESETS = [100, 500, 1000, 3000];
 
-export function BranchCalculator({ rates }: BranchCalculatorProps) {
+export function BranchCalculator({ rates, branchId, phone }: BranchCalculatorProps) {
   const [currency, setCurrency] = useState<CurrencyCode>(
     rates[0]?.currencyCode ?? 'USD'
   );
@@ -141,6 +144,18 @@ export function BranchCalculator({ rates }: BranchCalculatorProps) {
           )}
         </div>
       </div>
+
+      {branchId != null && (
+        <BookingPanel
+          branchId={branchId}
+          currencyCode={currency}
+          operation={operation}
+          amount={amount}
+          unitRate={unitRate}
+          totalUah={totalUah}
+          phone={phone}
+        />
+      )}
     </div>
   );
 }
