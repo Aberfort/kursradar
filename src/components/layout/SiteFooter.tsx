@@ -1,6 +1,6 @@
 import Link from 'next/link';
-import { Radar } from 'lucide-react';
 import type { CityDTO } from '@/lib/data/repository';
+import { KursRadarLogo } from '@/components/brand/KursRadarLogo';
 
 interface SiteFooterProps {
   cities: CityDTO[];
@@ -8,78 +8,81 @@ interface SiteFooterProps {
 
 export function SiteFooter({ cities }: SiteFooterProps) {
   return (
-    <footer className="mt-16 border-t border-slate-200 bg-slate-50">
-      <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
-        <div className="grid gap-8 md:grid-cols-3">
-          <div>
-            <div className="flex items-center gap-2">
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-600 text-white">
-                <Radar className="h-4 w-4" />
+    <footer className="mt-20 border-t border-[#1F302A] bg-[#0E1A16] text-[#C9D2CE]">
+      <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6">
+        <div className="grid gap-10 md:grid-cols-12">
+          <div className="md:col-span-5">
+            <div className="flex items-center gap-2.5">
+              <KursRadarLogo className="h-9 w-9 ring-1 ring-white/10 rounded-[11px]" />
+              <div>
+                <span className="block text-base font-extrabold tracking-tight text-white">
+                  КурсРадар
+                </span>
+                <span className="block font-mono text-[11px] text-[#C8F169]">
+                  kursradar.com.ua
+                </span>
               </div>
-              <span className="text-base font-bold text-slate-900">КурсРадар</span>
             </div>
-            <p className="mt-3 text-sm leading-relaxed text-slate-600">
-              Інформаційний агрегатор пунктів обміну валют в Україні. Порівнюйте актуальні
-              готівкові курси, знаходьте найближчі легальні обмінники та перевіряйте індекс довіри.
+            <p className="mt-4 max-w-md text-sm leading-relaxed text-[#9BA8A2]">
+              Незалежний радар готівкових курсів валют в Україні. Порівнюйте реальні
+              роздрібні та оптові курси в ліцензованих обмінниках (НФУ) поруч із вами на
+              карті.
             </p>
           </div>
 
-          <div>
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-              Популярні сторінки міст
+          <div className="md:col-span-3">
+            <h3 className="font-mono text-[11px] font-semibold uppercase tracking-widest text-[#C8F169]">
+              Міста та валюти
             </h3>
-            <ul className="mt-3 grid grid-cols-2 gap-2 text-sm">
+            <ul className="mt-4 space-y-2 text-sm">
               {cities.map((city) => (
-                <li key={city.slug}>
+                <li key={city.slug} className="flex items-center gap-3">
                   <Link
                     href={`/${city.slug}/usd`}
-                    className="text-slate-600 transition hover:text-emerald-700"
+                    className="text-[#E6ECE9] transition hover:text-[#C8F169]"
                   >
                     Долар {city.nameLocativeUk}
                   </Link>
-                </li>
-              ))}
-              {cities.map((city) => (
-                <li key={`${city.slug}-eur`}>
+                  <span className="text-[#3C4F48]">•</span>
                   <Link
                     href={`/${city.slug}/eur`}
-                    className="text-slate-600 transition hover:text-emerald-700"
+                    className="text-[#9BA8A2] transition hover:text-[#C8F169]"
                   >
-                    Євро {city.nameLocativeUk}
+                    Євро
                   </Link>
                 </li>
               ))}
             </ul>
           </div>
 
-          <div>
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-              Правова інформація
+          <div className="md:col-span-4">
+            <h3 className="font-mono text-[11px] font-semibold uppercase tracking-widest text-[#C8F169]">
+              Правовий статус
             </h3>
-            <p className="mt-3 text-xs leading-relaxed text-slate-500">
-              Сервіс не є фінансовою установою та не здійснює валютно-обмінні операції. Уся
-              інформація має довідковий характер. Курси валют встановлюються безпосередньо
-              ліцензованими НБУ фінансовими установами та можуть змінюватися протягом дня.
+            <p className="mt-4 text-xs leading-relaxed text-[#8C9A94]">
+              Сервіс має інформаційно-довідковий характер, не є фінансовою установою та не
+              здійснює валютно-обмінних операцій. Курси встановлюються безпосередньо
+              ліцензованими НБУ установами та можуть змінюватися протягом дня.
             </p>
           </div>
         </div>
 
-        <div className="mt-8 flex flex-wrap items-center justify-between gap-4 border-t border-slate-200 pt-6 text-xs text-slate-500">
+        <div className="mt-10 flex flex-wrap items-center justify-between gap-4 border-t border-white/10 pt-6 text-xs text-[#8C9A94]">
           <span>© {new Date().getFullYear()} КурсРадар — Моніторинг обмінників України</span>
-          <div className="flex flex-wrap items-center gap-4">
-            <Link href="/about" className="hover:text-slate-800">
+          <div className="flex flex-wrap items-center gap-5">
+            <Link href="/about" className="transition hover:text-white">
               Про сервіс
             </Link>
-            <Link href="/terms" className="hover:text-slate-800">
+            <Link href="/terms" className="transition hover:text-white">
               Умови використання
             </Link>
-            <Link href="/privacy" className="hover:text-slate-800">
+            <Link href="/privacy" className="transition hover:text-white">
               Конфіденційність
             </Link>
-            <Link href="/admin" className="hover:text-slate-800">
+            <Link href="/admin" className="transition hover:text-white">
               Адмінка
             </Link>
-            <Link href="/sitemap.xml" className="hover:text-slate-800">
+            <Link href="/sitemap.xml" className="transition hover:text-white">
               Sitemap
             </Link>
           </div>

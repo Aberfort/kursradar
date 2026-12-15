@@ -1,13 +1,16 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import {
   ArrowDownUp,
   BadgeCheck,
   Calculator,
+  Check,
   Clock,
+  Copy,
+  List,
   LocateFixed,
   Map as MapIcon,
   MapPin,
@@ -15,8 +18,9 @@ import {
   Phone,
   ShieldCheck,
   Sparkles,
+  Star,
+  TrendingDown,
   Zap,
-  List,
 } from 'lucide-react';
 import type { CurrencyCode } from '@/db/seed-data';
 import type {
@@ -42,8 +46,8 @@ const ExchangeMap = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="flex h-[460px] w-full items-center justify-center rounded-2xl border border-slate-200 bg-slate-100 text-sm text-slate-500">
-        Завантаження інтерактивної карти...
+      <div className="flex h-[480px] w-full items-center justify-center rounded-3xl border border-[#E4E2D9] bg-[#EFECE3] text-sm font-medium text-[#5A6560]">
+        Завантаження векторної карти...
       </div>
     ),
   }
@@ -62,6 +66,9 @@ interface CityExchangeExplorerProps {
 type SortMode = 'best' | 'nearest' | 'optimal';
 type MobileTab = 'list' | 'map';
 
+const PRESET_AMOUNTS = [100, 500, 1000, 5000];
+const FAVORITES_KEY = 'kursradar_fav_branches_v1';
+
 export function CityExchangeExplorer({
   city,
   districts,
@@ -77,6 +84,9 @@ export function CityExchangeExplorer({
   const [openOnly, setOpenOnly] = useState(false);
   const [wholesaleOnly, setWholesaleOnly] = useState(false);
   const [verifiedOnly, setVerifiedOnly] = useState(false);
+  const [favoritesOnly, setFavoritesOnly] = useState(false);
+  const [favoriteIds, setFavoriteIds] = useState<number[]>([]);
+  const [copiedBranchId, setCopiedBranchId] = useState<number | null>(null);
   const [sortMode, setSortMode] = useState<SortMode>('best');
   const [mobileTab, setMobileTab] = useState<MobileTab>('list');
   const [selectedBranchId, setSelectedBranchId] = useState<number | null>(null);
@@ -86,6 +96,44 @@ export function CityExchangeExplorer({
   const [geoLoading, setGeoLoading] = useState(false);
   const [geoError, setGeoError] = useState<string | null>(null);
 
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(FAVORITES_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved) as unknown;
+        if (Array.isArray(parsed)) {
+          setFavoriteIds(parsed.filter((x): x is number => typeof x === 'number'));
+        }
+      }
+    } catch {
+      // Ignore storage errors
+    }
+  }, []);
+
+  const toggleFavorite = (branchId: number) => {
+    setFavoriteIds((prev) => {
+      const next = prev.includes(branchId)
+        ? prev.filter((id) => id !== branchId)
+        : [...prev, branchId];
+      try {
+        localStorage.setItem(FAVORITES_KEY, JSON.stringify(next));
+      } catch {
+        // Ignore storage errors
+      }
+      return next;
+    });
+  };
+
+  const copyAddress = async (branchId: number, fullAddress: string) => {
+    try {
+      await navigator.clipboard.writeText(fullAddress);
+      setCopiedBranchId(branchId);
+      setTimeout(() => setCopiedBranchId((curr) => (curr === branchId ? null : curr)), 1800);
+    } catch {
+      // Ignore clipboard errors
+    }
+  };
+
   const parsedAmount = useMemo(() => {
     const num = Number(amountInput.replace(',', '.'));
     return Number.isFinite(num) && num > 0 ? num : 0;
@@ -93,6 +141,14 @@ export function CityExchangeExplorer({
 
   const activeCurrencyMeta =
     currencies.find((c) => c.code === currency) ?? currencies[0];
+
+  const bankBenchmark = useMemo(
+    () =>
+      benchmarks.find(
+        (b) => b.providerKey === 'privatbank' && b.currencyCode === currency
+      ) ?? null,
+    [benchmarks, currency]
+  );
 
   const handleDetectLocation = () => {
     if (!navigator.geolocation) {
@@ -152,9 +208,18 @@ export function CityExchangeExplorer({
             ? rate.wholesaleSellRate
             : rate.sellRate;
 
-        // operation === 'buy' means USER buys currency (exchange office SELLS it)
         const effectiveRate = operation === 'buy' ? effectiveSell : effectiveBuy;
         const totalUah = parsedAmount > 0 ? parsedAmount * effectiveRate : null;
+        const spread = Math.max(0, effectiveSell - effectiveBuy);
+
+        let savingsVsBank: number | null = null;
+        if (bankBenchmark && parsedAmount > 0) {
+          const rawDiff =
+            operation === 'buy'
+              ? (bankBenchmark.sellRate - effectiveRate) * parsedAmount
+              : (effectiveRate - bankBenchmark.buyRate) * parsedAmount;
+          if (rawDiff >= 5) savingsVsBank = Math.round(rawDiff);
+        }
 
         const optimalScore = calculateOptimalScore({
           operation,
@@ -174,16 +239,18 @@ export function CityExchangeExplorer({
           effectiveBuy,
           effectiveSell,
           effectiveRate,
+          spread,
           totalUah,
+          savingsVsBank,
           optimalScore,
         };
       })
       .filter((item): item is NonNullable<typeof item> => item !== null)
       .filter((item) => (openOnly ? item.openInfo.isOpen : true))
       .filter((item) => (wholesaleOnly ? item.hasWholesale : true))
-      .filter((item) => (verifiedOnly ? item.branch.isVerified : true));
+      .filter((item) => (verifiedOnly ? item.branch.isVerified : true))
+      .filter((item) => (favoritesOnly ? favoriteIds.includes(item.branch.id) : true));
 
-    // Determine best rate for highlighting top tier
     const bestRate =
       enriched.length > 0
         ? operation === 'buy'
@@ -206,7 +273,6 @@ export function CityExchangeExplorer({
         return b.optimalScore - a.optimalScore;
       }
 
-      // Default: 'best' rate
       if (operation === 'buy') {
         if (a.effectiveRate !== b.effectiveRate) {
           return a.effectiveRate - b.effectiveRate;
@@ -229,8 +295,11 @@ export function CityExchangeExplorer({
     openOnly,
     wholesaleOnly,
     verifiedOnly,
+    favoritesOnly,
+    favoriteIds,
     sortMode,
     userLocation,
+    bankBenchmark,
   ]);
 
   const mapItems: MapBranchItem[] = useMemo(() => {
@@ -261,16 +330,16 @@ export function CityExchangeExplorer({
     <div className="space-y-5">
       {/* Market benchmarks strip */}
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-3.5">
-          <span className="text-xs font-medium text-emerald-800">
-            Середній готівковий {city.nameLocativeUk} ({currency})
+        <div className="rounded-2xl border border-[#1E332B] bg-[#0E1A16] p-4 text-white">
+          <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-[#C8F169]">
+            Середній готівковий {city.nameLocativeUk}
           </span>
-          <div className="mt-1 flex items-baseline gap-2">
-            <span className="text-lg font-extrabold text-slate-900">
+          <div className="mt-1.5 flex items-baseline gap-2 font-mono tabular-nums">
+            <span className="text-xl font-extrabold text-white">
               {avgBuy ? formatRate(avgBuy) : '—'}
             </span>
-            <span className="text-xs text-slate-400">/</span>
-            <span className="text-lg font-extrabold text-emerald-700">
+            <span className="text-xs text-[#6B7B74]">/</span>
+            <span className="text-xl font-extrabold text-[#C8F169]">
               {avgSell ? formatRate(avgSell) : '—'} ₴
             </span>
           </div>
@@ -279,23 +348,23 @@ export function CityExchangeExplorer({
         {currencyBenchmarks.slice(0, 3).map((bm) => (
           <div
             key={`${bm.providerKey}-${bm.currencyCode}`}
-            className="rounded-xl border border-slate-200 bg-white p-3.5"
+            className="rounded-2xl border border-[#E4E2D9] bg-white p-4"
           >
-            <span className="text-xs font-medium text-slate-500">
+            <span className="text-xs font-semibold text-[#5A6560]">
               {bm.providerName}
             </span>
-            <div className="mt-1 flex items-baseline gap-2">
+            <div className="mt-1.5 flex items-baseline gap-2 font-mono tabular-nums">
               {bm.providerKey === 'nbu' ? (
-                <span className="text-lg font-bold text-slate-900">
+                <span className="text-xl font-extrabold text-[#0E1A16]">
                   {formatRate(bm.buyRate)} ₴
                 </span>
               ) : (
                 <>
-                  <span className="text-lg font-bold text-slate-900">
+                  <span className="text-xl font-extrabold text-[#0E1A16]">
                     {formatRate(bm.buyRate)}
                   </span>
-                  <span className="text-xs text-slate-400">/</span>
-                  <span className="text-lg font-bold text-slate-700">
+                  <span className="text-xs text-[#A3AEA8]">/</span>
+                  <span className="text-xl font-extrabold text-[#5A6560]">
                     {formatRate(bm.sellRate)} ₴
                   </span>
                 </>
@@ -305,8 +374,8 @@ export function CityExchangeExplorer({
         ))}
       </div>
 
-      {/* Main Control & Filter Bar */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+      {/* Main Control & Filter Terminal */}
+      <div className="rounded-3xl border border-[#E4E2D9] bg-white p-4 shadow-[0_2px_10px_rgba(14,26,22,0.03)] sm:p-5">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           {/* Currency Tabs */}
           <div className="flex flex-wrap items-center gap-1.5">
@@ -331,10 +400,10 @@ export function CityExchangeExplorer({
                         : `/${city.slug}/${c.code.toLowerCase()}`
                     );
                   }}
-                  className={`rounded-xl px-3.5 py-2 text-sm font-semibold transition ${
+                  className={`rounded-xl px-3.5 py-2 font-mono text-sm font-bold transition ${
                     active
-                      ? 'bg-slate-900 text-white shadow-sm'
-                      : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                      ? 'bg-[#0E1A16] text-[#C8F169] shadow-sm'
+                      : 'bg-[#F6F5F0] text-[#3F4A45] hover:bg-[#EFECE3] hover:text-[#0E1A16]'
                   }`}
                 >
                   {c.symbol} {c.code}
@@ -343,16 +412,16 @@ export function CityExchangeExplorer({
             })}
           </div>
 
-          {/* Operation + Amount Calculator */}
+          {/* Operation + Amount Calculator + Presets */}
           <div className="flex flex-wrap items-center gap-2.5">
-            <div className="inline-flex rounded-xl bg-slate-100 p-1">
+            <div className="inline-flex rounded-xl bg-[#F6F5F0] p-1">
               <button
                 type="button"
                 onClick={() => setOperation('buy')}
-                className={`cursor-pointer rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                className={`cursor-pointer rounded-lg px-3 py-1.5 text-xs font-bold transition ${
                   operation === 'buy'
-                    ? 'bg-white text-emerald-700 shadow-sm'
-                    : 'text-slate-600 hover:text-slate-900'
+                    ? 'bg-[#0E1A16] text-[#C8F169] shadow-sm'
+                    : 'text-[#5A6560] hover:text-[#0E1A16]'
                 }`}
               >
                 Купити {currency}
@@ -360,10 +429,10 @@ export function CityExchangeExplorer({
               <button
                 type="button"
                 onClick={() => setOperation('sell')}
-                className={`cursor-pointer rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                className={`cursor-pointer rounded-lg px-3 py-1.5 text-xs font-bold transition ${
                   operation === 'sell'
-                    ? 'bg-white text-emerald-700 shadow-sm'
-                    : 'text-slate-600 hover:text-slate-900'
+                    ? 'bg-[#0E1A16] text-[#C8F169] shadow-sm'
+                    : 'text-[#5A6560] hover:text-[#0E1A16]'
                 }`}
               >
                 Продати {currency}
@@ -371,7 +440,7 @@ export function CityExchangeExplorer({
             </div>
 
             <div className="relative flex items-center">
-              <Calculator className="pointer-events-none absolute left-3 h-4 w-4 text-slate-400" />
+              <Calculator className="pointer-events-none absolute left-3 h-4 w-4 text-[#5A6560]" />
               <input
                 type="number"
                 min={0}
@@ -380,21 +449,38 @@ export function CityExchangeExplorer({
                 onChange={(e) => setAmountInput(e.target.value)}
                 placeholder="Сума"
                 aria-label="Сума обміну"
-                className="w-36 rounded-xl border border-slate-200 bg-slate-50 py-2 pr-3 pl-9 text-sm font-semibold text-slate-900 outline-none focus:border-emerald-500 focus:bg-white"
+                className="w-32 rounded-xl border border-[#D8D5C9] bg-[#F6F5F0] py-2 pr-3 pl-9 font-mono text-sm font-bold tabular-nums text-[#0E1A16] outline-none focus:border-[#0F4C3A] focus:bg-white"
               />
-              <span className="ml-1.5 text-xs font-medium text-slate-500">
+              <span className="ml-1.5 font-mono text-xs font-bold text-[#5A6560]">
                 {activeCurrencyMeta.code}
               </span>
+            </div>
+
+            <div className="hidden items-center gap-1 xl:flex">
+              {PRESET_AMOUNTS.map((preset) => (
+                <button
+                  key={preset}
+                  type="button"
+                  onClick={() => setAmountInput(String(preset))}
+                  className={`cursor-pointer rounded-lg px-2 py-1.5 font-mono text-[11px] font-bold transition ${
+                    parsedAmount === preset
+                      ? 'bg-[#0F4C3A] text-[#C8F169]'
+                      : 'bg-[#F6F5F0] text-[#5A6560] hover:bg-[#EFECE3]'
+                  }`}
+                >
+                  {preset}
+                </button>
+              ))}
             </div>
 
             <button
               type="button"
               onClick={handleDetectLocation}
               disabled={geoLoading}
-              className={`inline-flex cursor-pointer items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold transition ${
+              className={`inline-flex cursor-pointer items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition ${
                 userLocation
                   ? 'bg-blue-50 text-blue-700 ring-1 ring-blue-200'
-                  : 'bg-emerald-600 text-white hover:bg-emerald-700'
+                  : 'bg-[#0F4C3A] text-[#C8F169] hover:bg-[#0A3528]'
               }`}
             >
               <LocateFixed className="h-4 w-4" />
@@ -408,27 +494,27 @@ export function CityExchangeExplorer({
         </div>
 
         {/* Wholesale notice + Geo Error */}
-        {parsedAmount >= 1000 && (
-          <div className="mt-3 flex items-center gap-1.5 text-xs font-medium text-emerald-700">
+        {parsedAmount >= 500 && (
+          <div className="mt-3 flex items-center gap-1.5 text-xs font-semibold text-[#0F4C3A]">
             <Sparkles className="h-3.5 w-3.5" />
             Для суми {parsedAmount} {currency} автоматично застосовано оптові курси, де
             вони доступні.
           </div>
         )}
         {geoError && (
-          <p className="mt-2 text-xs font-medium text-rose-600">{geoError}</p>
+          <p className="mt-2 text-xs font-semibold text-rose-600">{geoError}</p>
         )}
 
         {/* Secondary filter chips & Sort */}
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-3">
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[#EFECE3] pt-3.5">
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={() => setOpenOnly((v) => !v)}
-              className={`cursor-pointer rounded-full px-3 py-1 text-xs font-medium transition ${
+              className={`cursor-pointer rounded-full px-3 py-1 text-xs font-semibold transition ${
                 openOnly
-                  ? 'bg-emerald-600 text-white'
-                  : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                  ? 'bg-[#0E1A16] text-[#C8F169]'
+                  : 'bg-[#F6F5F0] text-[#3F4A45] hover:bg-[#EFECE3]'
               }`}
             >
               Відчинено зараз
@@ -436,10 +522,10 @@ export function CityExchangeExplorer({
             <button
               type="button"
               onClick={() => setWholesaleOnly((v) => !v)}
-              className={`cursor-pointer rounded-full px-3 py-1 text-xs font-medium transition ${
+              className={`cursor-pointer rounded-full px-3 py-1 text-xs font-semibold transition ${
                 wholesaleOnly
-                  ? 'bg-emerald-600 text-white'
-                  : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                  ? 'bg-[#0E1A16] text-[#C8F169]'
+                  : 'bg-[#F6F5F0] text-[#3F4A45] hover:bg-[#EFECE3]'
               }`}
             >
               Є оптовий курс
@@ -447,23 +533,37 @@ export function CityExchangeExplorer({
             <button
               type="button"
               onClick={() => setVerifiedOnly((v) => !v)}
-              className={`cursor-pointer rounded-full px-3 py-1 text-xs font-medium transition ${
+              className={`cursor-pointer rounded-full px-3 py-1 text-xs font-semibold transition ${
                 verifiedOnly
-                  ? 'bg-emerald-600 text-white'
-                  : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                  ? 'bg-[#0E1A16] text-[#C8F169]'
+                  : 'bg-[#F6F5F0] text-[#3F4A45] hover:bg-[#EFECE3]'
               }`}
             >
               Тільки верифіковані
             </button>
+            {favoriteIds.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setFavoritesOnly((v) => !v)}
+                className={`inline-flex cursor-pointer items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold transition ${
+                  favoritesOnly
+                    ? 'bg-amber-500 text-white'
+                    : 'bg-amber-50 text-amber-800 hover:bg-amber-100'
+                }`}
+              >
+                <Star className="h-3 w-3 fill-current" />
+                Обрані ({favoriteIds.length})
+              </button>
+            )}
           </div>
 
           <div className="flex items-center gap-2">
-            <ArrowDownUp className="h-3.5 w-3.5 text-slate-400" />
+            <ArrowDownUp className="h-3.5 w-3.5 text-[#5A6560]" />
             <select
               value={sortMode}
               onChange={(e) => setSortMode(e.target.value as SortMode)}
               aria-label="Сортування"
-              className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 outline-none focus:border-emerald-500"
+              className="rounded-xl border border-[#D8D5C9] bg-[#F6F5F0] px-3 py-1.5 text-xs font-semibold text-[#0E1A16] outline-none focus:border-[#0F4C3A]"
             >
               <option value="best">Найвигідніший курс</option>
               <option value="nearest">Найближчі до мене</option>
@@ -474,16 +574,16 @@ export function CityExchangeExplorer({
 
         {/* Hyperlocal districts / metro links */}
         {districts.length > 0 && (
-          <div className="mt-3 flex flex-wrap items-center gap-1.5 border-t border-slate-100 pt-3">
-            <span className="mr-1 text-xs font-medium text-slate-400">
+          <div className="mt-3.5 flex flex-wrap items-center gap-1.5 border-t border-[#EFECE3] pt-3.5">
+            <span className="mr-1 font-mono text-[11px] font-semibold uppercase text-[#8A948F]">
               Райони / метро:
             </span>
             <Link
               href={`/${city.slug}/${currency.toLowerCase()}`}
-              className={`rounded-md px-2.5 py-1 text-xs font-medium transition ${
+              className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition ${
                 !activeDistrictSlug
-                  ? 'bg-slate-900 text-white'
-                  : 'bg-slate-50 text-slate-600 hover:bg-slate-100'
+                  ? 'bg-[#0E1A16] text-[#C8F169]'
+                  : 'bg-[#F6F5F0] text-[#5A6560] hover:bg-[#EFECE3] hover:text-[#0E1A16]'
               }`}
             >
               Усе місто
@@ -492,10 +592,10 @@ export function CityExchangeExplorer({
               <Link
                 key={d.slug}
                 href={`/${city.slug}/${currency.toLowerCase()}/${d.slug}`}
-                className={`rounded-md px-2.5 py-1 text-xs font-medium transition ${
+                className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition ${
                   activeDistrictSlug === d.slug
-                    ? 'bg-slate-900 text-white'
-                    : 'bg-slate-50 text-slate-600 hover:bg-slate-100'
+                    ? 'bg-[#0E1A16] text-[#C8F169]'
+                    : 'bg-[#F6F5F0] text-[#5A6560] hover:bg-[#EFECE3] hover:text-[#0E1A16]'
                 }`}
               >
                 {d.nameUk}
@@ -506,12 +606,12 @@ export function CityExchangeExplorer({
       </div>
 
       {/* Mobile List / Map Switcher */}
-      <div className="flex rounded-xl bg-slate-100 p-1 lg:hidden">
+      <div className="flex rounded-2xl border border-[#E4E2D9] bg-white p-1 lg:hidden">
         <button
           type="button"
           onClick={() => setMobileTab('list')}
-          className={`flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg py-2 text-sm font-semibold ${
-            mobileTab === 'list' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600'
+          className={`flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl py-2.5 text-sm font-bold ${
+            mobileTab === 'list' ? 'bg-[#0E1A16] text-[#C8F169]' : 'text-[#5A6560]'
           }`}
         >
           <List className="h-4 w-4" />
@@ -520,8 +620,8 @@ export function CityExchangeExplorer({
         <button
           type="button"
           onClick={() => setMobileTab('map')}
-          className={`flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg py-2 text-sm font-semibold ${
-            mobileTab === 'map' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600'
+          className={`flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl py-2.5 text-sm font-bold ${
+            mobileTab === 'map' ? 'bg-[#0E1A16] text-[#C8F169]' : 'text-[#5A6560]'
           }`}
         >
           <MapIcon className="h-4 w-4" />
@@ -533,13 +633,13 @@ export function CityExchangeExplorer({
       <div className="grid gap-5 lg:grid-cols-12">
         {/* Branch List */}
         <div
-          className={`space-y-3 lg:col-span-6 ${
+          className={`space-y-3.5 lg:col-span-6 ${
             mobileTab === 'map' ? 'hidden lg:block' : 'block'
           }`}
         >
           {processed.enriched.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center">
-              <p className="text-sm font-medium text-slate-700">
+            <div className="rounded-3xl border border-dashed border-[#D4D1C5] bg-white p-8 text-center">
+              <p className="text-sm font-semibold text-[#0E1A16]">
                 За обраними фільтрами обмінників не знайдено.
               </p>
               <button
@@ -548,16 +648,19 @@ export function CityExchangeExplorer({
                   setOpenOnly(false);
                   setWholesaleOnly(false);
                   setVerifiedOnly(false);
+                  setFavoritesOnly(false);
                 }}
-                className="mt-3 cursor-pointer rounded-lg bg-slate-900 px-4 py-2 text-xs font-semibold text-white"
+                className="mt-3 cursor-pointer rounded-xl bg-[#0E1A16] px-4 py-2 text-xs font-bold text-[#C8F169]"
               >
                 Скинути фільтри
               </button>
             </div>
           ) : (
             processed.enriched.map((item, idx) => {
-              const { branch, rate, openInfo, freshness, qualifiesWholesale } = item;
+              const { branch, rate, openInfo, freshness, qualifiesWholesale, savingsVsBank } =
+                item;
               const isSelected = selectedBranchId === branch.id;
+              const isFavorite = favoriteIds.includes(branch.id);
               const distLabel = formatDistance(branch.distanceMeters);
               const gmapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${branch.lat},${branch.lng}`;
 
@@ -565,100 +668,153 @@ export function CityExchangeExplorer({
                 <article
                   key={branch.id}
                   onClick={() => setSelectedBranchId(branch.id)}
-                  className={`cursor-pointer rounded-2xl border bg-white p-4 transition ${
+                  className={`cursor-pointer rounded-2xl border bg-white p-4 transition duration-150 ${
                     isSelected
-                      ? 'border-emerald-500 ring-2 ring-emerald-500/20 shadow-md'
-                      : 'border-slate-200 hover:border-slate-300 hover:shadow-sm'
+                      ? 'border-[#0E1A16] ring-2 ring-[#C8F169] shadow-md'
+                      : 'border-[#E4E2D9] hover:border-[#0E1A16]/40 hover:shadow-[0_6px_20px_rgba(14,26,22,0.06)]'
                   }`}
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-1.5">
                         {idx === 0 && (
-                          <span className="rounded-md bg-emerald-600 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white">
+                          <span className="rounded-md bg-[#0E1A16] px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-[#C8F169]">
                             ТОП-1
                           </span>
                         )}
-                        <h3 className="truncate text-base font-bold text-slate-900">
+                        <h3 className="truncate text-base font-extrabold text-[#0E1A16]">
                           {branch.networkName}
                         </h3>
                         {branch.isVerified && (
                           <BadgeCheck
-                            className="h-4 w-4 shrink-0 text-emerald-600"
+                            className="h-4 w-4 shrink-0 text-[#0F4C3A]"
                             aria-label="Верифіковано"
                           />
                         )}
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            toggleFavorite(branch.id);
+                          }}
+                          aria-label={isFavorite ? 'Видалити з обраних' : 'Додати в обрані'}
+                          className={`cursor-pointer rounded-md p-1 transition ${
+                            isFavorite
+                              ? 'text-amber-500'
+                              : 'text-[#C2BEB2] hover:text-amber-500'
+                          }`}
+                        >
+                          <Star className={`h-4 w-4 ${isFavorite ? 'fill-current' : ''}`} />
+                        </button>
                       </div>
 
-                      <p className="mt-1 flex items-center gap-1 text-sm text-slate-700">
-                        <MapPin className="h-3.5 w-3.5 shrink-0 text-slate-400" />
-                        <span className="truncate">{branch.addressUk}</span>
-                      </p>
+                      <div className="mt-1 flex items-center gap-1.5 text-sm text-[#3F4A45]">
+                        <MapPin className="h-3.5 w-3.5 shrink-0 text-[#8A948F]" />
+                        <span className="truncate font-medium">{branch.addressUk}</span>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            void copyAddress(
+                              branch.id,
+                              `${branch.cityNameUk}, ${branch.addressUk}`
+                            );
+                          }}
+                          title="Скопіювати адресу"
+                          className="cursor-pointer rounded p-0.5 text-[#8A948F] hover:bg-[#F6F5F0] hover:text-[#0E1A16]"
+                        >
+                          {copiedBranchId === branch.id ? (
+                            <Check className="h-3.5 w-3.5 text-[#0F4C3A]" />
+                          ) : (
+                            <Copy className="h-3 w-3" />
+                          )}
+                        </button>
+                      </div>
                       {branch.landmarkUk && (
-                        <p className="mt-0.5 text-xs text-slate-500">{branch.landmarkUk}</p>
+                        <p className="mt-0.5 text-xs text-[#6B7671]">{branch.landmarkUk}</p>
                       )}
                     </div>
 
-                    {/* Rate Box */}
+                    {/* Tabular Rate Box */}
                     <div className="shrink-0 text-right">
-                      <div className="flex items-center justify-end gap-2">
-                        <div className="rounded-lg bg-slate-50 px-2.5 py-1.5">
-                          <span className="block text-[10px] font-medium text-slate-500">
+                      <div className="flex items-center justify-end gap-1.5">
+                        <div
+                          className={`rounded-xl px-2.5 py-1.5 ${
+                            operation === 'sell'
+                              ? 'bg-[#0F4C3A]/10 ring-1 ring-[#0F4C3A]/20'
+                              : 'bg-[#F6F5F0]'
+                          }`}
+                        >
+                          <span className="block text-[10px] font-semibold text-[#5A6560]">
                             Купівля
                           </span>
                           <span
-                            className={`text-base font-extrabold ${
-                              operation === 'sell'
-                                ? 'text-emerald-700'
-                                : 'text-slate-800'
+                            className={`font-mono text-base font-extrabold tabular-nums ${
+                              operation === 'sell' ? 'text-[#0F4C3A]' : 'text-[#0E1A16]'
                             }`}
                           >
                             {formatRate(item.effectiveBuy)}
                           </span>
                         </div>
-                        <div className="rounded-lg bg-slate-50 px-2.5 py-1.5">
-                          <span className="block text-[10px] font-medium text-slate-500">
+                        <div
+                          className={`rounded-xl px-2.5 py-1.5 ${
+                            operation === 'buy'
+                              ? 'bg-[#0F4C3A]/10 ring-1 ring-[#0F4C3A]/20'
+                              : 'bg-[#F6F5F0]'
+                          }`}
+                        >
+                          <span className="block text-[10px] font-semibold text-[#5A6560]">
                             Продаж
                           </span>
                           <span
-                            className={`text-base font-extrabold ${
-                              operation === 'buy'
-                                ? 'text-emerald-700'
-                                : 'text-slate-800'
+                            className={`font-mono text-base font-extrabold tabular-nums ${
+                              operation === 'buy' ? 'text-[#0F4C3A]' : 'text-[#0E1A16]'
                             }`}
                           >
                             {formatRate(item.effectiveSell)}
                           </span>
                         </div>
                       </div>
-                      {qualifiesWholesale && (
-                        <span className="mt-1 inline-block rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-800">
-                          Опт від {rate.wholesaleMinAmount} {currency}
+                      <div className="mt-1 flex items-center justify-end gap-1.5">
+                        <span className="font-mono text-[10px] font-semibold text-[#8A948F]">
+                          спред {item.spread.toFixed(2)} ₴
                         </span>
-                      )}
+                        {qualifiesWholesale && (
+                          <span className="rounded bg-[#0E1A16] px-1.5 py-0.5 font-mono text-[10px] font-bold text-[#C8F169]">
+                            ОПТ ≥{rate.wholesaleMinAmount}
+                          </span>
+                        )}
+                      </div>
                     </div>
                   </div>
 
-                  {/* Live calculation strip */}
+                  {/* Live calculation & savings strip */}
                   {item.totalUah != null && (
-                    <div className="mt-3 flex items-center justify-between rounded-xl bg-slate-50 px-3 py-2 text-xs">
-                      <span className="text-slate-600">
+                    <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#F6F5F0] px-3 py-2 text-xs">
+                      <span className="text-[#5A6560]">
                         {operation === 'buy'
-                          ? `Ви заплатите за ${parsedAmount} ${currency}:`
-                          : `Ви отримаєте за ${parsedAmount} ${currency}:`}
+                          ? `До сплати за ${parsedAmount} ${currency}:`
+                          : `Отримаєте за ${parsedAmount} ${currency}:`}
                       </span>
-                      <span className="font-bold text-slate-900">
-                        {formatUah(item.totalUah)} ₴
-                      </span>
+                      <div className="flex items-center gap-2">
+                        {savingsVsBank != null && (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-[#0F4C3A]/10 px-2 py-0.5 font-mono text-[10px] font-bold text-[#0F4C3A]">
+                            <TrendingDown className="h-3 w-3" />+{savingsVsBank} ₴ vs банк
+                          </span>
+                        )}
+                        <span className="font-mono text-sm font-extrabold tabular-nums text-[#0E1A16]">
+                          {formatUah(item.totalUah)} ₴
+                        </span>
+                      </div>
                     </div>
                   )}
 
                   {/* Meta badges */}
-                  <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
+                  <div className="mt-3 flex flex-wrap items-center gap-1.5 text-[11px]">
                     <span
-                      className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-medium ${
+                      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-semibold ${
                         openInfo.isOpen
-                          ? 'bg-emerald-50 text-emerald-700'
+                          ? 'bg-emerald-50 text-emerald-800'
                           : 'bg-rose-50 text-rose-700'
                       }`}
                     >
@@ -667,30 +823,30 @@ export function CityExchangeExplorer({
                     </span>
 
                     <span
-                      className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-medium ${
+                      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-semibold ${
                         freshness.tier === 'fresh'
-                          ? 'bg-blue-50 text-blue-700'
+                          ? 'bg-sky-50 text-sky-800'
                           : freshness.tier === 'normal'
-                            ? 'bg-slate-100 text-slate-600'
-                            : 'bg-amber-50 text-amber-700'
+                            ? 'bg-[#F6F5F0] text-[#5A6560]'
+                            : 'bg-amber-50 text-amber-800'
                       }`}
                     >
-                      Оновлено: {freshness.label}
+                      {freshness.label}
                     </span>
 
-                    <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 font-medium text-slate-700">
-                      <ShieldCheck className="h-3 w-3 text-emerald-600" />
+                    <span className="inline-flex items-center gap-1 rounded-full bg-[#F6F5F0] px-2.5 py-0.5 font-semibold text-[#3F4A45]">
+                      <ShieldCheck className="h-3 w-3 text-[#0F4C3A]" />
                       Довіра {branch.trustScore}%
                     </span>
 
                     {distLabel && (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-2 py-0.5 font-semibold text-blue-700">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-2.5 py-0.5 font-mono font-bold text-blue-800">
                         📍 {distLabel}
                       </span>
                     )}
 
                     {branch.features.generator && (
-                      <span className="inline-flex items-center gap-0.5 rounded-full bg-amber-50 px-2 py-0.5 text-amber-800">
+                      <span className="inline-flex items-center gap-0.5 rounded-full bg-amber-50 px-2.5 py-0.5 font-semibold text-amber-800">
                         <Zap className="h-3 w-3" />
                         Генератор
                       </span>
@@ -698,7 +854,7 @@ export function CityExchangeExplorer({
                   </div>
 
                   {/* Actions */}
-                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3">
+                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[#EFECE3] pt-3">
                     <div className="flex items-center gap-2">
                       {branch.phone && (
                         <a
@@ -707,9 +863,9 @@ export function CityExchangeExplorer({
                             e.stopPropagation();
                             trackBranchEvent(branch.id, 'reveal_phone', branch.citySlug);
                           }}
-                          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                          className="inline-flex items-center gap-1 rounded-xl border border-[#E4E2D9] bg-[#F6F5F0] px-2.5 py-1.5 font-mono text-xs font-semibold text-[#0E1A16] hover:border-[#0E1A16] hover:bg-white"
                         >
-                          <Phone className="h-3.5 w-3.5 text-slate-400" />
+                          <Phone className="h-3.5 w-3.5 text-[#0F4C3A]" />
                           {branch.phone}
                         </a>
                       )}
@@ -724,7 +880,7 @@ export function CityExchangeExplorer({
                           e.stopPropagation();
                           trackBranchEvent(branch.id, 'open_route', branch.citySlug);
                         }}
-                        className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-emerald-700"
+                        className="inline-flex items-center gap-1.5 rounded-xl bg-[#0E1A16] px-3.5 py-1.5 text-xs font-bold text-[#C8F169] transition hover:bg-[#0F4C3A]"
                       >
                         <Navigation className="h-3.5 w-3.5" />
                         Маршрут
@@ -735,7 +891,7 @@ export function CityExchangeExplorer({
                           e.stopPropagation();
                           trackBranchEvent(branch.id, 'view_branch', branch.citySlug);
                         }}
-                        className="inline-flex items-center rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
+                        className="inline-flex items-center rounded-xl border border-[#D8D5C9] bg-white px-3 py-1.5 text-xs font-bold text-[#0E1A16] transition hover:border-[#0E1A16]"
                       >
                         Детальніше
                       </Link>
@@ -753,7 +909,7 @@ export function CityExchangeExplorer({
             mobileTab === 'list' ? 'hidden lg:block' : 'block'
           }`}
         >
-          <div className="sticky top-20 h-[560px] lg:h-[calc(100vh-7rem)]">
+          <div className="sticky top-28 h-[560px] lg:h-[calc(100vh-8.5rem)]">
             <ExchangeMap
               centerLat={city.centerLat}
               centerLng={city.centerLng}

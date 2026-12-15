@@ -13,6 +13,7 @@ import {
 import { getBranchBySlug } from '@/lib/data/repository';
 import { formatFreshnessUk, isBranchOpenNow } from '@/lib/geo';
 import { formatRate } from '@/lib/utils';
+import { BranchCalculator } from '@/components/branch/BranchCalculator';
 import { BranchDetailActions } from '@/components/branch/BranchDetailActions';
 import { ReportRateWidget } from '@/components/branch/ReportRateWidget';
 
@@ -152,11 +153,15 @@ export default async function BranchDetailPage({
         <BranchDetailActions
           branchId={branch.id}
           citySlug={branch.citySlug}
+          fullAddress={`${branch.cityNameUk}, ${branch.addressUk}`}
           gmapsUrl={gmapsUrl}
           appleMapsUrl={appleMapsUrl}
           phone={branch.phone}
         />
       </div>
+
+      {/* Live Branch Calculator */}
+      <BranchCalculator rates={branch.rates} />
 
       {/* Full Rates Table */}
       <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">

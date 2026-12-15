@@ -1,15 +1,34 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
+import { JetBrains_Mono, Manrope } from 'next/font/google';
 import Script from 'next/script';
 import { NextIntlClientProvider, hasLocale } from 'next-intl';
 import { getMessages } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 import { routing } from '@/i18n/routing';
-import { getCities } from '@/lib/data/repository';
+import { getBenchmarks, getCities } from '@/lib/data/repository';
 import { SiteHeader } from '@/components/layout/SiteHeader';
 import { SiteFooter } from '@/components/layout/SiteFooter';
 import '../globals.css';
 
+const manrope = Manrope({
+  subsets: ['latin', 'cyrillic'],
+  weight: ['400', '500', '600', '700', '800'],
+  variable: '--font-manrope',
+  display: 'swap',
+});
+
+const jetbrainsMono = JetBrains_Mono({
+  subsets: ['latin', 'cyrillic'],
+  weight: ['500', '600', '700'],
+  variable: '--font-jetbrains-mono',
+  display: 'swap',
+});
+
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000';
+
+export const viewport: Viewport = {
+  themeColor: '#0E1A16',
+};
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
@@ -21,6 +40,14 @@ export const metadata: Metadata = {
     'Порівнюйте реальний готівковий курс валют (USD, EUR, PLN, GBP, CHF) у легальних обмінниках Києва, Львова та Полтави. Карта поруч із вами, оптові курси та індекс довіри.',
   alternates: {
     canonical: '/',
+  },
+  openGraph: {
+    type: 'website',
+    locale: 'uk_UA',
+    siteName: 'КурсРадар',
+    title: 'КурсРадар — Найближчі обмінники та актуальний курс валют в Україні',
+    description:
+      'Порівнюйте роздрібні й оптові курси в легальних обмінниках Києва, Львова та Полтави на інтерактивній карті.',
   },
 };
 
@@ -37,12 +64,16 @@ export default async function LocaleLayout({
     notFound();
   }
 
-  const [messages, cities] = await Promise.all([getMessages(), getCities()]);
+  const [messages, cities, benchmarks] = await Promise.all([
+    getMessages(),
+    getCities(),
+    getBenchmarks(),
+  ]);
   const gaId = process.env.NEXT_PUBLIC_GA_ID?.trim();
 
   return (
-    <html lang={locale}>
-      <body className="flex min-h-screen flex-col bg-slate-50 text-slate-900">
+    <html lang={locale} className={`${manrope.variable} ${jetbrainsMono.variable}`}>
+      <body className="flex min-h-screen flex-col bg-[#F6F5F0] font-sans text-[#0E1A16]">
         {gaId && (
           <>
             <Script
@@ -55,8 +86,8 @@ export default async function LocaleLayout({
           </>
         )}
         <NextIntlClientProvider messages={messages}>
-          <SiteHeader cities={cities} />
-          <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6">
+          <SiteHeader cities={cities} benchmarks={benchmarks} />
+          <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 lg:py-8">
             {children}
           </main>
           <SiteFooter cities={cities} />

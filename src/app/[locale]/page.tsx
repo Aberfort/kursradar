@@ -2,18 +2,21 @@ import Link from 'next/link';
 import {
   ArrowRight,
   Clock,
+  Compass,
   MapPin,
-  Radar,
   ShieldCheck,
   Sparkles,
+  Zap,
 } from 'lucide-react';
 import {
   getBenchmarks,
   getBranchesForCity,
   getCities,
   getCurrencies,
+  type BranchWithRatesDTO,
 } from '@/lib/data/repository';
 import { formatRate } from '@/lib/utils';
+import { HeroInstantConverter } from '@/components/home/HeroInstantConverter';
 
 export const revalidate = 300;
 
@@ -24,215 +27,324 @@ export default async function HomePage() {
     getBenchmarks(),
   ]);
 
+  const branchesByCity: Record<string, BranchWithRatesDTO[]> = {};
   const citySummaries = await Promise.all(
     cities.map(async (city) => {
       const branches = await getBranchesForCity({ citySlug: city.slug });
-      const usdSellRates = branches
-        .map((b) => b.rates.find((r) => r.currencyCode === 'USD')?.sellRate)
-        .filter((v): v is number => typeof v === 'number');
-      const usdBuyRates = branches
-        .map((b) => b.rates.find((r) => r.currencyCode === 'USD')?.buyRate)
-        .filter((v): v is number => typeof v === 'number');
-      const eurSellRates = branches
-        .map((b) => b.rates.find((r) => r.currencyCode === 'EUR')?.sellRate)
-        .filter((v): v is number => typeof v === 'number');
+      branchesByCity[city.slug] = branches;
+
+      const usdRates = branches
+        .map((b) => b.rates.find((r) => r.currencyCode === 'USD'))
+        .filter((v): v is NonNullable<typeof v> => Boolean(v));
+      const eurRates = branches
+        .map((b) => b.rates.find((r) => r.currencyCode === 'EUR'))
+        .filter((v): v is NonNullable<typeof v> => Boolean(v));
+      const plnRates = branches
+        .map((b) => b.rates.find((r) => r.currencyCode === 'PLN'))
+        .filter((v): v is NonNullable<typeof v> => Boolean(v));
+
+      const bestUsdBuy = usdRates.length
+        ? Math.max(...usdRates.map((r) => r.buyRate))
+        : null;
+      const bestUsdSell = usdRates.length
+        ? Math.min(...usdRates.map((r) => r.sellRate))
+        : null;
+      const bestUsdWholesaleSell = usdRates.some((r) => r.wholesaleSellRate != null)
+        ? Math.min(
+            ...usdRates
+              .map((r) => r.wholesaleSellRate)
+              .filter((v): v is number => typeof v === 'number')
+          )
+        : null;
+      const bestEurSell = eurRates.length
+        ? Math.min(...eurRates.map((r) => r.sellRate))
+        : null;
+      const bestPlnSell = plnRates.length
+        ? Math.min(...plnRates.map((r) => r.sellRate))
+        : null;
 
       return {
         city,
-        bestUsdBuy: usdBuyRates.length ? Math.max(...usdBuyRates) : null,
-        bestUsdSell: usdSellRates.length ? Math.min(...usdSellRates) : null,
-        bestEurSell: eurSellRates.length ? Math.min(...eurSellRates) : null,
+        bestUsdBuy,
+        bestUsdSell,
+        bestUsdWholesaleSell,
+        bestEurSell,
+        bestPlnSell,
+        spread:
+          bestUsdBuy != null && bestUsdSell != null
+            ? Math.max(0, bestUsdSell - bestUsdBuy)
+            : null,
+        generatorCount: branches.filter((b) => b.features.generator).length,
       };
     })
   );
 
-  const nbuUsd = benchmarks.find(
-    (b) => b.providerKey === 'nbu' && b.currencyCode === 'USD'
-  );
-  const nbuEur = benchmarks.find(
-    (b) => b.providerKey === 'nbu' && b.currencyCode === 'EUR'
-  );
-  const pbUsd = benchmarks.find(
-    (b) => b.providerKey === 'privatbank' && b.currencyCode === 'USD'
-  );
+  const totalBranches = cities.reduce((acc, c) => acc + c.branchCount, 0);
 
   return (
-    <div className="space-y-10">
-      {/* Hero */}
-      <section className="relative overflow-hidden rounded-3xl bg-slate-900 px-6 py-12 text-white shadow-lg sm:px-10 sm:py-16">
-        <div className="max-w-3xl">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/20 px-3 py-1 text-xs font-semibold text-emerald-300 ring-1 ring-emerald-400/30">
-            <Radar className="h-3.5 w-3.5" />
-            Пілотний запуск: Київ • Львів • Полтава
-          </span>
-          <h1 className="mt-4 text-3xl font-extrabold tracking-tight sm:text-5xl">
-            Найближчі обмінники з реальним курсом валют на карті
-          </h1>
-          <p className="mt-4 text-base leading-relaxed text-slate-300 sm:text-lg">
-            Обирайте місто, порівнюйте роздрібні й оптові курси в легальних обмінниках
-            (НФУ), перевіряйте індекс свіжості та будуйте маршрут за один клік.
-          </p>
+    <div className="space-y-12">
+      {/* Editorial Split Hero */}
+      <section className="relative overflow-hidden rounded-[28px] border border-[#1E332B] bg-[#0E1A16] px-6 py-10 text-[#F6F5F0] shadow-xl sm:px-10 sm:py-12">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-24 -right-24 h-80 w-80 rounded-full bg-[#C8F169]/10 blur-3xl"
+        />
 
-          <div className="mt-7 flex flex-wrap gap-3">
-            {cities.map((city) => (
-              <Link
-                key={city.slug}
-                href={`/${city.slug}/usd`}
-                className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-500"
-              >
-                <MapPin className="h-4 w-4" />
-                Обмінники {city.nameLocativeUk}
-                <ArrowRight className="h-4 w-4" />
-              </Link>
-            ))}
+        <div className="relative grid items-center gap-10 lg:grid-cols-12">
+          {/* Left editorial column */}
+          <div className="lg:col-span-7">
+            <div className="inline-flex items-center gap-2 rounded-full border border-[#C8F169]/30 bg-[#C8F169]/10 px-3.5 py-1 text-xs font-semibold text-[#C8F169]">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#C8F169]" />
+              Київ • Львів • Полтава — реальні обмінники НФУ
+            </div>
+
+            <h1 className="mt-5 text-3xl font-extrabold leading-[1.08] tracking-tight text-white sm:text-5xl">
+              Знаходьте чесний курс валют{' '}
+              <span className="text-[#C8F169]">поруч із вами</span>, без сюрпризів на касі
+            </h1>
+
+            <p className="mt-5 max-w-xl text-base leading-relaxed text-[#B4C1BB]">
+              КурсРадар збирає живі роздрібні й оптові котирування легальних обмінників
+              України, рахує реальну вигоду з урахуванням відстані та відсіває фейкові
+              курси через антифрод-карантин.
+            </p>
+
+            {/* Quick city jump pills */}
+            <div className="mt-7 flex flex-wrap gap-2.5">
+              {cities.map((city) => (
+                <Link
+                  key={city.slug}
+                  href={`/${city.slug}/usd`}
+                  className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/6 px-4 py-2.5 text-sm font-bold text-white transition hover:border-[#C8F169] hover:bg-[#C8F169] hover:text-[#0E1A16]"
+                >
+                  <MapPin className="h-4 w-4" />
+                  {city.nameUk}
+                  <span className="font-mono text-xs opacity-70">{city.branchCount}</span>
+                </Link>
+              ))}
+            </div>
+
+            {/* Trust KPI strip */}
+            <div className="mt-8 grid grid-cols-3 gap-4 border-t border-white/10 pt-6">
+              <div>
+                <span className="block font-mono text-2xl font-extrabold tabular-nums text-white">
+                  {totalBranches}
+                </span>
+                <span className="text-xs text-[#9BA8A2]">активних відділень</span>
+              </div>
+              <div>
+                <span className="block font-mono text-2xl font-extrabold tabular-nums text-[#C8F169]">
+                  30 хв
+                </span>
+                <span className="text-xs text-[#9BA8A2]">цикл автооновлення</span>
+              </div>
+              <div>
+                <span className="block font-mono text-2xl font-extrabold tabular-nums text-white">
+                  5 валют
+                </span>
+                <span className="text-xs text-[#9BA8A2]">роздріб + авто-опт</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Right interactive converter column */}
+          <div className="lg:col-span-5">
+            <HeroInstantConverter
+              cities={cities}
+              currencies={currencies}
+              branchesByCity={branchesByCity}
+              benchmarks={benchmarks}
+            />
           </div>
         </div>
       </section>
 
-      {/* City Cards */}
+      {/* City Comparison Matrix */}
       <section>
-        <div className="flex flex-wrap items-end justify-between gap-2">
+        <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h2 className="text-2xl font-bold text-slate-900">Оберіть ваше місто</h2>
-            <p className="mt-1 text-sm text-slate-500">
-              Актуальні найкращі курси обмінників по пілотних містах України
-            </p>
+            <span className="font-mono text-[11px] font-bold uppercase tracking-widest text-[#0F4C3A]">
+              Зведення по містах
+            </span>
+            <h2 className="mt-1 text-2xl font-extrabold tracking-tight text-[#0E1A16] sm:text-3xl">
+              Кращі готівкові курси зараз
+            </h2>
           </div>
           <div className="flex flex-wrap gap-1.5">
             {currencies.map((c) => (
-              <span
+              <Link
                 key={c.code}
-                className="rounded-md bg-slate-200/70 px-2 py-0.5 text-xs font-semibold text-slate-700"
+                href={`/kyiv/${c.code.toLowerCase()}`}
+                className="rounded-lg border border-[#E4E2D9] bg-white px-2.5 py-1 font-mono text-xs font-bold text-[#0E1A16] transition hover:border-[#0E1A16]"
               >
-                {c.code}
-              </span>
+                {c.symbol} {c.code}
+              </Link>
             ))}
           </div>
         </div>
 
         <div className="mt-5 grid gap-5 md:grid-cols-3">
-          {citySummaries.map(({ city, bestUsdBuy, bestUsdSell, bestEurSell }) => (
-            <Link
-              key={city.slug}
-              href={`/${city.slug}/usd`}
-              className="group flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-6 shadow-sm transition hover:border-emerald-400 hover:shadow-md"
-            >
-              <div>
-                <div className="flex items-center justify-between">
-                  <h3 className="text-xl font-bold text-slate-900 group-hover:text-emerald-700">
-                    {city.nameUk}
-                  </h3>
-                  <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600">
-                    {city.branchCount} точок
+          {citySummaries.map(
+            ({
+              city,
+              bestUsdBuy,
+              bestUsdSell,
+              bestUsdWholesaleSell,
+              bestEurSell,
+              bestPlnSell,
+              spread,
+              generatorCount,
+            }) => (
+              <Link
+                key={city.slug}
+                href={`/${city.slug}/usd`}
+                className="group flex flex-col justify-between rounded-2xl border border-[#E4E2D9] bg-white p-6 transition duration-200 hover:-translate-y-0.5 hover:border-[#0E1A16] hover:shadow-[0_12px_30px_rgba(14,26,22,0.08)]"
+              >
+                <div>
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <h3 className="text-xl font-extrabold tracking-tight text-[#0E1A16] group-hover:text-[#0F4C3A]">
+                        {city.nameUk}
+                      </h3>
+                      <span className="text-xs text-[#5A6560]">
+                        {city.branchCount} пунктів обміну • {generatorCount} з генератором
+                      </span>
+                    </div>
+                    {spread != null && (
+                      <span className="rounded-full bg-[#EFECE3] px-2.5 py-1 font-mono text-[11px] font-bold text-[#0E1A16]">
+                        спред {spread.toFixed(2)} ₴
+                      </span>
+                    )}
+                  </div>
+
+                  {/* USD Retail */}
+                  <div className="mt-5 grid grid-cols-2 gap-2.5">
+                    <div className="rounded-xl border border-[#EFECE3] bg-[#F6F5F0] p-3">
+                      <span className="block text-[11px] font-semibold text-[#5A6560]">
+                        Купівля USD до
+                      </span>
+                      <span className="mt-1 block font-mono text-xl font-extrabold tabular-nums text-[#0E1A16]">
+                        {bestUsdBuy ? formatRate(bestUsdBuy) : '—'}
+                        <span className="ml-0.5 text-xs font-semibold text-[#5A6560]">₴</span>
+                      </span>
+                    </div>
+                    <div className="rounded-xl border border-[#0F4C3A]/15 bg-[#0F4C3A]/6 p-3">
+                      <span className="block text-[11px] font-semibold text-[#0F4C3A]">
+                        Продаж USD від
+                      </span>
+                      <span className="mt-1 block font-mono text-xl font-extrabold tabular-nums text-[#0F4C3A]">
+                        {bestUsdSell ? formatRate(bestUsdSell) : '—'}
+                        <span className="ml-0.5 text-xs font-semibold">₴</span>
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Secondary currencies row */}
+                  <div className="mt-3.5 space-y-1.5 border-t border-[#EFECE3] pt-3 text-xs">
+                    {bestUsdWholesaleSell && (
+                      <div className="flex items-center justify-between">
+                        <span className="text-[#5A6560]">Опт USD (продаж від)</span>
+                        <span className="font-mono font-bold tabular-nums text-[#0F4C3A]">
+                          {formatRate(bestUsdWholesaleSell)} ₴
+                        </span>
+                      </div>
+                    )}
+                    <div className="flex items-center justify-between">
+                      <span className="text-[#5A6560]">Євро EUR (продаж від)</span>
+                      <span className="font-mono font-bold tabular-nums text-[#0E1A16]">
+                        {bestEurSell ? `${formatRate(bestEurSell)} ₴` : '—'}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <span className="text-[#5A6560]">Злотий PLN (продаж від)</span>
+                      <span className="font-mono font-bold tabular-nums text-[#0E1A16]">
+                        {bestPlnSell ? `${formatRate(bestPlnSell)} ₴` : '—'}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="mt-5 flex items-center justify-between border-t border-[#EFECE3] pt-4 text-sm font-bold text-[#0E1A16] group-hover:text-[#0F4C3A]">
+                  <span>Відкрити карту й список</span>
+                  <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#F6F5F0] transition group-hover:bg-[#0E1A16] group-hover:text-[#C8F169]">
+                    <ArrowRight className="h-4 w-4" />
                   </span>
                 </div>
-
-                <div className="mt-5 grid grid-cols-2 gap-3">
-                  <div className="rounded-xl bg-slate-50 p-3">
-                    <span className="block text-[11px] font-medium text-slate-500">
-                      Краща купівля USD
-                    </span>
-                    <span className="mt-0.5 block text-lg font-extrabold text-slate-900">
-                      {bestUsdBuy ? `${formatRate(bestUsdBuy)} ₴` : '—'}
-                    </span>
-                  </div>
-                  <div className="rounded-xl bg-emerald-50 p-3">
-                    <span className="block text-[11px] font-medium text-emerald-800">
-                      Кращий продаж USD
-                    </span>
-                    <span className="mt-0.5 block text-lg font-extrabold text-emerald-700">
-                      {bestUsdSell ? `${formatRate(bestUsdSell)} ₴` : '—'}
-                    </span>
-                  </div>
-                </div>
-
-                <p className="mt-3 text-xs text-slate-500">
-                  Євро (продаж) від{' '}
-                  <strong className="text-slate-800">
-                    {bestEurSell ? `${formatRate(bestEurSell)} ₴` : '—'}
-                  </strong>
-                </p>
-              </div>
-
-              <div className="mt-5 flex items-center justify-between border-t border-slate-100 pt-4 text-sm font-semibold text-emerald-700">
-                <span>Відкрити карту й список</span>
-                <ArrowRight className="h-4 w-4 transition group-hover:translate-x-1" />
-              </div>
-            </Link>
-          ))}
+              </Link>
+            )
+          )}
         </div>
       </section>
 
-      {/* Benchmarks Strip */}
-      <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-        <h2 className="text-lg font-bold text-slate-900">Орієнтири ринку (НБУ та банки)</h2>
-        <div className="mt-4 grid gap-4 sm:grid-cols-3">
-          <div className="rounded-xl bg-slate-50 p-4">
-            <span className="text-xs font-medium text-slate-500">Офіційний курс НБУ (USD)</span>
-            <p className="mt-1 text-2xl font-extrabold text-slate-900">
-              {nbuUsd ? `${formatRate(nbuUsd.buyRate)} ₴` : '—'}
+      {/* Editorial Feature Grid */}
+      <section className="rounded-3xl border border-[#E4E2D9] bg-white p-6 sm:p-8">
+        <div className="grid gap-6 md:grid-cols-4">
+          <div>
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#0E1A16] text-[#C8F169]">
+              <Compass className="h-5 w-5" />
+            </div>
+            <h3 className="mt-3.5 text-sm font-extrabold text-[#0E1A16]">
+              Розумний геопошук
+            </h3>
+            <p className="mt-1.5 text-xs leading-relaxed text-[#5A6560]">
+              Сортування «Оптимальні» враховує різницю курсу на вашу суму мінус вартість
+              дороги до обмінника.
             </p>
           </div>
-          <div className="rounded-xl bg-slate-50 p-4">
-            <span className="text-xs font-medium text-slate-500">Офіційний курс НБУ (EUR)</span>
-            <p className="mt-1 text-2xl font-extrabold text-slate-900">
-              {nbuEur ? `${formatRate(nbuEur.buyRate)} ₴` : '—'}
+
+          <div>
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#0F4C3A]/10 text-[#0F4C3A]">
+              <Sparkles className="h-5 w-5" />
+            </div>
+            <h3 className="mt-3.5 text-sm font-extrabold text-[#0E1A16]">
+              Автоматичний опт
+            </h3>
+            <p className="mt-1.5 text-xs leading-relaxed text-[#5A6560]">
+              Натисніть пресет 500 або 1000 — система миттєво перемкне картки на оптові
+              тарифи та порахує економію.
             </p>
           </div>
-          <div className="rounded-xl bg-slate-50 p-4">
-            <span className="text-xs font-medium text-slate-500">
-              ПриватБанк готівка (USD)
-            </span>
-            <p className="mt-1 text-2xl font-extrabold text-slate-900">
-              {pbUsd ? `${formatRate(pbUsd.buyRate)} / ${formatRate(pbUsd.sellRate)} ₴` : '—'}
+
+          <div>
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-500/12 text-amber-700">
+              <Zap className="h-5 w-5" />
+            </div>
+            <h3 className="mt-3.5 text-sm font-extrabold text-[#0E1A16]">
+              Реалії українського ринку
+            </h3>
+            <p className="mt-1.5 text-xs leading-relaxed text-[#5A6560]">
+              Позначки про генератор, купюри нового зразка, статус «Відчинено зараз» і
+              ліцензії НФУ.
             </p>
           </div>
+
+          <div>
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-500/12 text-emerald-800">
+              <ShieldCheck className="h-5 w-5" />
+            </div>
+            <h3 className="mt-3.5 text-sm font-extrabold text-[#0E1A16]">
+              Антифрод і довіра
+            </h3>
+            <p className="mt-1.5 text-xs leading-relaxed text-[#5A6560]">
+              Аномальні курси автоматично йдуть у карантин, а рейтинг довіри формується на
+              основі скарг та підтверджень.
+            </p>
+          </div>
+        </div>
+
+        <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-[#EFECE3] pt-5 text-xs text-[#5A6560]">
+          <span className="inline-flex items-center gap-1.5">
+            <Clock className="h-3.5 w-3.5 text-[#0F4C3A]" />
+            Синхронізація з джерелами НБУ, банків і мереж обмінників відбувається кожні 30 хв.
+          </span>
+          <Link
+            href="/about"
+            className="font-bold text-[#0F4C3A] underline-offset-4 hover:underline"
+          >
+            Як ми перевіряємо обмінники →
+          </Link>
         </div>
       </section>
-
-      {/* Why KursRadar */}
-      <section className="grid gap-4 md:grid-cols-3">
-        <div className="rounded-2xl border border-slate-200 bg-white p-5">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700">
-            <MapPin className="h-5 w-5" />
-          </div>
-          <h3 className="mt-3 text-base font-bold text-slate-900">Геопошук поруч із вами</h3>
-          <p className="mt-1.5 text-sm text-slate-600">
-            Вмикайте геолокацію та бачте найближчі обмінники з розумним сортуванням «курс +
-            відстань» прямо на векторній карті.
-          </p>
-        </div>
-
-        <div className="rounded-2xl border border-slate-200 bg-white p-5">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-blue-700">
-            <Sparkles className="h-5 w-5" />
-          </div>
-          <h3 className="mt-3 text-base font-bold text-slate-900">Автоматичний опт і калькулятор</h3>
-          <p className="mt-1.5 text-sm text-slate-600">
-            Введіть суму від $1000 — і сервіс сам підставить оптовий курс обмінників та покаже
-            точну суму до сплати в гривнях.
-          </p>
-        </div>
-
-        <div className="rounded-2xl border border-slate-200 bg-white p-5">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-50 text-amber-700">
-            <ShieldCheck className="h-5 w-5" />
-          </div>
-          <h3 className="mt-3 text-base font-bold text-slate-900">Індекс довіри та свіжості</h3>
-          <p className="mt-1.5 text-sm text-slate-600">
-            Кожна точка має ліцензію НФУ, час останнього оновлення курсу та реальний рейтинг
-            достовірності від користувачів.
-          </p>
-        </div>
-      </section>
-
-      <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs text-slate-500">
-        <Clock className="h-4 w-4 shrink-0 text-slate-400" />
-        <span>
-          Дані оновлюються автоматично кожні 15–30 хвилин у робочий час та через Telegram-бот
-          партнерських обмінників.
-        </span>
-      </div>
     </div>
   );
 }
