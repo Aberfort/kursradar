@@ -1,6 +1,6 @@
 import { revalidatePath } from 'next/cache';
 import { Bot } from 'grammy';
-import type { CurrencyCode } from '@/db/seed-data';
+import { SEED_CITIES, type CurrencyCode } from '@/db/seed-data';
 import { getBranchCashierIds, isCashierForBranch } from '@/lib/data/partners';
 import {
   createRateAlert,
@@ -16,15 +16,7 @@ import {
 } from '@/lib/data/repository';
 
 const VALID_CURRENCIES = new Set<CurrencyCode>(['USD', 'EUR', 'PLN', 'GBP', 'CHF']);
-const VALID_CITIES = new Set([
-  'kyiv',
-  'lviv',
-  'poltava',
-  'odesa',
-  'dnipro',
-  'kharkiv',
-  'vinnytsia',
-]);
+const VALID_CITIES = new Set(SEED_CITIES.map((c) => c.slug));
 
 let cachedBot: Bot | null = null;
 
@@ -66,7 +58,7 @@ export function getTelegramBot(): Bot | null {
           '• /delalert <ID> — видалити сповіщення',
           '',
           '💼 Команди для партнерів і касирів:',
-          '• /branches [kyiv|lviv|poltava|odesa|dnipro|kharkiv|vinnytsia] — список відділень та ID',
+          '• /branches [місто] — список відділень та ID (напр. /branches kyiv)',
           '• /rate <ID> <ВАЛЮТА> <КУПІВЛЯ> <ПРОДАЖ> [ОПТ_КУПІВЛЯ ОПТ_ПРОДАЖ]',
           '• Бронювання курсу від клієнтів приходять сюди з кнопками «Підтвердити / Відхилити»',
         ].join('\n')
@@ -106,7 +98,7 @@ export function getTelegramBot(): Bot | null {
 
       if (!VALID_CITIES.has(citySlug)) {
         await ctx.reply(
-          'Невідоме місто. Доступні: kyiv, lviv, poltava, odesa, dnipro, kharkiv, vinnytsia.'
+          `Невідоме місто. Приклади: kyiv, lviv, odesa, dnipro, kharkiv, poltava, vinnytsia (усього ${VALID_CITIES.size} міст на kursradar.com.ua/cities).`
         );
         return;
       }

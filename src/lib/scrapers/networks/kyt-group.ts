@@ -13,14 +13,7 @@ interface KytRawRate {
   rateAskOpt?: string;
 }
 
-export type KytCitySlug =
-  | 'kyiv'
-  | 'lviv'
-  | 'poltava'
-  | 'odesa'
-  | 'dnipro'
-  | 'kharkiv'
-  | 'vinnytsia';
+export type KytCitySlug = string;
 
 export interface KytParsedRate {
   citySlug: KytCitySlug;
@@ -44,6 +37,19 @@ const CITY_ENDPOINTS: Array<{
   { citySlug: 'dnipro', url: 'https://kyt-obmin.dp.ua' },
   { citySlug: 'kharkiv', url: 'https://kyt-obmin.kh.ua' },
   { citySlug: 'vinnytsia', url: 'https://kyt-obmin.vn.ua' },
+  { citySlug: 'zaporizhzhia', url: 'https://kyt-obmin.zp.ua' },
+  { citySlug: 'mykolaiv', url: 'https://kyt-obmin.mk.ua' },
+  { citySlug: 'chernihiv', url: 'https://kyt-obmin.cn.ua' },
+  { citySlug: 'cherkasy', url: 'https://kyt-obmin.ck.ua' },
+  { citySlug: 'khmelnytskyi', url: 'https://kyt-obmin.km.ua' },
+  { citySlug: 'chernivtsi', url: 'https://kyt-obmin.cv.ua' },
+  { citySlug: 'zhytomyr', url: 'https://kyt-obmin.zt.ua' },
+  { citySlug: 'rivne', url: 'https://kyt-obmin.rv.ua' },
+  { citySlug: 'ivano-frankivsk', url: 'https://kyt-obmin.if.ua' },
+  { citySlug: 'ternopil', url: 'https://kyt-obmin.te.ua' },
+  { citySlug: 'kropyvnytskyi', url: 'https://kyt-obmin.kr.ua' },
+  { citySlug: 'lutsk', url: 'https://kyt-obmin.lt.ua' },
+  { citySlug: 'uzhhorod', url: 'https://kyt-obmin.uz.ua' },
 ];
 
 /**
