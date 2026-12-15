@@ -9,6 +9,8 @@ import { fetchNbuOfficialRates } from './nbu';
 import { fetchMonobankRates, fetchPrivatBankCashRates } from './banks';
 import { fetchKytGroupRates } from './networks/kyt-group';
 import { fetchNamomenteRates } from './networks/namomente';
+import { fetchXChangeRates } from './networks/x-change';
+import { fetchCentroFinanceRates } from './networks/centro-finance';
 import { sendAdminAlert } from '@/lib/telegram';
 
 export interface SyncRunSummary {
@@ -260,6 +262,117 @@ export async function runAllSyncAdapters(): Promise<SyncRunSummary[]> {
     await sendAdminAlert(`❌ Помилка адаптера Namomente: ${message}`);
     summaries.push({
       adapterKey: 'namomente',
+      status: 'error',
+      updatedCount: 0,
+      quarantinedCount: 0,
+      message,
+    });
+  }
+
+  // 6. Реальна мережа X-Change (Київ, Полтава)
+  try {
+    const xcRates = await fetchXChangeRates();
+    const xcBranches = allBranches.filter((b) => b.networkSlug === 'x-change');
+    let updated = 0;
+    let quarantined = 0;
+
+    for (const branch of xcBranches) {
+      const cityRates = xcRates.filter((r) => r.citySlug === branch.citySlug);
+      for (const rate of cityRates) {
+        const res = await updateBranchRate({
+          branchId: branch.id,
+          currencyCode: rate.currencyCode,
+          buyRate: rate.buyRate,
+          sellRate: rate.sellRate,
+          source: 'scraper',
+        });
+        updated++;
+        if (res.quarantined) quarantined++;
+      }
+    }
+
+    const msg = `Оновлено ${updated} курсів у ${xcBranches.length} відділеннях X-Change`;
+    await recordSyncLog({
+      adapterKey: 'x_change',
+      status: 'success',
+      updatedCount: updated,
+      quarantinedCount: quarantined,
+      message: msg,
+    });
+    summaries.push({
+      adapterKey: 'x_change',
+      status: 'success',
+      updatedCount: updated,
+      quarantinedCount: quarantined,
+      message: msg,
+    });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'Unknown error';
+    await recordSyncLog({
+      adapterKey: 'x_change',
+      status: 'error',
+      updatedCount: 0,
+      quarantinedCount: 0,
+      message,
+    });
+    await sendAdminAlert(`❌ Помилка адаптера X-Change: ${message}`);
+    summaries.push({
+      adapterKey: 'x_change',
+      status: 'error',
+      updatedCount: 0,
+      quarantinedCount: 0,
+      message,
+    });
+  }
+
+  // 7. Реальна мережа Centro-Finance (Львів)
+  try {
+    const cfRates = await fetchCentroFinanceRates();
+    const cfBranches = allBranches.filter((b) => b.networkSlug === 'centro-finance');
+    let updated = 0;
+    let quarantined = 0;
+
+    for (const branch of cfBranches) {
+      for (const rate of cfRates) {
+        const res = await updateBranchRate({
+          branchId: branch.id,
+          currencyCode: rate.currencyCode,
+          buyRate: rate.buyRate,
+          sellRate: rate.sellRate,
+          source: 'scraper',
+        });
+        updated++;
+        if (res.quarantined) quarantined++;
+      }
+    }
+
+    const msg = `Оновлено ${updated} курсів у ${cfBranches.length} відділеннях Centro-Finance`;
+    await recordSyncLog({
+      adapterKey: 'centro_finance',
+      status: 'success',
+      updatedCount: updated,
+      quarantinedCount: quarantined,
+      message: msg,
+    });
+    summaries.push({
+      adapterKey: 'centro_finance',
+      status: 'success',
+      updatedCount: updated,
+      quarantinedCount: quarantined,
+      message: msg,
+    });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'Unknown error';
+    await recordSyncLog({
+      adapterKey: 'centro_finance',
+      status: 'error',
+      updatedCount: 0,
+      quarantinedCount: 0,
+      message,
+    });
+    await sendAdminAlert(`❌ Помилка адаптера Centro-Finance: ${message}`);
+    summaries.push({
+      adapterKey: 'centro_finance',
       status: 'error',
       updatedCount: 0,
       quarantinedCount: 0,
