@@ -82,6 +82,9 @@ export function SiteFooter({ cities }: SiteFooterProps) {
             <Link href="/converter" className="transition hover:text-white">
               Конвертер
             </Link>
+            <Link href="/informer" className="transition hover:text-white">
+              Інформер
+            </Link>
             <Link href="/about" className="transition hover:text-white">
               Про сервіс
             </Link>
