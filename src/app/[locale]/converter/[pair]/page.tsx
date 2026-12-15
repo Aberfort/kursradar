@@ -53,8 +53,74 @@ export default async function ConverterPairPage({
   const currency = currencies.find((c) => c.code === matched.code);
   if (!currency) notFound();
 
+  const siteUrl = (
+    process.env.NEXT_PUBLIC_SITE_URL || 'https://kursradar.com.ua'
+  ).replace(/\/$/, '');
+  const nbu = benchmarks.find(
+    (b) => b.providerKey === 'nbu' && b.currencyCode === matched.code
+  );
+  const sells = (cityRates[matched.code] ?? [])
+    .map((c) => c.bestSell)
+    .filter((v): v is number => v != null);
+  const bestSell = sells.length ? Math.min(...sells) : null;
+
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'Головна', item: `${siteUrl}/` },
+          {
+            '@type': 'ListItem',
+            position: 2,
+            name: 'Конвертер валют',
+            item: `${siteUrl}/converter`,
+          },
+          {
+            '@type': 'ListItem',
+            position: 3,
+            name: `${matched.code} → UAH`,
+            item: `${siteUrl}/converter/${matched.slug}`,
+          },
+        ],
+      },
+      {
+        '@type': 'FAQPage',
+        mainEntity: [
+          {
+            '@type': 'Question',
+            name: `Скільки коштує 100 ${matched.code} у гривнях сьогодні?`,
+            acceptedAnswer: {
+              '@type': 'Answer',
+              text: bestSell
+                ? `За найкращим готівковим курсом обмінників України 100 ${matched.code} сьогодні коштують ${(100 * bestSell).toFixed(2)} грн (курс ${formatRate(bestSell)} ₴).`
+                : `Скористайтеся калькулятором вище для точного розрахунку ${matched.code} у гривнях.`,
+            },
+          },
+          ...(nbu
+            ? [
+                {
+                  '@type': 'Question',
+                  name: `Який офіційний курс НБУ для ${matched.code} сьогодні?`,
+                  acceptedAnswer: {
+                    '@type': 'Answer',
+                    text: `Офіційний курс Національного банку України для ${currency.nameGenitiveUk} (${matched.code}) становить ${formatRate(nbu.buyRate)} грн.`,
+                  },
+                },
+              ]
+            : []),
+        ],
+      },
+    ],
+  };
+
   return (
     <div className="space-y-8">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
       <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1 text-xs text-[#5A6560]">
         <Link href="/" className="hover:text-[#0F4C3A]">
           Головна

@@ -54,20 +54,38 @@ export default async function NewsArticlePage({
 
   const articleJsonLd = {
     '@context': 'https://schema.org',
-    '@type': 'Article',
-    headline: article.title,
-    description: article.excerpt,
-    datePublished: article.publishedAt ?? article.createdAt,
-    author: {
-      '@type': 'Organization',
-      name: article.authorName,
-    },
-    publisher: {
-      '@type': 'Organization',
-      name: 'КурсРадар',
-      url: siteUrl,
-    },
-    mainEntityOfPage: `${siteUrl}/news/${article.slug}`,
+    '@graph': [
+      {
+        '@type': 'Article',
+        headline: article.title,
+        description: article.excerpt,
+        datePublished: article.publishedAt ?? article.createdAt,
+        author: {
+          '@type': 'Organization',
+          name: article.authorName,
+        },
+        publisher: {
+          '@type': 'Organization',
+          name: 'КурсРадар',
+          url: siteUrl,
+          logo: `${siteUrl}/icon-512.png`,
+        },
+        mainEntityOfPage: `${siteUrl}/news/${article.slug}`,
+      },
+      {
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'Головна', item: `${siteUrl}/` },
+          { '@type': 'ListItem', position: 2, name: 'Новини', item: `${siteUrl}/news` },
+          {
+            '@type': 'ListItem',
+            position: 3,
+            name: article.title,
+            item: `${siteUrl}/news/${article.slug}`,
+          },
+        ],
+      },
+    ],
   };
 
   const pubDate = new Date(

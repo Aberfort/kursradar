@@ -30,13 +30,21 @@ export async function generateMetadata({
 
   const usd = branch.rates.find((r) => r.currencyCode === 'USD');
 
+  const title = `${branch.networkName} (${branch.addressUk}, ${branch.cityNameUk}) — курс валют`;
+  const description = usd
+    ? `Актуальний курс валют у ${branch.networkName} за адресою ${branch.addressUk}, ${branch.cityNameUk}: USD ${formatRate(usd.buyRate)} / ${formatRate(usd.sellRate)} ₴. Графік роботи, маршрут та індекс довіри.`
+    : `Курс валют, графік роботи та маршрут до відділення ${branch.networkName} (${branch.addressUk}).`;
+
   return {
-    title: `${branch.networkName} (${branch.addressUk}, ${branch.cityNameUk}) — курс валют`,
-    description: usd
-      ? `Актуальний курс валют у ${branch.networkName} за адресою ${branch.addressUk}, ${branch.cityNameUk}: USD ${formatRate(usd.buyRate)} / ${formatRate(usd.sellRate)} ₴. Графік роботи, маршрут та індекс довіри.`
-      : `Курс валют, графік роботи та маршрут до відділення ${branch.networkName} (${branch.addressUk}).`,
+    title,
+    description,
     alternates: {
       canonical: `/${branch.citySlug}/branch/${branch.slug}`,
+    },
+    openGraph: {
+      title,
+      description,
+      url: `/${branch.citySlug}/branch/${branch.slug}`,
     },
   };
 }
@@ -54,22 +62,59 @@ export default async function BranchDetailPage({
   const gmapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${branch.lat},${branch.lng}`;
   const appleMapsUrl = `https://maps.apple.com/?daddr=${branch.lat},${branch.lng}`;
 
+  const siteUrl = (
+    process.env.NEXT_PUBLIC_SITE_URL || 'https://kursradar.com.ua'
+  ).replace(/\/$/, '');
+  const branchUrl = `${siteUrl}/${branch.citySlug}/branch/${branch.slug}`;
+
   const jsonLd = {
     '@context': 'https://schema.org',
-    '@type': 'FinancialService',
-    name: `${branch.networkName} — ${branch.addressUk}`,
-    address: {
-      '@type': 'PostalAddress',
-      streetAddress: branch.addressUk,
-      addressLocality: branch.cityNameUk,
-      addressCountry: 'UA',
-    },
-    geo: {
-      '@type': 'GeoCoordinates',
-      latitude: branch.lat,
-      longitude: branch.lng,
-    },
-    telephone: branch.phone ?? undefined,
+    '@graph': [
+      {
+        '@type': 'FinancialService',
+        name: `${branch.networkName} — ${branch.addressUk}`,
+        url: branchUrl,
+        priceRange: '$$',
+        address: {
+          '@type': 'PostalAddress',
+          streetAddress: branch.addressUk,
+          addressLocality: branch.cityNameUk,
+          addressCountry: 'UA',
+        },
+        areaServed: branch.cityNameUk,
+        geo: {
+          '@type': 'GeoCoordinates',
+          latitude: branch.lat,
+          longitude: branch.lng,
+        },
+        openingHours: [
+          branch.workingHours.mon_fri !== 'closed'
+            ? `Mo-Fr ${branch.workingHours.mon_fri}`
+            : null,
+          branch.workingHours.sat !== 'closed' ? `Sa ${branch.workingHours.sat}` : null,
+          branch.workingHours.sun !== 'closed' ? `Su ${branch.workingHours.sun}` : null,
+        ].filter(Boolean),
+        telephone: branch.phone ?? undefined,
+      },
+      {
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'Головна', item: `${siteUrl}/` },
+          {
+            '@type': 'ListItem',
+            position: 2,
+            name: branch.cityNameUk,
+            item: `${siteUrl}/${branch.citySlug}/usd`,
+          },
+          {
+            '@type': 'ListItem',
+            position: 3,
+            name: `${branch.networkName} (${branch.addressUk})`,
+            item: branchUrl,
+          },
+        ],
+      },
+    ],
   };
 
   return (

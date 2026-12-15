@@ -31,10 +31,9 @@ export function CityPageShell({
   branches,
   benchmarks,
 }: CityPageShellProps) {
-  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000').replace(
-    /\/$/,
-    ''
-  );
+  const siteUrl = (
+    process.env.NEXT_PUBLIC_SITE_URL || 'https://kursradar.com.ua'
+  ).replace(/\/$/, '');
 
   const breadcrumbItems = [
     { name: 'Головна', url: `${siteUrl}/` },
@@ -125,6 +124,8 @@ export function CityPageShell({
 
       <CitySeoInsights
         city={city}
+        districts={districts}
+        currencies={currencies}
         activeDistrict={activeDistrict}
         activeCurrency={activeCurrency}
         branches={branches}

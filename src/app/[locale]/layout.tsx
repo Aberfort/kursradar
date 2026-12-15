@@ -10,7 +10,9 @@ import { SiteFooter } from '@/components/layout/SiteFooter';
 import { PwaRegistrar } from '@/components/pwa/PwaRegistrar';
 import '../globals.css';
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000';
+const siteUrl = (
+  process.env.NEXT_PUBLIC_SITE_URL || 'https://kursradar.com.ua'
+).replace(/\/$/, '');
 
 export const viewport: Viewport = {
   themeColor: '#0E1A16',
@@ -24,13 +26,39 @@ export const metadata: Metadata = {
   },
   description:
     'Порівнюйте реальний готівковий курс валют (USD, EUR, PLN, GBP, CHF) у легальних обмінниках 20 міст України. Карта поруч із вами, оптові курси, бронювання та індекс довіри.',
+  keywords: [
+    'курс валют Україна',
+    'обмінники поруч',
+    'курс долара сьогодні',
+    'курс євро обмінники',
+    'оптовий курс валют',
+    'КурсРадар',
+  ],
   alternates: {
     canonical: '/',
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      'max-snippet': -1,
+      'max-image-preview': 'large',
+      'max-video-preview': -1,
+    },
   },
   openGraph: {
     type: 'website',
     locale: 'uk_UA',
+    url: siteUrl,
     siteName: 'КурсРадар',
+    title: 'КурсРадар — Найближчі обмінники та актуальний курс валют в Україні',
+    description:
+      'Порівнюйте роздрібні й оптові курси в легальних обмінниках 20 міст України на інтерактивній карті.',
+  },
+  twitter: {
+    card: 'summary_large_image',
     title: 'КурсРадар — Найближчі обмінники та актуальний курс валют в Україні',
     description:
       'Порівнюйте роздрібні й оптові курси в легальних обмінниках 20 міст України на інтерактивній карті.',
@@ -70,6 +98,33 @@ export default async function LocaleLayout({
         />
       </head>
       <body className="flex min-h-screen flex-col bg-[#F6F5F0] font-sans text-[#0E1A16]">
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify({
+              '@context': 'https://schema.org',
+              '@graph': [
+                {
+                  '@type': 'Organization',
+                  '@id': `${siteUrl}/#organization`,
+                  name: 'КурсРадар',
+                  url: siteUrl,
+                  logo: `${siteUrl}/icon-512.png`,
+                  email: 'kursradar.ua@gmail.com',
+                  sameAs: ['https://t.me/kursradar_ua_bot'],
+                },
+                {
+                  '@type': 'WebSite',
+                  '@id': `${siteUrl}/#website`,
+                  url: siteUrl,
+                  name: 'КурсРадар',
+                  inLanguage: 'uk-UA',
+                  publisher: { '@id': `${siteUrl}/#organization` },
+                },
+              ],
+            }),
+          }}
+        />
         {gaId && (
           <>
             <Script

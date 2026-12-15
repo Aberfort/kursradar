@@ -18,9 +18,45 @@ export const metadata: Metadata = {
 export default async function CitiesDirectoryPage() {
   const { cities, summaries } = await getCityMarketSummaries();
   const totalBranches = cities.reduce((acc, c) => acc + c.branchCount, 0);
+  const siteUrl = (
+    process.env.NEXT_PUBLIC_SITE_URL || 'https://kursradar.com.ua'
+  ).replace(/\/$/, '');
+
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'Головна', item: `${siteUrl}/` },
+          {
+            '@type': 'ListItem',
+            position: 2,
+            name: 'Усі міста України',
+            item: `${siteUrl}/cities`,
+          },
+        ],
+      },
+      {
+        '@type': 'ItemList',
+        name: 'Обмінники валют по містах України',
+        numberOfItems: cities.length,
+        itemListElement: cities.map((c, idx) => ({
+          '@type': 'ListItem',
+          position: idx + 1,
+          name: `Курс валют ${c.nameLocativeUk}`,
+          url: `${siteUrl}/${c.slug}/usd`,
+        })),
+      },
+    ],
+  };
 
   return (
     <div className="space-y-10">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
       {/* Breadcrumbs */}
       <nav aria-label="Breadcrumb" className="flex items-center gap-1 text-xs text-[#5A6560]">
         <Link href="/" className="hover:text-[#0F4C3A]">

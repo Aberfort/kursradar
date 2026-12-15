@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { HelpCircle, TrendingUp } from 'lucide-react';
 import type {
   BenchmarkDTO,
@@ -10,6 +11,8 @@ import { formatRate } from '@/lib/utils';
 
 interface CitySeoInsightsProps {
   city: CityDTO;
+  districts?: DistrictDTO[];
+  currencies?: CurrencyDTO[];
   activeDistrict?: DistrictDTO | null;
   activeCurrency: CurrencyDTO;
   branches: BranchWithRatesDTO[];
@@ -18,6 +21,8 @@ interface CitySeoInsightsProps {
 
 export function CitySeoInsights({
   city,
+  districts = [],
+  currencies = [],
   activeDistrict,
   activeCurrency,
   branches,
@@ -145,6 +150,52 @@ export function CitySeoInsights({
             </details>
           ))}
         </div>
+      </div>
+      {/* Internal SEO Cross-Linking */}
+      <div className="rounded-3xl border border-[#E4E2D9] bg-white p-6">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-sm font-extrabold uppercase tracking-wider text-[#5A6560]">
+            Корисні посилання — {city.nameUk}
+          </h2>
+          <Link
+            href={`/converter/${activeCurrency.code.toLowerCase()}-to-uah`}
+            className="text-xs font-bold text-[#0F4C3A] underline-offset-4 hover:underline"
+          >
+            Конвертер {activeCurrency.code} → UAH →
+          </Link>
+        </div>
+
+        {currencies.length > 0 && (
+          <div className="mt-3 flex flex-wrap gap-2">
+            {currencies.map((c) => (
+              <Link
+                key={c.code}
+                href={`/${city.slug}/${c.code.toLowerCase()}`}
+                className={`rounded-xl px-3 py-1.5 text-xs font-bold transition ${
+                  c.code === activeCurrency.code
+                    ? 'bg-[#0E1A16] text-[#C8F169]'
+                    : 'border border-[#E4E2D9] bg-[#F6F5F0] text-[#0E1A16] hover:border-[#0E1A16]'
+                }`}
+              >
+                Курс {c.nameGenitiveUk} ({c.code}) {city.nameLocativeUk}
+              </Link>
+            ))}
+          </div>
+        )}
+
+        {districts.length > 0 && (
+          <div className="mt-3 flex flex-wrap gap-1.5 border-t border-[#EFECE3] pt-3">
+            {districts.map((d) => (
+              <Link
+                key={d.slug}
+                href={`/${city.slug}/${activeCurrency.code.toLowerCase()}/${d.slug}`}
+                className="rounded-lg border border-[#EFECE3] bg-[#F6F5F0] px-2.5 py-1 text-[11px] font-semibold text-[#3F4A45] transition hover:border-[#0E1A16] hover:text-[#0E1A16]"
+              >
+                {activeCurrency.code} — {d.nameUk}
+              </Link>
+            ))}
+          </div>
+        )}
       </div>
     </section>
   );
