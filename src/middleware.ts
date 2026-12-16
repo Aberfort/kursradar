@@ -19,5 +19,5 @@ export default function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/((?!api|embed|_next|_vercel|.*\\..*).*)'],
+  matcher: ['/((?!api|embed|_next|_vercel|opengraph-image|twitter-image|.*\\..*).*)'],
 };
