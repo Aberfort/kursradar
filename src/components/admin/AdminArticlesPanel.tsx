@@ -12,6 +12,7 @@ import {
   Newspaper,
   PlusCircle,
   RefreshCw,
+  Send,
   Trash2,
   XCircle,
 } from 'lucide-react';
@@ -139,7 +140,11 @@ export function AdminArticlesPanel({
       setCitySlug('');
       setNotice({
         ok: true,
-        text: publishNow ? 'Статтю опубліковано в стрічці /news' : 'Чернетку збережено',
+        text: publishNow
+          ? data.channelSent
+            ? 'Статтю опубліковано на сайті та надіслано в @kursradar_ua'
+            : 'Статтю опубліковано в стрічці /news'
+          : 'Чернетку збережено',
       });
       await refreshList();
     } catch (err) {
@@ -151,7 +156,7 @@ export function AdminArticlesPanel({
 
   async function handleModerate(
     id: number,
-    action: 'publish' | 'reject' | 'unpublish' | 'delete'
+    action: 'publish' | 'reject' | 'unpublish' | 'delete' | 'post_telegram'
   ) {
     let moderationNote: string | null = null;
     if (action === 'reject') {
@@ -170,6 +175,21 @@ export function AdminArticlesPanel({
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || 'Помилка оновлення');
+      if (action === 'post_telegram') {
+        setNotice({
+          ok: Boolean(data.channelSent),
+          text: data.channelSent
+            ? 'Статтю надіслано в Telegram-канал @kursradar_ua'
+            : data.reason || 'Не вдалося надіслати в канал',
+        });
+      } else if (action === 'publish') {
+        setNotice({
+          ok: true,
+          text: data.channelSent
+            ? 'Статтю опубліковано та надіслано в @kursradar_ua'
+            : 'Статтю опубліковано',
+        });
+      }
       await refreshList();
     } catch (err) {
       setNotice({ ok: false, text: err instanceof Error ? err.message : 'Помилка' });
@@ -357,14 +377,25 @@ export function AdminArticlesPanel({
 
                 <div className="flex flex-wrap items-center gap-2">
                   {art.status === 'published' && (
-                    <Link
-                      href={`/news/${art.slug}`}
-                      target="_blank"
-                      className="inline-flex items-center gap-1 rounded-lg border border-[#E4E2D9] bg-white px-2.5 py-1.5 text-xs font-bold text-[#0E1A16] hover:border-[#0E1A16]"
-                    >
-                      Відкрити
-                      <ExternalLink className="h-3 w-3" />
-                    </Link>
+                    <>
+                      <button
+                        type="button"
+                        disabled={busy === `${art.id}-post_telegram`}
+                        onClick={() => handleModerate(art.id, 'post_telegram')}
+                        className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-[#E4E2D9] bg-white px-2.5 py-1.5 text-xs font-bold text-[#0F4C3A] hover:border-[#0E1A16]"
+                      >
+                        <Send className="h-3 w-3" />
+                        У TG
+                      </button>
+                      <Link
+                        href={`/news/${art.slug}`}
+                        target="_blank"
+                        className="inline-flex items-center gap-1 rounded-lg border border-[#E4E2D9] bg-white px-2.5 py-1.5 text-xs font-bold text-[#0E1A16] hover:border-[#0E1A16]"
+                      >
+                        Відкрити
+                        <ExternalLink className="h-3 w-3" />
+                      </Link>
+                    </>
                   )}
 
                   {art.status !== 'published' && (

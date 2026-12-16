@@ -7,6 +7,7 @@ import {
   getAllArticlesAdmin,
   moderateArticle,
 } from '@/lib/data/articles';
+import { sendChannelPost } from '@/lib/telegram';
 
 const createSchema = z.object({
   title: z.string().trim().min(5).max(160),
@@ -19,9 +20,25 @@ const createSchema = z.object({
 
 const moderateSchema = z.object({
   id: z.number().int().positive(),
-  action: z.enum(['publish', 'reject', 'unpublish', 'delete']),
+  action: z.enum(['publish', 'reject', 'unpublish', 'delete', 'post_telegram']),
   moderationNote: z.string().trim().max(300).nullable().optional(),
 });
+
+async function postArticleToChannel(article: {
+  title: string;
+  excerpt: string;
+  slug: string;
+}) {
+  return sendChannelPost(
+    [
+      `📰 ${article.title}`,
+      '',
+      article.excerpt,
+      '',
+      `👉 Читати повністю: https://kursradar.com.ua/news/${article.slug}`,
+    ].join('\n')
+  );
+}
 
 export async function GET() {
   if (!(await getAdminSession())) {
@@ -56,10 +73,16 @@ export async function POST(request: Request) {
       status: parsed.data.publishNow ? 'published' : 'draft',
     });
 
+    let channelSent = false;
+    if (parsed.data.publishNow) {
+      const tg = await postArticleToChannel(article).catch(() => ({ sent: false }));
+      channelSent = tg.sent;
+    }
+
     revalidatePath('/news');
     revalidatePath(`/news/${article.slug}`);
     revalidatePath('/sitemap.xml');
-    return NextResponse.json({ ok: true, article });
+    return NextResponse.json({ ok: true, article, channelSent });
   } catch (err) {
     return NextResponse.json(
       { error: err instanceof Error ? err.message : 'Помилка створення статті' },
@@ -79,10 +102,35 @@ export async function PATCH(request: Request) {
   }
 
   try {
-    await moderateArticle(parsed.data);
+    if (parsed.data.action === 'post_telegram') {
+      const all = await getAllArticlesAdmin();
+      const target = all.find((a) => a.id === parsed.data.id);
+      if (!target) {
+        return NextResponse.json({ error: 'Статтю не знайдено' }, { status: 404 });
+      }
+      const tg = await postArticleToChannel(target);
+      return NextResponse.json({ ok: true, channelSent: tg.sent, reason: tg.reason });
+    }
+
+    await moderateArticle({
+      id: parsed.data.id,
+      action: parsed.data.action,
+      moderationNote: parsed.data.moderationNote,
+    });
+
+    let channelSent = false;
+    if (parsed.data.action === 'publish') {
+      const all = await getAllArticlesAdmin();
+      const target = all.find((a) => a.id === parsed.data.id);
+      if (target) {
+        const tg = await postArticleToChannel(target).catch(() => ({ sent: false }));
+        channelSent = tg.sent;
+      }
+    }
+
     revalidatePath('/news');
     revalidatePath('/sitemap.xml');
-    return NextResponse.json({ ok: true });
+    return NextResponse.json({ ok: true, channelSent });
   } catch (err) {
     return NextResponse.json(
       { error: err instanceof Error ? err.message : 'Помилка модерації' },
