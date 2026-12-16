@@ -6,17 +6,16 @@ import {
   getPublishedArticles,
   type ArticleCategory,
 } from '@/lib/data/articles';
+import { buildPageMetadata } from '@/lib/seo';
 
 export const revalidate = 300;
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildPageMetadata({
   title: 'Новини та аналітика валютного ринку України',
   description:
     'Актуальні новини валютного ринку України, рішення НБУ, поради щодо вигідного обміну готівки та новини партнерських мереж обмінників.',
-  alternates: {
-    canonical: '/news',
-  },
-};
+  path: '/news',
+});
 
 export default async function NewsPage({
   searchParams,

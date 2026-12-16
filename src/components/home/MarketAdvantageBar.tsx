@@ -18,15 +18,12 @@ export function MarketAdvantageBar({ benchmarks, summaries }: MarketAdvantageBar
     (b) => b.providerKey === 'monobank' && b.currencyCode === 'USD'
   );
 
-  const validSells = summaries
-    .map((s) => s.bestUsdSell)
-    .filter((v): v is number => v != null);
-  const validBuys = summaries
-    .map((s) => s.bestUsdBuy)
-    .filter((v): v is number => v != null);
+  // Рахуємо строго в межах одного опорного міста (Київ), не змішуючи різні міста
+  const refCity =
+    summaries.find((s) => s.city.slug === 'kyiv') ?? summaries[0] ?? null;
 
-  const bestCashSell = validSells.length ? Math.min(...validSells) : null;
-  const bestCashBuy = validBuys.length ? Math.max(...validBuys) : null;
+  const bestCashSell = refCity?.bestUsdSell ?? null;
+  const bestCashBuy = refCity?.bestUsdBuy ?? null;
   const spread =
     bestCashBuy != null && bestCashSell != null
       ? Math.max(0, bestCashSell - bestCashBuy)
@@ -74,7 +71,7 @@ export function MarketAdvantageBar({ benchmarks, summaries }: MarketAdvantageBar
         <div className="rounded-2xl border border-[#0F4C3A]/20 bg-[#0F4C3A]/6 p-4">
           <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[#0F4C3A]">
             <Building2 className="h-3.5 w-3.5" />
-            Кращий обмінник
+            Кращий обмінник ({refCity?.city.nameUk ?? 'Київ'})
           </span>
           <p className="mt-1.5 font-mono text-xl font-extrabold tabular-nums text-[#0F4C3A]">
             {bestCashBuy ? formatRate(bestCashBuy) : '—'} /{' '}

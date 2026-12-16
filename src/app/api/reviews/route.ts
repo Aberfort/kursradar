@@ -1,7 +1,7 @@
-import crypto from 'node:crypto';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { createPendingReview } from '@/lib/data/reviews';
+import { hashClientIp } from '@/lib/ip-hash';
 import { sendAdminAlert } from '@/lib/telegram';
 
 const reviewSchema = z.object({
@@ -39,7 +39,7 @@ export async function POST(request: Request) {
   }
 
   try {
-    const ipHash = crypto.createHash('sha256').update(ip).digest('hex').slice(0, 16);
+    const ipHash = hashClientIp(request.headers.get('x-forwarded-for'));
     const created = await createPendingReview({
       branchId: parsed.data.branchId,
       authorName: parsed.data.authorName,

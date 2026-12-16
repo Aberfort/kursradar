@@ -1,7 +1,7 @@
-import crypto from 'node:crypto';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { createPendingComment } from '@/lib/data/articles';
+import { hashClientIp } from '@/lib/ip-hash';
 import { sendAdminAlert } from '@/lib/telegram';
 
 const commentSchema = z.object({
@@ -39,7 +39,7 @@ export async function POST(request: Request) {
   }
 
   try {
-    const ipHash = crypto.createHash('sha256').update(ip).digest('hex').slice(0, 16);
+    const ipHash = hashClientIp(request.headers.get('x-forwarded-for'));
     const created = await createPendingComment({
       articleId: parsed.data.articleId,
       authorName: parsed.data.authorName,

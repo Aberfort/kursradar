@@ -83,17 +83,24 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   ];
 
   for (const city of cities) {
-    entries.push({
-      url: `${siteUrl}/${city.slug}`,
-      lastModified: now,
-      changeFrequency: 'hourly',
-      priority: 0.9,
-    });
-
     const [districts, branches] = await Promise.all([
       getDistrictsByCity(city.slug),
       getBranchesForCity({ citySlug: city.slug }),
     ]);
+
+    // Рахуємо кількість відділень у кожному районі — індексуємо район лише при >= 3 точках
+    const branchCountByDistrict = new Map<string, number>();
+    for (const b of branches) {
+      if (b.districtSlug) {
+        branchCountByDistrict.set(
+          b.districtSlug,
+          (branchCountByDistrict.get(b.districtSlug) ?? 0) + 1
+        );
+      }
+    }
+    const richDistricts = districts.filter(
+      (d) => (branchCountByDistrict.get(d.slug) ?? 0) >= 3
+    );
 
     for (const currency of currencies) {
       entries.push({
@@ -103,7 +110,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         priority: 0.9,
       });
 
-      for (const d of districts) {
+      for (const d of richDistricts) {
         entries.push({
           url: `${siteUrl}/${city.slug}/${currency.code.toLowerCase()}/${d.slug}`,
           lastModified: now,

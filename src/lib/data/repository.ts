@@ -698,7 +698,7 @@ export async function submitRateReport(input: {
     hasNbuLicense: Boolean(branchRow.nbuLicense),
     minutesSinceUpdate: 15,
     recentMismatchReports: recentReports.filter(
-      (r) => r.reportType !== 'confirmed' && r.status === 'new'
+      (r) => r.reportType !== 'confirmed' && r.status === 'resolved'
     ).length,
     recentConfirmations: recentReports.filter((r) => r.reportType === 'confirmed').length,
   });
@@ -798,15 +798,45 @@ export async function updateBranchRate(input: {
     );
 
   const maxDeviationPercent =
-    input.currencyCode === 'USD' || input.currencyCode === 'EUR' ? 4.0 : 6.0;
+    input.currencyCode === 'USD' || input.currencyCode === 'EUR' ? 2.5 : 4.0;
+
+  // Якщо в місті менше 4 активних точок — якіримося на офіційний курс НБУ
+  let nbuReferenceRate: number | null = null;
+  if (peerRows.length < 4) {
+    const [nbuRow] = await db
+      .select({ buyRate: benchmarkRates.buyRate })
+      .from(benchmarkRates)
+      .where(
+        and(
+          eq(benchmarkRates.providerKey, 'nbu'),
+          eq(benchmarkRates.currencyCode, input.currencyCode)
+        )
+      )
+      .limit(1);
+    nbuReferenceRate = nbuRow ? Number(nbuRow.buyRate) : null;
+  }
 
   const anomaly = detectRateAnomaly({
     buyRate: input.buyRate,
     sellRate: input.sellRate,
-    marketMedianBuy: calculateMedian(peerRows.map((r) => Number(r.buyRate))),
-    marketMedianSell: calculateMedian(peerRows.map((r) => Number(r.sellRate))),
+    wholesaleBuyRate: input.wholesaleBuyRate,
+    wholesaleSellRate: input.wholesaleSellRate,
+    marketMedianBuy:
+      peerRows.length >= 4
+        ? calculateMedian(peerRows.map((r) => Number(r.buyRate)))
+        : null,
+    marketMedianSell:
+      peerRows.length >= 4
+        ? calculateMedian(peerRows.map((r) => Number(r.sellRate)))
+        : null,
+    nbuReferenceRate,
     maxDeviationPercent,
   });
+
+  const clearWholesaleOnScraper =
+    input.source === 'scraper' &&
+    input.wholesaleBuyRate == null &&
+    input.wholesaleSellRate == null;
 
   await db
     .insert(currentRates)
@@ -827,8 +857,16 @@ export async function updateBranchRate(input: {
       set: {
         buyRate: input.buyRate.toFixed(4),
         sellRate: input.sellRate.toFixed(4),
-        wholesaleBuyRate: input.wholesaleBuyRate ? input.wholesaleBuyRate.toFixed(4) : undefined,
-        wholesaleSellRate: input.wholesaleSellRate ? input.wholesaleSellRate.toFixed(4) : undefined,
+        wholesaleBuyRate: input.wholesaleBuyRate
+          ? input.wholesaleBuyRate.toFixed(4)
+          : clearWholesaleOnScraper
+            ? null
+            : undefined,
+        wholesaleSellRate: input.wholesaleSellRate
+          ? input.wholesaleSellRate.toFixed(4)
+          : clearWholesaleOnScraper
+            ? null
+            : undefined,
         wholesaleMinAmount: input.wholesaleMinAmount ?? undefined,
         source: input.source,
         isQuarantined: anomaly.isAnomaly,

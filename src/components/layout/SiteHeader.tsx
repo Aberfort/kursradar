@@ -1,5 +1,4 @@
 import Link from 'next/link';
-import { ShieldCheck } from 'lucide-react';
 import type { BenchmarkDTO, CityDTO } from '@/lib/data/repository';
 import { KursRadarLogo } from '@/components/brand/KursRadarLogo';
 import { formatRate } from '@/lib/utils';
@@ -122,13 +121,6 @@ export function SiteHeader({
               className="rounded-lg px-3 py-1.5 text-xs font-semibold text-[#5A6560] transition hover:bg-white hover:text-[#0E1A16]"
             >
               Про сервіс
-            </Link>
-            <Link
-              href="/admin"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#D8D5C9] bg-white px-3 py-1.5 text-xs font-semibold text-[#0E1A16] transition hover:border-[#0E1A16]"
-            >
-              <ShieldCheck className="h-3.5 w-3.5 text-[#0F4C3A]" />
-              Адмінка
             </Link>
           </div>
         </div>

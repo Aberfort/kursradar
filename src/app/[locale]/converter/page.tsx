@@ -3,17 +3,16 @@ import Link from 'next/link';
 import { ChevronRight } from 'lucide-react';
 import { CONVERTER_PAIRS, getConverterPageData } from '@/lib/data/converter-data';
 import { CurrencyConverterClient } from '@/components/converter/CurrencyConverterClient';
+import { buildPageMetadata } from '@/lib/seo';
 
 export const revalidate = 300;
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildPageMetadata({
   title: 'Конвертер валют онлайн — курс НБУ, банків та обмінників України',
   description:
     'Онлайн конвертер долара (USD), євро (EUR), злотого (PLN), фунта (GBP) та франка (CHF) у гривню за реальним готівковим курсом обмінників України, НБУ, ПриватБанку та Monobank.',
-  alternates: {
-    canonical: '/converter',
-  },
-};
+  path: '/converter',
+});
 
 export default async function ConverterIndexPage() {
   const { currencies, benchmarks, cityRates } = await getConverterPageData();

@@ -3,17 +3,16 @@ import Link from 'next/link';
 import { ChevronRight, Globe2, Mail } from 'lucide-react';
 import { getCityMarketSummaries } from '@/lib/data/city-summaries';
 import { CityMatrixSection } from '@/components/home/CityMatrixSection';
+import { buildPageMetadata } from '@/lib/seo';
 
 export const revalidate = 300;
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildPageMetadata({
   title: 'Усі міста України — курс валют в обмінниках',
   description:
-    'Повний каталог міст України на КурсРадар: порівнюйте готівкові курси долара, євро та злотого в обмінниках Києва, Львова, Одеси, Дніпра, Харкова, Полтави та Вінниці.',
-  alternates: {
-    canonical: '/cities',
-  },
-};
+    'Повний каталог 20 міст України на КурсРадар: порівнюйте готівкові курси долара, євро та злотого в обмінниках Києва, Львова, Одеси, Дніпра, Харкова та обласних центрів.',
+  path: '/cities',
+});
 
 export default async function CitiesDirectoryPage() {
   const { cities, summaries } = await getCityMarketSummaries();

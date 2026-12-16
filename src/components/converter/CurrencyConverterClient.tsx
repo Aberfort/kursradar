@@ -31,6 +31,7 @@ export function CurrencyConverterClient({
   cityRates,
 }: CurrencyConverterClientProps) {
   const [currencyCode, setCurrencyCode] = useState<CurrencyCode>(initialCurrency);
+  const [selectedCitySlug, setSelectedCitySlug] = useState<string>('kyiv');
   const [direction, setDirection] = useState<'to_uah' | 'from_uah'>('to_uah');
   const [amountStr, setAmountStr] = useState('1000');
 
@@ -53,15 +54,13 @@ export function CurrencyConverterClient({
   );
 
   const citiesForCurrency = cityRates[currencyCode] ?? [];
-  const validBuys = citiesForCurrency
-    .map((c) => c.bestBuy)
-    .filter((v): v is number => v != null);
-  const validSells = citiesForCurrency
-    .map((c) => c.bestSell)
-    .filter((v): v is number => v != null);
+  const activeCity =
+    citiesForCurrency.find((c) => c.citySlug === selectedCitySlug) ??
+    citiesForCurrency[0] ??
+    null;
 
-  const marketBestBuy = validBuys.length ? Math.max(...validBuys) : null;
-  const marketBestSell = validSells.length ? Math.min(...validSells) : null;
+  const marketBestBuy = activeCity?.bestBuy ?? null;
+  const marketBestSell = activeCity?.bestSell ?? null;
 
   // Якщо конвертуємо ВАЛЮТУ -> UAH, користувач здає валюту (купівля каси); якщо UAH -> ВАЛЮТА, купує валюту (продаж каси)
   const effectiveCashRate =
@@ -115,18 +114,33 @@ export function CurrencyConverterClient({
               })}
             </div>
 
-            <button
-              type="button"
-              onClick={() =>
-                setDirection((d) => (d === 'to_uah' ? 'from_uah' : 'to_uah'))
-              }
-              className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-white/15 bg-white/8 px-3.5 py-2 text-xs font-bold text-[#C8F169] transition hover:bg-white/14"
-            >
-              <ArrowLeftRight className="h-3.5 w-3.5" />
-              {direction === 'to_uah'
-                ? `${currencyCode} → UAH`
-                : `UAH → ${currencyCode}`}
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              <select
+                aria-label="Місто для готівкового курсу"
+                value={activeCity?.citySlug ?? 'kyiv'}
+                onChange={(e) => setSelectedCitySlug(e.target.value)}
+                className="rounded-xl border border-white/15 bg-[#13231E] px-3 py-2 text-xs font-bold text-white outline-none focus:border-[#C8F169]"
+              >
+                {citiesForCurrency.map((c) => (
+                  <option key={c.citySlug} value={c.citySlug}>
+                    {c.cityNameUk}
+                  </option>
+                ))}
+              </select>
+
+              <button
+                type="button"
+                onClick={() =>
+                  setDirection((d) => (d === 'to_uah' ? 'from_uah' : 'to_uah'))
+                }
+                className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-white/15 bg-white/8 px-3.5 py-2 text-xs font-bold text-[#C8F169] transition hover:bg-white/14"
+              >
+                <ArrowLeftRight className="h-3.5 w-3.5" />
+                {direction === 'to_uah'
+                  ? `${currencyCode} → UAH`
+                  : `UAH → ${currencyCode}`}
+              </button>
+            </div>
           </div>
 
           {/* Input & Primary Output */}
@@ -170,7 +184,7 @@ export function CurrencyConverterClient({
               <div className="rounded-2xl border border-[#C8F169]/35 bg-[#13231E] p-4">
                 <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-wider text-[#C8F169]">
                   <Building2 className="h-3.5 w-3.5" />
-                  Кращий курс обмінників
+                  Кращий курс ({activeCity?.cityNameUk ?? 'Київ'})
                 </span>
                 <span className="mt-1.5 block font-mono text-2xl font-extrabold tabular-nums text-[#C8F169]">
                   {cashResult != null

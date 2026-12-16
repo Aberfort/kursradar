@@ -1,7 +1,7 @@
-import crypto from 'node:crypto';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { submitRateReport } from '@/lib/data/repository';
+import { hashClientIp } from '@/lib/ip-hash';
 import { sendAdminAlert } from '@/lib/telegram';
 
 const reportSchema = z.object({
@@ -23,8 +23,7 @@ export async function POST(request: Request) {
       );
     }
 
-    const forwarded = request.headers.get('x-forwarded-for') || '127.0.0.1';
-    const ipHash = crypto.createHash('sha256').update(forwarded).digest('hex').slice(0, 16);
+    const ipHash = hashClientIp(request.headers.get('x-forwarded-for'));
 
     const result = await submitRateReport({
       ...parsed.data,

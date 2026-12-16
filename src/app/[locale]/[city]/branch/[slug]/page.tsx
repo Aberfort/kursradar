@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { getBranchBySlug } from '@/lib/data/repository';
 import { getApprovedReviewsForBranch } from '@/lib/data/reviews';
+import { buildPageMetadata } from '@/lib/seo';
 import { formatFreshnessUk, isBranchOpenNow } from '@/lib/geo';
 import { formatRate } from '@/lib/utils';
 import { BranchCalculator } from '@/components/branch/BranchCalculator';
@@ -37,18 +38,11 @@ export async function generateMetadata({
     ? `Актуальний курс валют у ${branch.networkName} за адресою ${branch.addressUk}, ${branch.cityNameUk}: USD ${formatRate(usd.buyRate)} / ${formatRate(usd.sellRate)} ₴. Графік роботи, маршрут та індекс довіри.`
     : `Курс валют, графік роботи та маршрут до відділення ${branch.networkName} (${branch.addressUk}).`;
 
-  return {
+  return buildPageMetadata({
     title,
     description,
-    alternates: {
-      canonical: `/${branch.citySlug}/branch/${branch.slug}`,
-    },
-    openGraph: {
-      title,
-      description,
-      url: `/${branch.citySlug}/branch/${branch.slug}`,
-    },
-  };
+    path: `/${branch.citySlug}/branch/${branch.slug}`,
+  });
 }
 
 export default async function BranchDetailPage({

@@ -8,6 +8,7 @@ import {
   getDistrictsByCity,
 } from '@/lib/data/repository';
 import { CityPageShell } from '@/components/exchange/CityPageShell';
+import { buildPageMetadata } from '@/lib/seo';
 import { formatRate } from '@/lib/utils';
 
 export const revalidate = 300;
@@ -39,15 +40,19 @@ export async function generateMetadata({
     .filter((v): v is number => typeof v === 'number');
   const minSell = sellRates.length ? Math.min(...sellRates) : null;
 
-  return {
+  const isThinDistrict = branches.length < 3;
+  const cityCurrencyPath = `/${city.slug}/${currency.code.toLowerCase()}`;
+  const districtPath = `${cityCurrencyPath}/${district.slug}`;
+
+  return buildPageMetadata({
     title: minSell
       ? `Курс ${currency.nameGenitiveUk} ${city.nameLocativeUk} (${district.nameUk}) — від ${formatRate(minSell)} ₴`
       : `Обмінники ${city.nameLocativeUk} — ${district.nameUk} (${currency.code})`,
     description: `Найближчі обмінники валют у районі ${district.nameUk} (${city.nameUk}). Порівняйте курс ${currency.nameGenitiveUk} на карті.`,
-    alternates: {
-      canonical: `/${city.slug}/${currency.code.toLowerCase()}/${district.slug}`,
-    },
-  };
+    path: districtPath,
+    canonicalPath: isThinDistrict ? cityCurrencyPath : districtPath,
+    robots: isThinDistrict ? { index: false, follow: true } : undefined,
+  });
 }
 
 export default async function CityCurrencyDistrictPage({

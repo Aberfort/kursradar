@@ -14,17 +14,20 @@ export function calculateMedian(values: number[]): number | null {
 }
 
 /**
- * Перевіряє, чи не відхиляється новий курс від медіани ринку більш ніж на maxDeviationPercent (за замовч. 4%),
- * а також базову коректність (купівля <= продаж, додатні значення).
+ * Перевіряє коректність роздрібного й оптового курсу (купівля <= продаж)
+ * та відхилення від медіани міста або офіційного орієнтира НБУ (для малих міст).
  */
 export function detectRateAnomaly(params: {
   buyRate: number;
   sellRate: number;
+  wholesaleBuyRate?: number | null;
+  wholesaleSellRate?: number | null;
   marketMedianBuy: number | null;
   marketMedianSell: number | null;
+  nbuReferenceRate?: number | null;
   maxDeviationPercent?: number;
 }): AnomalyCheckResult {
-  const maxDev = params.maxDeviationPercent ?? 4.0;
+  const maxDev = params.maxDeviationPercent ?? 2.5;
 
   if (!Number.isFinite(params.buyRate) || !Number.isFinite(params.sellRate)) {
     return { isAnomaly: true, deviationPercent: 100, reason: 'Некоректні числові значення курсу' };
@@ -42,14 +45,29 @@ export function detectRateAnomaly(params: {
     };
   }
 
+  if (
+    params.wholesaleBuyRate != null &&
+    params.wholesaleSellRate != null &&
+    params.wholesaleBuyRate > params.wholesaleSellRate
+  ) {
+    return {
+      isAnomaly: true,
+      deviationPercent: 100,
+      reason: `Інверсія оптового курсу (${params.wholesaleBuyRate} > ${params.wholesaleSellRate})`,
+    };
+  }
+
+  const refBuy = params.marketMedianBuy ?? params.nbuReferenceRate ?? null;
+  const refSell = params.marketMedianSell ?? params.nbuReferenceRate ?? null;
+
   const buyDev =
-    params.marketMedianBuy && params.marketMedianBuy > 0
-      ? (Math.abs(params.buyRate - params.marketMedianBuy) / params.marketMedianBuy) * 100
+    refBuy && refBuy > 0
+      ? (Math.abs(params.buyRate - refBuy) / refBuy) * 100
       : 0;
 
   const sellDev =
-    params.marketMedianSell && params.marketMedianSell > 0
-      ? (Math.abs(params.sellRate - params.marketMedianSell) / params.marketMedianSell) * 100
+    refSell && refSell > 0
+      ? (Math.abs(params.sellRate - refSell) / refSell) * 100
       : 0;
 
   const maxObserved = Number(Math.max(buyDev, sellDev).toFixed(2));
@@ -58,7 +76,7 @@ export function detectRateAnomaly(params: {
     return {
       isAnomaly: true,
       deviationPercent: maxObserved,
-      reason: `Відхилення ${maxObserved}% перевищує поріг ${maxDev}% від медіани ринку`,
+      reason: `Відхилення ${maxObserved}% перевищує поріг ${maxDev}% від ринкового орієнтира`,
     };
   }
 

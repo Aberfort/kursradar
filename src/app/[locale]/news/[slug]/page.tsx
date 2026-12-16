@@ -10,6 +10,7 @@ import {
 } from '@/lib/data/articles';
 import { getCityBySlug } from '@/lib/data/repository';
 import { ArticleComments } from '@/components/news/ArticleComments';
+import { buildPageMetadata } from '@/lib/seo';
 
 export const revalidate = 300;
 
@@ -22,19 +23,13 @@ export async function generateMetadata({
   const article = await getPublishedArticleBySlug(slug);
   if (!article) return {};
 
-  return {
+  return buildPageMetadata({
     title: article.title,
     description: article.excerpt,
-    alternates: {
-      canonical: `/news/${article.slug}`,
-    },
-    openGraph: {
-      type: 'article',
-      title: article.title,
-      description: article.excerpt,
-      publishedTime: article.publishedAt ?? article.createdAt,
-    },
-  };
+    path: `/news/${article.slug}`,
+    type: 'article',
+    publishedTime: article.publishedAt ?? article.createdAt,
+  });
 }
 
 export default async function NewsArticlePage({

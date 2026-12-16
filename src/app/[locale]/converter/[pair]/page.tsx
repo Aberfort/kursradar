@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation';
 import { ChevronRight } from 'lucide-react';
 import { CONVERTER_PAIRS, getConverterPageData } from '@/lib/data/converter-data';
 import { CurrencyConverterClient } from '@/components/converter/CurrencyConverterClient';
+import { buildPageMetadata } from '@/lib/seo';
 import { formatRate } from '@/lib/utils';
 
 export const revalidate = 300;
@@ -29,15 +30,13 @@ export async function generateMetadata({
     .filter((v): v is number => v != null);
   const bestSell = sells.length ? Math.min(...sells) : null;
 
-  return {
+  return buildPageMetadata({
     title: bestSell
       ? `Конвертер ${currency.nameGenitiveUk} (${currency.code}) в гривню сьогодні — від ${formatRate(bestSell)} ₴`
       : `Конвертер ${currency.nameGenitiveUk} (${currency.code}) в гривню онлайн`,
     description: `Переведіть ${currency.nameUk} (${currency.code}) у гривню (UAH) за реальним курсом обмінників України${nbu ? ` та НБУ (${formatRate(nbu.buyRate)} ₴)` : ''}. Порівняння вигоди по містах.`,
-    alternates: {
-      canonical: `/converter/${matched.slug}`,
-    },
-  };
+    path: `/converter/${matched.slug}`,
+  });
 }
 
 export default async function ConverterPairPage({

@@ -187,9 +187,19 @@ export function BookingPanel({
         {(effectiveStatus === 'pending' || effectiveStatus === 'confirmed') && (
           <p className="mt-2 inline-flex items-center gap-1.5 text-xs text-[#B4C1BB]">
             <Lock className="h-3.5 w-3.5 text-[#C8F169]" />
-            Курс зафіксовано ще на{' '}
-            <strong className="font-mono text-white">{formatCountdown(remainingMs)}</strong>. Назвіть
-            код броні на касі.
+            {effectiveStatus === 'confirmed' ? (
+              <>
+                Каса підтвердила запит на{' '}
+                <strong className="font-mono text-white">{formatCountdown(remainingMs)}</strong>.
+                Назвіть код запиту на касі.
+              </>
+            ) : (
+              <>
+                Запит дійсний{' '}
+                <strong className="font-mono text-white">{formatCountdown(remainingMs)}</strong>.
+                Остаточний курс підтверджує каса.
+              </>
+            )}
           </p>
         )}
 
@@ -222,7 +232,7 @@ export function BookingPanel({
     return (
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-4">
         <p className="text-xs leading-relaxed text-[#9BA8A2]">
-          Зафіксуйте поточний курс на {30} хвилин — каса підтвердить у Telegram.
+          Надішліть запит на підтвердження курсу та наявності готівки (орієнтовно на 30 хв).
         </p>
         <button
           type="button"
@@ -231,7 +241,7 @@ export function BookingPanel({
           className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-[#C8F169] px-4 py-2.5 text-sm font-extrabold text-[#0E1A16] transition hover:bg-[#d8fa88] disabled:cursor-not-allowed disabled:opacity-50"
         >
           <Lock className="h-4 w-4" />
-          Забронювати курс
+          Запит на фіксацію курсу
         </button>
       </div>
     );
@@ -285,7 +295,7 @@ export function BookingPanel({
           className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-[#C8F169] px-4 py-2.5 text-sm font-extrabold text-[#0E1A16] transition hover:bg-[#d8fa88] disabled:opacity-60"
         >
           {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Lock className="h-4 w-4" />}
-          Підтвердити бронь
+          Надіслати запит
         </button>
         <button
           type="button"
@@ -306,8 +316,9 @@ export function BookingPanel({
       </div>
 
       <p className="text-[10px] leading-relaxed text-[#7F8D87]">
-        Бронювання не є зобов’язанням. Ваш номер бачить лише каса відділення і використовується
-        тільки для цієї броні.
+        Це запит на підтвердження курсу касою, а не публічна оферта. Остаточний курс на касі
+        може відрізнятися до моменту підтвердження касиром. Ваш номер передається лише для
+        обробки цього запиту.
       </p>
     </form>
   );

@@ -107,20 +107,20 @@ export function formatFreshnessUk(updatedAtIso: string, nowMs: number = Date.now
     return { label: 'Щойно оновлено', tier: 'fresh', minutesAgo };
   }
   if (minutesAgo < 60) {
-    return { label: `${minutesAgo} хв тому`, tier: minutesAgo <= 30 ? 'fresh' : 'normal', minutesAgo };
+    return { label: `Перевірено ${minutesAgo} хв тому`, tier: minutesAgo <= 30 ? 'fresh' : 'normal', minutesAgo };
   }
 
   const hoursAgo = Math.floor(minutesAgo / 60);
   if (hoursAgo < 24) {
     return {
-      label: `${hoursAgo} год тому`,
+      label: `Перевірено ${hoursAgo} год тому`,
       tier: hoursAgo <= 6 ? 'normal' : 'stale',
       minutesAgo,
     };
   }
 
   const daysAgo = Math.floor(hoursAgo / 24);
-  return { label: `${daysAgo} дн. тому`, tier: 'stale', minutesAgo };
+  return { label: `Перевірено ${daysAgo} дн. тому`, tier: 'stale', minutesAgo };
 }
 
 /**

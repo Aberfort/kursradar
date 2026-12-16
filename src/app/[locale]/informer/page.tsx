@@ -3,17 +3,16 @@ import Link from 'next/link';
 import { ChevronRight, Code2 } from 'lucide-react';
 import { getCities } from '@/lib/data/repository';
 import { InformerBuilder } from '@/components/informer/InformerBuilder';
+import { buildPageMetadata } from '@/lib/seo';
 
 export const revalidate = 300;
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildPageMetadata({
   title: 'Інформер курсів валют для сайту — безкоштовний віджет',
   description:
     'Встановіть безкоштовний живий інформер готівкових курсів USD, EUR та PLN для вашого міста на будь-який сайт або блог за 1 хвилину.',
-  alternates: {
-    canonical: '/informer',
-  },
-};
+  path: '/informer',
+});
 
 export default async function InformerPage() {
   const rawCities = await getCities();

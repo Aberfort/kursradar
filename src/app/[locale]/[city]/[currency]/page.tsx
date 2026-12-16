@@ -8,6 +8,7 @@ import {
   getDistrictsByCity,
 } from '@/lib/data/repository';
 import { CityPageShell } from '@/components/exchange/CityPageShell';
+import { buildPageMetadata } from '@/lib/seo';
 import { formatRate } from '@/lib/utils';
 
 export const revalidate = 300;
@@ -33,15 +34,13 @@ export async function generateMetadata({
     .filter((v): v is number => typeof v === 'number');
   const minSell = sellRates.length ? Math.min(...sellRates) : null;
 
-  return {
+  return buildPageMetadata({
     title: minSell
       ? `Курс ${currency.nameGenitiveUk} (${currency.code}) ${city.nameLocativeUk} сьогодні — від ${formatRate(minSell)} ₴`
       : `Курс ${currency.nameGenitiveUk} (${currency.code}) в обмінниках ${city.nameLocativeUk}`,
-    description: `Актуальний готівковий курс ${currency.nameGenitiveUk} ${city.nameLocativeUk}: роздріб та опт, обмінники поруч на карті, час оновлення та індекс довіри.`,
-    alternates: {
-      canonical: `/${city.slug}/${currency.code.toLowerCase()}`,
-    },
-  };
+    description: `Актуальний готівковий курс ${currency.nameGenitiveUk} ${city.nameLocativeUk}: роздріб та опт, обмінники поруч на карті, час перевірки та індекс актуальності.`,
+    path: `/${city.slug}/${currency.code.toLowerCase()}`,
+  });
 }
 
 export default async function CityCurrencyPage({
