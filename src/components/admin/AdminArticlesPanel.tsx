@@ -126,7 +126,7 @@ export function AdminArticlesPanel({
     'rounded-xl border border-[#E4E2D9] bg-[#F6F5F0] px-3.5 py-2.5 text-sm outline-none focus:border-[#0E1A16]';
 
   return (
-    <section className="mx-auto mt-8 max-w-7xl rounded-3xl border border-[#E4E2D9] bg-white p-6 sm:p-8">
+    <section className="rounded-2xl border border-[#E4E2D9] bg-white p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-bold uppercase tracking-widest text-[#0F4C3A]">
