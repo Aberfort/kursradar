@@ -7,9 +7,8 @@ export interface TrustScoreInput {
 }
 
 export function computeTrustScore(input: TrustScoreInput): number {
-  let score = 70;
+  let score = 75;
 
-  if (input.hasNbuLicense) score += 10;
   if (input.isVerified) score += 10;
 
   if (input.minutesSinceUpdate <= 30) {

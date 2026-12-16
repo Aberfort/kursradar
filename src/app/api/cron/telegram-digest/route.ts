@@ -44,7 +44,7 @@ export async function POST(request: Request) {
         `• ${s.city.nameUk}: ${s.bestUsdBuy ? formatRate(s.bestUsdBuy) : '—'} / ${s.bestUsdSell ? formatRate(s.bestUsdSell) : '—'} ₴`
     ),
     '',
-    '🗺 Усі 20 міст, карта та бронювання курсу на 30 хв:',
+    '🗺 Усі 20 міст, карта та запит на підтвердження курсу:',
     'https://kursradar.com.ua',
   ].filter((l, i, arr) => !(l === '' && arr[i - 1] === ''));
 

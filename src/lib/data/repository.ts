@@ -83,6 +83,8 @@ export interface BranchWithRatesDTO {
   networkSlug: string;
   legalEntity: string | null;
   nbuLicense: string | null;
+  nbuRegistryVerified?: boolean;
+  nbuRegistryCheckedAt?: string | null;
   addressUk: string;
   landmarkUk: string | null;
   externalDeskId: number | null;
@@ -495,6 +497,8 @@ export async function getBranchesForCity(params: {
       networkSlug: networks.slug,
       legalEntity: networks.legalEntity,
       nbuLicense: networks.nbuLicense,
+      nbuRegistryVerified: networks.nbuRegistryVerified,
+      nbuRegistryCheckedAt: networks.nbuRegistryCheckedAt,
       addressUk: branches.addressUk,
       landmarkUk: branches.landmarkUk,
       externalDeskId: branches.externalDeskId,
@@ -540,6 +544,9 @@ export async function getBranchesForCity(params: {
 
   return branchRows.map((b) => ({
     ...b,
+    nbuRegistryCheckedAt: b.nbuRegistryCheckedAt
+      ? b.nbuRegistryCheckedAt.toISOString()
+      : null,
     rates: ratesByBranch.get(b.id) ?? [],
   }));
 }
@@ -563,6 +570,8 @@ export async function getBranchBySlug(slug: string): Promise<BranchWithRatesDTO 
       networkSlug: networks.slug,
       legalEntity: networks.legalEntity,
       nbuLicense: networks.nbuLicense,
+      nbuRegistryVerified: networks.nbuRegistryVerified,
+      nbuRegistryCheckedAt: networks.nbuRegistryCheckedAt,
       addressUk: branches.addressUk,
       landmarkUk: branches.landmarkUk,
       externalDeskId: branches.externalDeskId,
@@ -592,6 +601,9 @@ export async function getBranchBySlug(slug: string): Promise<BranchWithRatesDTO 
 
   return {
     ...branch,
+    nbuRegistryCheckedAt: branch.nbuRegistryCheckedAt
+      ? branch.nbuRegistryCheckedAt.toISOString()
+      : null,
     distanceMeters: null,
     rates: rateRows.map((r) => ({
       currencyCode: r.currencyCode as CurrencyCode,

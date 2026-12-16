@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import Script from 'next/script';
 import { NextIntlClientProvider, hasLocale } from 'next-intl';
 import { getMessages } from 'next-intl/server';
+import { jetbrainsMono, manrope } from '@/lib/fonts';
 import { notFound } from 'next/navigation';
 import { routing } from '@/i18n/routing';
 import { getBenchmarks, getCities } from '@/lib/data/repository';
@@ -25,7 +26,7 @@ export const metadata: Metadata = {
     template: '%s | КурсРадар',
   },
   description:
-    'Порівнюйте реальний готівковий курс валют (USD, EUR, PLN, GBP, CHF) у легальних обмінниках 20 міст України. Карта поруч із вами, оптові курси, бронювання та індекс довіри.',
+    'Порівнюйте реальний готівковий курс валют (USD, EUR, PLN, GBP, CHF) у ліцензованих обмінниках 20 міст України. Карта поруч із вами, оптові курси, запит на підтвердження курсу та індекс актуальності.',
   keywords: [
     'курс валют Україна',
     'обмінники поруч',
@@ -86,16 +87,10 @@ export default async function LocaleLayout({
   const gaId = process.env.NEXT_PUBLIC_GA_ID?.trim();
 
   return (
-    <html lang={locale}>
+    <html lang={locale} className={`${manrope.variable} ${jetbrainsMono.variable}`}>
       <head>
         <link rel="icon" href="/icon.svg" type="image/svg+xml" />
         <link rel="apple-touch-icon" href="/icon-192.png" />
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link
-          rel="stylesheet"
-          href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap"
-        />
       </head>
       <body className="flex min-h-screen flex-col bg-[#F6F5F0] font-sans text-[#0E1A16]">
         <script

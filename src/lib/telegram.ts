@@ -60,7 +60,7 @@ export function getTelegramBot(): Bot | null {
           '💼 Команди для партнерів і касирів:',
           '• /branches [місто] — список відділень та ID (напр. /branches kyiv)',
           '• /rate <ID> <ВАЛЮТА> <КУПІВЛЯ> <ПРОДАЖ> [ОПТ_КУПІВЛЯ ОПТ_ПРОДАЖ]',
-          '• Бронювання курсу від клієнтів приходять сюди з кнопками «Підтвердити / Відхилити»',
+          '• Запити клієнтів на підтвердження курсу приходять сюди з кнопками «Підтвердити / Відхилити»',
         ].join('\n')
       );
     });
@@ -289,7 +289,7 @@ export function getTelegramBot(): Bot | null {
 
       if (!authorized) {
         await ctx.answerCallbackQuery({
-          text: 'Ви не авторизовані для підтвердження бронювань',
+          text: 'Ви не авторизовані для підтвердження запитів',
           show_alert: true,
         });
         return;
@@ -300,14 +300,14 @@ export function getTelegramBot(): Bot | null {
 
       if (!result.changed || !result.booking) {
         await ctx.answerCallbackQuery({
-          text: result.reason ?? 'Не вдалося оновити бронювання',
+          text: result.reason ?? 'Не вдалося оновити запит',
           show_alert: true,
         });
         return;
       }
 
       await ctx.answerCallbackQuery({
-        text: decision === 'confirmed' ? 'Бронювання підтверджено' : 'Бронювання відхилено',
+        text: decision === 'confirmed' ? 'Запит підтверджено' : 'Запит відхилено',
       });
 
       const stamp = decision === 'confirmed' ? '✅ ПІДТВЕРДЖЕНО' : '❌ ВІДХИЛЕНО';
@@ -399,7 +399,7 @@ function formatBookingMessage(b: BookingDTO): string {
   });
 
   return [
-    `🧾 Бронювання курсу ${b.code}`,
+    `🧾 Запит на підтвердження курсу ${b.code}`,
     `🏦 ${b.branchName} — ${b.branchAddress}`,
     `👤 ${b.customerName}, ${b.customerPhone}`,
     `💱 ${action} ${b.amount} ${b.currencyCode} за курсом ${b.lockedRate.toFixed(2)} ₴${b.isWholesale ? ' (опт)' : ''}`,

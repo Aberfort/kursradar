@@ -114,7 +114,7 @@ export function BookingPanel({
       });
       const data = await res.json();
       if (!res.ok) {
-        setError(data.error || 'Не вдалося створити бронювання');
+        setError(data.error || 'Не вдалося надіслати запит');
         return;
       }
 
@@ -164,13 +164,13 @@ export function BookingPanel({
           {effectiveStatus === 'declined' && (
             <span className="inline-flex items-center gap-1.5 text-xs font-bold text-rose-300">
               <XCircle className="h-4 w-4" />
-              Каса відхилила бронь
+              Каса відхилила запит
             </span>
           )}
           {effectiveStatus === 'expired' && (
             <span className="inline-flex items-center gap-1.5 text-xs font-bold text-rose-300">
               <Clock className="h-4 w-4" />
-              Час броні минув
+              Час дії запиту минув
             </span>
           )}
         </div>
@@ -205,8 +205,8 @@ export function BookingPanel({
 
         {!booking.notified && effectiveStatus === 'pending' && (
           <p className="mt-2 text-xs text-amber-300">
-            Не вдалося автоматично сповістити касу — зателефонуйте у відділення, щоб підтвердити
-            бронь.
+            Не вдалося автоматично сповістити касу — зателефонуйте у відділення, щоб уточнити
+            курс та наявність готівки.
           </p>
         )}
 
@@ -241,7 +241,7 @@ export function BookingPanel({
           className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-[#C8F169] px-4 py-2.5 text-sm font-extrabold text-[#0E1A16] transition hover:bg-[#d8fa88] disabled:cursor-not-allowed disabled:opacity-50"
         >
           <Lock className="h-4 w-4" />
-          Запит на фіксацію курсу
+          Запит на підтвердження курсу
         </button>
       </div>
     );

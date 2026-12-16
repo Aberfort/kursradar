@@ -184,12 +184,27 @@ export default async function BranchDetailPage({
 
         {/* Features */}
         <div className="mt-4 flex flex-wrap gap-2 text-xs">
-          {branch.nbuLicense && (
+          {branch.nbuRegistryVerified && branch.nbuRegistryCheckedAt ? (
+            <a
+              href="https://bank.gov.ua/ua/supervision/ree-pov"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 font-semibold text-emerald-900 transition hover:bg-emerald-100"
+            >
+              <ShieldCheck className="h-3.5 w-3.5 text-emerald-700" />
+              Є в реєстрі ПОВ НБУ • перевірено{' '}
+              {new Intl.DateTimeFormat('uk-UA', {
+                day: '2-digit',
+                month: '2-digit',
+                year: 'numeric',
+              }).format(new Date(branch.nbuRegistryCheckedAt))}
+            </a>
+          ) : branch.legalEntity ? (
             <span className="inline-flex items-center gap-1 rounded-lg bg-slate-100 px-2.5 py-1 font-medium text-slate-700">
               <Building2 className="h-3.5 w-3.5 text-slate-500" />
-              {branch.legalEntity} ({branch.nbuLicense})
+              {branch.legalEntity}
             </span>
-          )}
+          ) : null}
           {branch.features.wholesale && (
             <span className="rounded-lg bg-emerald-50 px-2.5 py-1 font-medium text-emerald-800">
               Оптовий обмін

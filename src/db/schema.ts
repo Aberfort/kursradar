@@ -64,6 +64,8 @@ export const networks = pgTable('networks', {
   name: text('name').notNull(),
   legalEntity: text('legal_entity'),
   nbuLicense: text('nbu_license'),
+  nbuRegistryVerified: boolean('nbu_registry_verified').notNull().default(false),
+  nbuRegistryCheckedAt: timestamp('nbu_registry_checked_at', { withTimezone: true }),
   website: text('website'),
   scraperKey: text('scraper_key'),
   dataSourceType: text('data_source_type').notNull().default('scraper'), // 'scraper' | 'telegram' | 'manual' | 'api'

@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 import { getAdminSession } from '@/lib/auth';
 import { evaluateAndTriggerRateAlerts, recordRateHistorySnapshots } from '@/lib/data/repository';
 import { runAllSyncAdapters } from '@/lib/scrapers/registry';
+import { syncNbuRegistryIfStale } from '@/lib/scrapers/nbu-registry';
 import { sendUserRateAlert } from '@/lib/telegram';
 
 export async function POST(request: Request) {
@@ -17,6 +18,11 @@ export async function POST(request: Request) {
   }
 
   const summaries = await runAllSyncAdapters();
+  const nbuRegistry = await syncNbuRegistryIfStale().catch(() => ({
+    checked: false,
+    verifiedCount: 0,
+    totalNetworks: 0,
+  }));
   const history = await recordRateHistorySnapshots().catch(() => ({ inserted: 0 }));
   const triggeredAlerts = await evaluateAndTriggerRateAlerts();
 
@@ -32,6 +38,7 @@ export async function POST(request: Request) {
     ok: true,
     executedAt: new Date().toISOString(),
     summaries,
+    nbuRegistry,
     alertsMatched: triggeredAlerts.length,
     alertsSent,
     historySnapshots: history.inserted,
