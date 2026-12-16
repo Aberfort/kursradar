@@ -81,7 +81,7 @@ export function CityExchangeExplorer({
 }: CityExchangeExplorerProps) {
   const [currency, setCurrency] = useState<CurrencyCode>(initialCurrency);
   const [operation, setOperation] = useState<'buy' | 'sell'>('buy');
-  const [amountInput, setAmountInput] = useState<string>('500');
+  const [amountInput, setAmountInput] = useState<string>('100');
   const [openOnly, setOpenOnly] = useState(false);
   const [wholesaleOnly, setWholesaleOnly] = useState(false);
   const [verifiedOnly, setVerifiedOnly] = useState(false);

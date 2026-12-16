@@ -15,6 +15,14 @@ export default function middleware(request: NextRequest) {
     return NextResponse.redirect(url, 308);
   }
 
+  // 308 Permanent Redirect для неактивних мовних префіксів (/ru, /en -> /)
+  const legacyLocaleMatch = lower.match(/^\/(ru|en)(\/.*)?$/);
+  if (legacyLocaleMatch) {
+    const url = request.nextUrl.clone();
+    url.pathname = legacyLocaleMatch[2] || '/';
+    return NextResponse.redirect(url, 308);
+  }
+
   return intlMiddleware(request);
 }
 
