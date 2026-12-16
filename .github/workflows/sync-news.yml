@@ -1,0 +1,23 @@
+name: Auto-Publish Currency News (2x Daily)
+
+on:
+  schedule:
+    # 09:30 та 16:30 за Києвом (06:30 та 13:30 UTC) — спокійна, неспамна активність
+    - cron: '30 6,13 * * *'
+  workflow_dispatch:
+
+jobs:
+  sync-news:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger Next.js Auto-News Endpoint
+        run: |
+          response=$(curl -s -w "\nHTTP_STATUS:%{http_code}" -X POST \
+            -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
+            "${{ secrets.SITE_URL }}/api/cron/sync-news")
+          echo "$response"
+          status=$(echo "$response" | grep "HTTP_STATUS:" | cut -d':' -f2)
+          if [ "$status" -ne 200 ]; then
+            echo "News sync failed with HTTP $status"
+            exit 1
+          fi

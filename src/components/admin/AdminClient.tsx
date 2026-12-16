@@ -29,7 +29,7 @@ import {
   X,
 } from 'lucide-react';
 import type { CurrencyCode } from '@/db/seed-data';
-import type { ArticleDTO } from '@/lib/data/articles';
+import type { ArticleCommentDTO, ArticleDTO } from '@/lib/data/articles';
 import type {
   AnalyticsSummaryDTO,
   BranchWithRatesDTO,
@@ -49,6 +49,7 @@ interface AdminClientProps {
   isAuthenticated: boolean;
   adminEmail?: string;
   initialArticles?: ArticleDTO[];
+  initialComments?: ArticleCommentDTO[];
   data?: {
     mode: 'postgres' | 'memory';
     cities: CityDTO[];
@@ -101,6 +102,7 @@ export function AdminClient({
   isAuthenticated,
   adminEmail,
   initialArticles = [],
+  initialComments = [],
   data,
 }: AdminClientProps) {
   const router = useRouter();
@@ -467,9 +469,9 @@ export function AdminClient({
   const newReportsCount = data.reports.filter((r) => r.status === 'new').length;
   const quarantineCount = data.quarantinedRates.length;
   const moderationCount = newReportsCount + quarantineCount;
-  const pendingArticlesCount = initialArticles.filter(
-    (a) => a.status === 'pending_review'
-  ).length;
+  const pendingArticlesCount =
+    initialArticles.filter((a) => a.status === 'pending_review').length +
+    initialComments.filter((c) => c.status === 'pending').length;
   const totalLeads = data.analytics.totalRoutes + data.analytics.totalPhones;
   const maxBranchLeads = Math.max(
     1,
@@ -1544,6 +1546,7 @@ export function AdminClient({
             {section === 'articles' && (
               <AdminArticlesPanel
                 initialArticles={initialArticles}
+                initialComments={initialComments}
                 cities={data.cities.map((c) => ({ slug: c.slug, nameUk: c.nameUk }))}
               />
             )}

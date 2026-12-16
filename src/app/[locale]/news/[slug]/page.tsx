@@ -4,9 +4,11 @@ import { notFound } from 'next/navigation';
 import { ArrowLeft, ArrowRight, ChevronRight, Crown, MapPin } from 'lucide-react';
 import {
   ARTICLE_CATEGORIES,
+  getApprovedCommentsForArticle,
   getPublishedArticleBySlug,
 } from '@/lib/data/articles';
 import { getCityBySlug } from '@/lib/data/repository';
+import { ArticleComments } from '@/components/news/ArticleComments';
 
 export const revalidate = 300;
 
@@ -43,9 +45,10 @@ export default async function NewsArticlePage({
   const article = await getPublishedArticleBySlug(slug);
   if (!article) notFound();
 
-  const linkedCity = article.citySlug
-    ? await getCityBySlug(article.citySlug)
-    : null;
+  const [linkedCity, approvedComments] = await Promise.all([
+    article.citySlug ? getCityBySlug(article.citySlug) : Promise.resolve(null),
+    getApprovedCommentsForArticle(article.id).catch(() => []),
+  ]);
 
   const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || 'https://kursradar.com.ua').replace(
     /\/$/,
@@ -213,6 +216,8 @@ export default async function NewsArticlePage({
           </Link>
         </div>
       </div>
+
+      <ArticleComments articleId={article.id} initialComments={approvedComments} />
 
       <Link
         href="/news"

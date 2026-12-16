@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { getAdminSession } from '@/lib/auth';
-import { getAllArticlesAdmin } from '@/lib/data/articles';
+import { getAllArticlesAdmin, getAllCommentsAdmin } from '@/lib/data/articles';
 import { getAdminDashboardData } from '@/lib/data/repository';
 import { AdminClient } from '@/components/admin/AdminClient';
 
@@ -18,9 +18,10 @@ export default async function AdminPage() {
     return <AdminClient isAuthenticated={false} />;
   }
 
-  const [data, allArticles] = await Promise.all([
+  const [data, allArticles, allComments] = await Promise.all([
     getAdminDashboardData(),
     getAllArticlesAdmin().catch(() => []),
+    getAllCommentsAdmin().catch(() => []),
   ]);
 
   return (
@@ -29,6 +30,7 @@ export default async function AdminPage() {
       adminEmail={session.email}
       data={data}
       initialArticles={allArticles}
+      initialComments={allComments}
     />
   );
 }

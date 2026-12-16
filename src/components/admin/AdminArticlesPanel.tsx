@@ -8,19 +8,23 @@ import {
   Crown,
   ExternalLink,
   Loader2,
+  MessageSquare,
   Newspaper,
   PlusCircle,
+  RefreshCw,
   Trash2,
   XCircle,
 } from 'lucide-react';
 import {
   ARTICLE_CATEGORIES,
   type ArticleCategory,
+  type ArticleCommentDTO,
   type ArticleDTO,
 } from '@/lib/data/articles';
 
 interface AdminArticlesPanelProps {
   initialArticles: ArticleDTO[];
+  initialComments?: ArticleCommentDTO[];
   cities: { slug: string; nameUk: string }[];
 }
 
@@ -33,10 +37,12 @@ const STATUS_META: Record<string, { label: string; cls: string }> = {
 
 export function AdminArticlesPanel({
   initialArticles,
+  initialComments = [],
   cities,
 }: AdminArticlesPanelProps) {
   const router = useRouter();
   const [articles, setArticles] = useState<ArticleDTO[]>(initialArticles);
+  const [comments, setComments] = useState<ArticleCommentDTO[]>(initialComments);
   const [title, setTitle] = useState('');
   const [excerpt, setExcerpt] = useState('');
   const [content, setContent] = useState('');
@@ -47,14 +53,64 @@ export function AdminArticlesPanel({
   const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null);
 
   const pendingCount = articles.filter((a) => a.status === 'pending_review').length;
+  const pendingCommentsCount = comments.filter((c) => c.status === 'pending').length;
 
   async function refreshList() {
-    const res = await fetch('/api/admin/articles', { cache: 'no-store' });
-    if (res.ok) {
-      const data = await res.json();
+    const [artRes, comRes] = await Promise.all([
+      fetch('/api/admin/articles', { cache: 'no-store' }),
+      fetch('/api/admin/comments', { cache: 'no-store' }),
+    ]);
+    if (artRes.ok) {
+      const data = await artRes.json();
       setArticles(data.articles ?? []);
     }
+    if (comRes.ok) {
+      const data = await comRes.json();
+      setComments(data.comments ?? []);
+    }
     router.refresh();
+  }
+
+  async function handleAutoNewsPull() {
+    setBusy('auto-news');
+    setNotice(null);
+    try {
+      const res = await fetch('/api/cron/sync-news?force=1', { method: 'POST' });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'Помилка автозбору новин');
+      setNotice({
+        ok: Boolean(data.published),
+        text: data.published
+          ? `Опубліковано: «${data.article?.title}» (${data.reason})`
+          : data.reason || 'Свіжих новин не знайдено',
+      });
+      await refreshList();
+    } catch (err) {
+      setNotice({ ok: false, text: err instanceof Error ? err.message : 'Помилка' });
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function handleModerateComment(
+    id: number,
+    action: 'approve' | 'reject' | 'delete'
+  ) {
+    setBusy(`comment-${id}-${action}`);
+    setNotice(null);
+    try {
+      const res = await fetch('/api/admin/comments', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id, action }),
+      });
+      if (!res.ok) throw new Error('Не вдалося оновити коментар');
+      await refreshList();
+    } catch (err) {
+      setNotice({ ok: false, text: err instanceof Error ? err.message : 'Помилка' });
+    } finally {
+      setBusy(null);
+    }
   }
 
   async function handleCreate(e: React.FormEvent) {
@@ -137,11 +193,29 @@ export function AdminArticlesPanel({
           </h2>
         </div>
 
-        {pendingCount > 0 && (
-          <span className="rounded-full bg-amber-500/15 px-3 py-1 font-mono text-xs font-bold text-amber-800">
-            На модерації: {pendingCount}
-          </span>
-        )}
+        <div className="flex flex-wrap items-center gap-2">
+          {pendingCount > 0 && (
+            <span className="rounded-full bg-amber-500/15 px-3 py-1 font-mono text-xs font-bold text-amber-800">
+              Статей на модерації: {pendingCount}
+            </span>
+          )}
+          {pendingCommentsCount > 0 && (
+            <span className="rounded-full bg-amber-500/15 px-3 py-1 font-mono text-xs font-bold text-amber-800">
+              Коментарів: {pendingCommentsCount}
+            </span>
+          )}
+          <button
+            type="button"
+            disabled={busy === 'auto-news'}
+            onClick={handleAutoNewsPull}
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-[#0E1A16] px-3.5 py-2 text-xs font-extrabold text-[#C8F169] transition hover:bg-[#13231E] disabled:opacity-60"
+          >
+            <RefreshCw
+              className={`h-3.5 w-3.5 ${busy === 'auto-news' ? 'animate-spin' : ''}`}
+            />
+            {busy === 'auto-news' ? 'Пошук новини...' : 'Підтягнути новину з RSS'}
+          </button>
+        </div>
       </div>
 
       {notice && (
@@ -342,6 +416,87 @@ export function AdminArticlesPanel({
             );
           })
         )}
+      </div>
+      {/* Comments Moderation Queue */}
+      <div className="mt-8 border-t border-[#EFECE3] pt-6">
+        <div className="flex items-center gap-2">
+          <MessageSquare className="h-4 w-4 text-[#0F4C3A]" />
+          <h3 className="text-base font-extrabold text-[#0E1A16]">
+            Модерація коментарів ({pendingCommentsCount} нових / {comments.length} усього)
+          </h3>
+        </div>
+
+        <div className="mt-3 space-y-2.5">
+          {comments.length === 0 ? (
+            <p className="text-xs text-[#5A6560]">Коментарів до статей ще немає.</p>
+          ) : (
+            comments.map((c) => (
+              <div
+                key={c.id}
+                className="flex flex-wrap items-start justify-between gap-3 rounded-2xl border border-[#EFECE3] bg-[#F6F5F0] p-4 text-xs"
+              >
+                <div className="max-w-2xl space-y-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span
+                      className={`rounded-full px-2 py-0.5 font-bold ${
+                        c.status === 'pending'
+                          ? 'bg-amber-500/15 text-amber-800'
+                          : c.status === 'approved'
+                            ? 'bg-[#0F4C3A]/12 text-[#0F4C3A]'
+                            : 'bg-rose-500/12 text-rose-700'
+                      }`}
+                    >
+                      {c.status === 'pending'
+                        ? 'На модерації'
+                        : c.status === 'approved'
+                          ? 'Схвалено'
+                          : 'Відхилено'}
+                    </span>
+                    <strong className="text-[#0E1A16]">{c.authorName}</strong>
+                    {c.articleTitle && (
+                      <span className="text-[#5A6560]">→ {c.articleTitle}</span>
+                    )}
+                  </div>
+                  <p className="text-sm text-[#24302B]">{c.content}</p>
+                </div>
+
+                <div className="flex items-center gap-1.5">
+                  {c.status !== 'approved' && (
+                    <button
+                      type="button"
+                      disabled={busy === `comment-${c.id}-approve`}
+                      onClick={() => handleModerateComment(c.id, 'approve')}
+                      className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-[#0E1A16] px-2.5 py-1.5 font-bold text-[#C8F169] hover:bg-[#13231E]"
+                    >
+                      <CheckCircle2 className="h-3.5 w-3.5" />
+                      Схвалити
+                    </button>
+                  )}
+                  {c.status === 'pending' && (
+                    <button
+                      type="button"
+                      disabled={busy === `comment-${c.id}-reject`}
+                      onClick={() => handleModerateComment(c.id, 'reject')}
+                      className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-rose-600 px-2.5 py-1.5 font-bold text-white hover:bg-rose-700"
+                    >
+                      <XCircle className="h-3.5 w-3.5" />
+                      Відхилити
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    disabled={busy === `comment-${c.id}-delete`}
+                    onClick={() => handleModerateComment(c.id, 'delete')}
+                    aria-label="Видалити коментар"
+                    className="cursor-pointer rounded-lg p-1.5 text-[#5A6560] hover:bg-rose-50 hover:text-rose-700"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                </div>
+              </div>
+            ))
+          )}
+        </div>
       </div>
     </section>
   );

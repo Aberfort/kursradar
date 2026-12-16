@@ -311,13 +311,40 @@ export const articles = pgTable(
     }),
     status: text('status').notNull().default('draft'), // 'draft' | 'pending_review' | 'published' | 'rejected'
     moderationNote: text('moderation_note'),
+    sourceUrl: text('source_url'),
+    sourceName: text('source_name'),
     publishedAt: timestamp('published_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
   },
   (table) => [
     uniqueIndex('articles_slug_uq').on(table.slug),
+    uniqueIndex('articles_source_url_uq').on(table.sourceUrl),
     index('articles_status_pub_idx').on(table.status, table.publishedAt),
     index('articles_network_idx').on(table.networkId),
+  ]
+);
+
+export const articleComments = pgTable(
+  'article_comments',
+  {
+    id: serial('id').primaryKey(),
+    articleId: integer('article_id')
+      .notNull()
+      .references(() => articles.id, { onDelete: 'cascade' }),
+    authorName: text('author_name').notNull(),
+    content: text('content').notNull(),
+    status: text('status').notNull().default('pending'), // 'pending' | 'approved' | 'rejected'
+    ipHash: text('ip_hash'),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    moderatedAt: timestamp('moderated_at', { withTimezone: true }),
+  },
+  (table) => [
+    index('article_comments_article_status_idx').on(
+      table.articleId,
+      table.status,
+      table.createdAt
+    ),
+    index('article_comments_status_idx').on(table.status, table.createdAt),
   ]
 );
