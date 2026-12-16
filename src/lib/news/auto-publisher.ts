@@ -3,6 +3,7 @@ import { getDb } from '@/db';
 import { articles } from '@/db/schema';
 import { createArticle, type ArticleCategory } from '@/lib/data/articles';
 import { getBenchmarks, getBranchesForCity } from '@/lib/data/repository';
+import { sendChannelPost } from '@/lib/telegram';
 import { formatRate } from '@/lib/utils';
 
 interface RssFeedSource {
@@ -346,6 +347,17 @@ export async function runAutoNewsPublish(options?: {
     sourceUrl: fresh.link,
     sourceName: fresh.sourceName,
   });
+
+  // Авторепост нової статті у Telegram-канал (якщо задано TELEGRAM_CHANNEL_ID)
+  await sendChannelPost(
+    [
+      `📰 ${created.title}`,
+      '',
+      created.excerpt,
+      '',
+      `👉 Читати повністю: https://kursradar.com.ua/news/${created.slug}`,
+    ].join('\n')
+  ).catch(() => null);
 
   return {
     published: true,

@@ -23,6 +23,7 @@ import {
   Plus,
   RefreshCw,
   Search,
+  Send,
   ShieldAlert,
   SlidersHorizontal,
   Star,
@@ -121,6 +122,7 @@ export function AdminClient({
 
   // Global actions state
   const [syncing, setSyncing] = useState(false);
+  const [postingDigest, setPostingDigest] = useState(false);
   const [toast, setToast] = useState<{ tone: 'ok' | 'warn' | 'err'; text: string } | null>(
     null
   );
@@ -244,6 +246,28 @@ export function AdminClient({
       }
     } finally {
       setSyncing(false);
+    }
+  };
+
+  const handleTelegramDigest = async () => {
+    setPostingDigest(true);
+    setToast(null);
+    try {
+      const res = await fetch('/api/cron/telegram-digest', { method: 'POST' });
+      const json = (await res.json().catch(() => ({}))) as {
+        sent?: boolean;
+        reason?: string;
+      };
+      if (res.ok && json.sent) {
+        setToast({ tone: 'ok', text: 'Дайджест курсів опубліковано в Telegram-каналі.' });
+      } else {
+        setToast({
+          tone: 'warn',
+          text: json.reason || 'Задайте TELEGRAM_CHANNEL_ID у Vercel для автопостингу.',
+        });
+      }
+    } finally {
+      setPostingDigest(false);
     }
   };
 
@@ -721,7 +745,16 @@ export function AdminClient({
               </div>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={handleTelegramDigest}
+                disabled={postingDigest}
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-[#E4E2D9] bg-[#F6F5F0] px-3.5 py-2.5 text-xs font-bold text-[#0E1A16] transition hover:border-[#0E1A16] disabled:opacity-60"
+              >
+                <Send className="h-3.5 w-3.5 text-[#0F4C3A]" />
+                {postingDigest ? 'Публікація...' : 'Дайджест у TG'}
+              </button>
               <button
                 type="button"
                 onClick={handleManualSync}

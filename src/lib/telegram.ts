@@ -351,6 +351,23 @@ export async function sendAdminAlert(text: string): Promise<void> {
   await sendTelegramMessage(chatId, text);
 }
 
+export async function sendChannelPost(text: string): Promise<{
+  sent: boolean;
+  reason?: string;
+}> {
+  const channelId = process.env.TELEGRAM_CHANNEL_ID?.trim();
+  if (!channelId) {
+    return {
+      sent: false,
+      reason: 'TELEGRAM_CHANNEL_ID не задано у змінних середовища Vercel',
+    };
+  }
+  const ok = await sendTelegramMessage(channelId, text);
+  return ok
+    ? { sent: true }
+    : { sent: false, reason: 'Не вдалося опублікувати пост (перевірте права бота в каналі)' };
+}
+
 export async function sendUserRateAlert(alert: TriggeredAlertDTO): Promise<boolean> {
   const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || 'https://kursradar.com.ua').replace(
     /\/$/,

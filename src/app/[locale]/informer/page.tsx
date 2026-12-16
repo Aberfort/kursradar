@@ -58,6 +58,44 @@ export default async function InformerPage() {
       </section>
 
       <InformerBuilder cities={cities} siteUrl={siteUrl} />
+
+      {/* Trust Badge for Verified Partners */}
+      <section className="rounded-3xl border border-[#E4E2D9] bg-white p-6 sm:p-8">
+        <div className="grid items-center gap-6 lg:grid-cols-12">
+          <div className="lg:col-span-7">
+            <span className="font-mono text-[11px] font-bold uppercase tracking-widest text-[#0F4C3A]">
+              Для ліцензованих мереж (НФУ)
+            </span>
+            <h2 className="mt-1 text-xl font-extrabold text-[#0E1A16]">
+              Бейдж довіри «Перевірено КурсРадар»
+            </h2>
+            <p className="mt-2 text-sm leading-relaxed text-[#5A6560]">
+              Розмістіть компактний бейдж із вашим актуальним індексом довіри на власному
+              сайті. Замініть <code className="font-mono text-xs">kyt-kyiv-yaroslavska-47</code>{' '}
+              на slug вашого відділення з URL його сторінки на КурсРадар.
+            </p>
+            <pre className="mt-3 overflow-x-auto rounded-2xl border border-[#E4E2D9] bg-[#F6F5F0] p-3.5 font-mono text-xs text-[#0E1A16]">
+              <code>{`<iframe src="${siteUrl}/embed/badge?branch=kyt-kyiv-yaroslavska-47&theme=dark" width="280" height="80" style="border:0;overflow:hidden;border-radius:16px;" loading="lazy" title="Перевірено КурсРадар"></iframe>`}</code>
+            </pre>
+          </div>
+          <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-[#D8D5C9] bg-[#F6F5F0] p-5 lg:col-span-5">
+            <iframe
+              src="/embed/badge?branch=kyt-kyiv-yaroslavska-47&theme=dark"
+              width={280}
+              height={80}
+              className="max-w-full rounded-2xl border-0"
+              title="Бейдж довіри КурсРадар (темний)"
+            />
+            <iframe
+              src="/embed/badge?branch=kyt-kyiv-yaroslavska-47&theme=light"
+              width={280}
+              height={80}
+              className="max-w-full rounded-2xl border-0"
+              title="Бейдж довіри КурсРадар (світлий)"
+            />
+          </div>
+        </div>
+      </section>
     </div>
   );
 }
