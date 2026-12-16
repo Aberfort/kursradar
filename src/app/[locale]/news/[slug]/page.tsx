@@ -97,10 +97,18 @@ export default async function NewsArticlePage({
     year: 'numeric',
   });
 
-  const blocks = article.content
+  const rawBlocks = article.content
     .split(/\n{2,}/)
     .map((b) => b.trim())
     .filter(Boolean);
+
+  // Не дублюємо перший абзац, якщо він повторює лід (excerpt) у шапці статті
+  const normalizedExcerpt = article.excerpt.replace(/\s+/g, ' ').trim().toLowerCase();
+  const blocks =
+    rawBlocks.length > 1 &&
+    rawBlocks[0].replace(/\s+/g, ' ').trim().toLowerCase() === normalizedExcerpt
+      ? rawBlocks.slice(1)
+      : rawBlocks;
 
   return (
     <article className="mx-auto max-w-3xl space-y-6">

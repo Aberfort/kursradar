@@ -92,10 +92,8 @@ function parseRssXml(xml: string, sourceName: string): ParsedRssItem[] {
   return items;
 }
 
-const TITLE_FX_KEYWORDS = [
+const STRONG_TITLE_FX_KEYWORDS = [
   'курс',
-  'долар',
-  'євро',
   'нбу',
   'нацбанк',
   'валют',
@@ -108,11 +106,124 @@ const TITLE_FX_KEYWORDS = [
   'приватбанк',
   'monobank',
   'резерв',
+  'мвф',
+  'макрофін',
+];
+
+const CURRENCY_MENTION_KEYWORDS = ['долар', 'євро', 'злотий'];
+
+const MARKET_CONTEXT_KEYWORDS = [
+  'україн',
+  'курс',
+  'нбу',
+  'гривн',
+  'обмін',
+  'банк',
+  'транш',
+  'бюджет',
+  'міжбанк',
+  'готівк',
+  'резерв',
+  'інфляц',
+];
+
+const OFFTOPIC_TITLE_PATTERNS = [
+  'оштрафувал',
+  'штраф',
+  'футбол',
+  'трансфер',
+  'meta',
+  'netflix',
+  'google оштраф',
+  'apple оштраф',
 ];
 
 function isRelevantFxNews(item: ParsedRssItem): boolean {
   const titleLower = item.title.toLowerCase();
-  return TITLE_FX_KEYWORDS.some((kw) => titleLower.includes(kw));
+  const fullLower = `${item.title} ${item.description}`.toLowerCase();
+
+  if (OFFTOPIC_TITLE_PATTERNS.some((kw) => titleLower.includes(kw))) {
+    return false;
+  }
+
+  if (STRONG_TITLE_FX_KEYWORDS.some((kw) => titleLower.includes(kw))) {
+    return true;
+  }
+
+  if (CURRENCY_MENTION_KEYWORDS.some((kw) => titleLower.includes(kw))) {
+    return MARKET_CONTEXT_KEYWORDS.some((kw) => fullLower.includes(kw));
+  }
+
+  return false;
+}
+
+function cleanHeadline(rawTitle: string): string {
+  return rawTitle
+    .replace(/\s*[—–\-|:]\s*(деталі|подробиці|змі|відео|фото|інфографіка)\s*$/i, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function significantWords(text: string): string[] {
+  return text
+    .toLowerCase()
+    .replace(/[^a-zа-яіїєґ0-9\s]/gi, ' ')
+    .split(/\s+/)
+    .filter((w) => w.length >= 3);
+}
+
+function hasHighOverlap(a: string, b: string): boolean {
+  const wa = significantWords(a);
+  const wb = significantWords(b);
+  if (wa.length === 0 || wb.length === 0) return false;
+
+  // Перевірка спільного початку (перші 5 значущих слів)
+  const headA = new Set(wa.slice(0, 5));
+  const headB = wb.slice(0, 6);
+  const headMatches = headB.filter((w) => headA.has(w)).length;
+  if (headMatches >= Math.min(3, headA.size)) return true;
+
+  // Загальний Jaccard / перекриття коротшого тексту
+  const setA = new Set(wa);
+  const setB = new Set(wb);
+  let common = 0;
+  for (const w of setA) {
+    if (setB.has(w)) common++;
+  }
+  const minLen = Math.min(setA.size, setB.size);
+  return minLen > 0 && common / minLen >= 0.55;
+}
+
+function buildNonRedundantExcerpt(
+  title: string,
+  description: string,
+  market: Awaited<ReturnType<typeof getLiveMarketSnapshot>>
+): string {
+  const cleanDesc = description.replace(/\s+/g, ' ').trim();
+
+  // Якщо опис не повторює заголовок — використовуємо його
+  if (cleanDesc.length >= 45 && !hasHighOverlap(title, cleanDesc)) {
+    return cleanDesc.slice(0, 300);
+  }
+
+  // Якщо в описі кілька речень — беремо ті, що не дублюють заголовок
+  const sentences = cleanDesc
+    .split(/(?<=[.!?])\s+/)
+    .map((s) => s.trim())
+    .filter((s) => s.length >= 25);
+
+  const nonOverlapping = sentences.filter((s) => !hasHighOverlap(title, s));
+  if (nonOverlapping.length > 0) {
+    return nonOverlapping.join(' ').slice(0, 300);
+  }
+
+  // Фолбек: генеруємо окремий лід під кутом валютного ринку без тавтології
+  const rateHint =
+    market.cashUsdBuy && market.cashUsdSell
+      ? `Станом на зараз у Києві готівковий долар торгується по ${formatRate(market.cashUsdBuy)}/${formatRate(market.cashUsdSell)} ₴${market.nbuEur ? `, офіційний курс євро НБУ — ${formatRate(market.nbuEur)} ₴` : ''}.`
+      : 'Розбираємо вплив події на готівковий ринок валют та актуальні котирування в обмінниках України.';
+
+  return `Що ця новина означає для валютного ринку та курсу гривні. ${rateHint}`.slice(0, 300);
 }
 
 function detectCategory(item: ParsedRssItem): ArticleCategory {
@@ -163,9 +274,9 @@ async function rewriteWithGemini(
     'Зроби якісний, унікальний український рерайт фінансової новини на основі фактів нижче (без вигадування цифр і без копіювання речень дослівно).',
     'Поверни ТІЛЬКИ валідний JSON у форматі: {"title":"...","excerpt":"...","content":"..."}.',
     'Вимоги:',
-    '- title: 50–110 символів, інформативний SEO-заголовок українською.',
-    '- excerpt: 1–2 речення (120–240 символів) для анонсу.',
-    '- content: 3–4 абзаци, розділені порожнім рядком, з 1–2 підзаголовками формату "## Підзаголовок", додай короткий контекст поточного готівкового ринку з наданих цифр, і в кінці рядок "За матеріалами ' +
+    '- title: 45–100 символів, інформативний SEO-заголовок українською без клікбейт-хвостів на кшталт "— деталі".',
+    '- excerpt: 1–2 речення (120–240 символів) для анонсу. ЗАБОРОНЕНО починати excerpt тими самими словами, що й title, або повторювати заголовок — подай інший кут (наслідок, деталі або вплив на курс гривні).',
+    '- content: 3–4 абзаци, розділені порожнім рядком, з 1–2 підзаголовками формату "## Підзаголовок". ЗАБОРОНЕНО дублювати excerpt у першому абзаці content. Додай короткий контекст поточного готівкового ринку з наданих цифр, і в кінці рядок "За матеріалами ' +
       item.sourceName +
       '."',
     '',
@@ -213,14 +324,18 @@ function buildEditorialDigest(
   item: ParsedRssItem,
   market: Awaited<ReturnType<typeof getLiveMarketSnapshot>>
 ): { title: string; excerpt: string; content: string } {
+  const title = cleanHeadline(item.title).slice(0, 155);
   const cleanSummary =
     item.description.length >= 40
-      ? item.description
-      : `Огляд події на валютному ринку України: ${item.title}.`;
+      ? item.description.replace(/\s+/g, ' ').trim()
+      : '';
+  const excerpt = buildNonRedundantExcerpt(title, item.description, market);
 
   const marketLines: string[] = [];
   if (market.nbuUsd) {
-    marketLines.push(`Офіційний курс НБУ сьогодні: USD — ${formatRate(market.nbuUsd)} ₴${market.nbuEur ? `, EUR — ${formatRate(market.nbuEur)} ₴` : ''}.`);
+    marketLines.push(
+      `Офіційний курс НБУ сьогодні: USD — ${formatRate(market.nbuUsd)} ₴${market.nbuEur ? `, EUR — ${formatRate(market.nbuEur)} ₴` : ''}.`
+    );
   }
   if (market.cashUsdBuy && market.cashUsdSell) {
     marketLines.push(
@@ -228,20 +343,26 @@ function buildEditorialDigest(
     );
   }
 
-  const contentParts = [
-    cleanSummary,
+  const contentParts: string[] = [];
+
+  // Додаємо детальний опис першоджерела в тіло статті, лише якщо він не дублює excerpt
+  if (cleanSummary && cleanSummary.toLowerCase() !== excerpt.toLowerCase()) {
+    contentParts.push('## Суть події', cleanSummary);
+  }
+
+  contentParts.push(
     '## Контекст готівкового ринку України',
     marketLines.length > 0
       ? marketLines.join(' ')
       : 'Актуальні роздрібні та оптові курси в обмінниках 20 міст України оновлюються на КурсРадар кожні 30 хвилин.',
     '## На що звернути увагу при обміні',
     '- Порівнюйте роздрібний та оптовий курс (від $500–$1000 спред зазвичай на 5–15 коп. вигідніший).\n- Перевіряйте час останньої перевірки курсу каси перед візитом.\n- Перед поїздкою надішліть запит на підтвердження курсу та наявності готівки на сторінці обраного відділення (остаточний курс на касі може відрізнятися до моменту підтвердження).',
-    `За матеріалами ${item.sourceName}.`,
-  ];
+    `За матеріалами ${item.sourceName}.`
+  );
 
   return {
-    title: item.title.slice(0, 155),
-    excerpt: cleanSummary.slice(0, 320),
+    title,
+    excerpt,
     content: contentParts.join('\n\n'),
   };
 }
