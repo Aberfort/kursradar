@@ -348,3 +348,28 @@ export const articleComments = pgTable(
     index('article_comments_status_idx').on(table.status, table.createdAt),
   ]
 );
+
+export const branchReviews = pgTable(
+  'branch_reviews',
+  {
+    id: serial('id').primaryKey(),
+    branchId: integer('branch_id')
+      .notNull()
+      .references(() => branches.id, { onDelete: 'cascade' }),
+    authorName: text('author_name').notNull(),
+    rating: integer('rating').notNull(), // 1..5
+    comment: text('comment').notNull(),
+    status: text('status').notNull().default('pending'), // 'pending' | 'approved' | 'rejected'
+    ipHash: text('ip_hash'),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    moderatedAt: timestamp('moderated_at', { withTimezone: true }),
+  },
+  (table) => [
+    index('branch_reviews_branch_status_idx').on(
+      table.branchId,
+      table.status,
+      table.createdAt
+    ),
+    index('branch_reviews_status_idx').on(table.status, table.createdAt),
+  ]
+);

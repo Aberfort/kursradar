@@ -11,10 +11,12 @@ import {
   Zap,
 } from 'lucide-react';
 import { getBranchBySlug } from '@/lib/data/repository';
+import { getApprovedReviewsForBranch } from '@/lib/data/reviews';
 import { formatFreshnessUk, isBranchOpenNow } from '@/lib/geo';
 import { formatRate } from '@/lib/utils';
 import { BranchCalculator } from '@/components/branch/BranchCalculator';
 import { BranchDetailActions } from '@/components/branch/BranchDetailActions';
+import { BranchReviewsSection } from '@/components/branch/BranchReviewsSection';
 import { ReportRateWidget } from '@/components/branch/ReportRateWidget';
 
 export const revalidate = 300;
@@ -58,6 +60,13 @@ export default async function BranchDetailPage({
   const branch = await getBranchBySlug(slug);
   if (!branch) notFound();
 
+  const { reviews, averageRating, reviewCount } =
+    await getApprovedReviewsForBranch(branch.id).catch(() => ({
+      reviews: [],
+      averageRating: null,
+      reviewCount: 0,
+    }));
+
   const openInfo = isBranchOpenNow(branch.workingHours);
   const gmapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${branch.lat},${branch.lng}`;
   const appleMapsUrl = `https://maps.apple.com/?daddr=${branch.lat},${branch.lng}`;
@@ -95,6 +104,17 @@ export default async function BranchDetailPage({
           branch.workingHours.sun !== 'closed' ? `Su ${branch.workingHours.sun}` : null,
         ].filter(Boolean),
         telephone: branch.phone ?? undefined,
+        ...(averageRating != null && reviewCount > 0
+          ? {
+              aggregateRating: {
+                '@type': 'AggregateRating',
+                ratingValue: averageRating,
+                reviewCount,
+                bestRating: 5,
+                worstRating: 1,
+              },
+            }
+          : {}),
       },
       {
         '@type': 'BreadcrumbList',
@@ -304,6 +324,14 @@ export default async function BranchDetailPage({
         branchId={branch.id}
         initialTrustScore={branch.trustScore}
         defaultCurrency="USD"
+      />
+
+      {/* User Reviews 1-5 Stars */}
+      <BranchReviewsSection
+        branchId={branch.id}
+        branchName={branch.networkName}
+        initialReviews={reviews}
+        averageRating={averageRating}
       />
 
       <div className="flex items-start gap-2 rounded-xl border border-slate-200 bg-slate-100/70 p-4 text-xs text-slate-600">

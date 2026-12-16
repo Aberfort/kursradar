@@ -25,11 +25,13 @@ import {
   Search,
   ShieldAlert,
   SlidersHorizontal,
+  Star,
   Trash2,
   X,
 } from 'lucide-react';
 import type { CurrencyCode } from '@/db/seed-data';
 import type { ArticleCommentDTO, ArticleDTO } from '@/lib/data/articles';
+import type { BranchReviewDTO } from '@/lib/data/reviews';
 import type {
   AnalyticsSummaryDTO,
   BranchWithRatesDTO,
@@ -50,6 +52,7 @@ interface AdminClientProps {
   adminEmail?: string;
   initialArticles?: ArticleDTO[];
   initialComments?: ArticleCommentDTO[];
+  initialReviews?: BranchReviewDTO[];
   data?: {
     mode: 'postgres' | 'memory';
     cities: CityDTO[];
@@ -103,6 +106,7 @@ export function AdminClient({
   adminEmail,
   initialArticles = [],
   initialComments = [],
+  initialReviews = [],
   data,
 }: AdminClientProps) {
   const router = useRouter();
@@ -300,6 +304,30 @@ export function AdminClient({
     router.refresh();
   };
 
+  const handleReviewAction = async (
+    id: number,
+    action: 'approve' | 'reject' | 'delete'
+  ) => {
+    setToast(null);
+    const res = await fetch('/api/admin/reviews', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id, action }),
+    });
+    if (res.ok) {
+      setToast({
+        tone: 'ok',
+        text:
+          action === 'approve'
+            ? 'Відгук схвалено та опубліковано.'
+            : action === 'reject'
+              ? 'Відгук відхилено.'
+              : 'Відгук видалено.',
+      });
+      router.refresh();
+    }
+  };
+
   const handleQuarantineAction = async (
     rateId: number,
     action: 'approve' | 'delete'
@@ -468,7 +496,8 @@ export function AdminClient({
   // -------------------------------------------------------------------------
   const newReportsCount = data.reports.filter((r) => r.status === 'new').length;
   const quarantineCount = data.quarantinedRates.length;
-  const moderationCount = newReportsCount + quarantineCount;
+  const pendingReviewsCount = initialReviews.filter((r) => r.status === 'pending').length;
+  const moderationCount = newReportsCount + quarantineCount + pendingReviewsCount;
   const pendingArticlesCount =
     initialArticles.filter((a) => a.status === 'pending_review').length +
     initialComments.filter((c) => c.status === 'pending').length;
@@ -1080,6 +1109,90 @@ export function AdminClient({
                               </button>
                             </div>
                           )}
+                        </div>
+                      ))
+                    )}
+                  </div>
+                </div>
+                {/* Branch Reviews Moderation */}
+                <div className="rounded-2xl border border-[#E4E2D9] bg-white p-6">
+                  <div className="flex items-center gap-2">
+                    <Star className="h-5 w-5 fill-amber-400 text-amber-400" />
+                    <h2 className="text-base font-extrabold text-[#0E1A16]">
+                      Відгуки про обмінники ({pendingReviewsCount} на модерації /{' '}
+                      {initialReviews.length} усього)
+                    </h2>
+                  </div>
+
+                  <div className="mt-4 divide-y divide-[#EFECE3]">
+                    {initialReviews.length === 0 ? (
+                      <p className="rounded-xl bg-[#F6F5F0] py-6 text-center text-xs font-medium text-[#5A6560]">
+                        Відгуків ще немає.
+                      </p>
+                    ) : (
+                      initialReviews.map((rev) => (
+                        <div
+                          key={rev.id}
+                          className="flex flex-wrap items-start justify-between gap-3 py-3 text-xs"
+                        >
+                          <div className="max-w-2xl">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span
+                                className={`rounded-full px-2 py-0.5 font-bold ${
+                                  rev.status === 'pending'
+                                    ? 'bg-amber-500/15 text-amber-800'
+                                    : rev.status === 'approved'
+                                      ? 'bg-[#0F4C3A]/12 text-[#0F4C3A]'
+                                      : 'bg-rose-500/12 text-rose-700'
+                                }`}
+                              >
+                                {rev.status === 'pending'
+                                  ? 'На модерації'
+                                  : rev.status === 'approved'
+                                    ? 'Схвалено'
+                                    : 'Відхилено'}
+                              </span>
+                              <strong className="text-[#0E1A16]">{rev.authorName}</strong>
+                              <span className="font-mono font-bold text-amber-600">
+                                ★ {rev.rating}/5
+                              </span>
+                              <span className="text-[#5A6560]">
+                                {rev.branchName} ({rev.cityNameUk}, {rev.branchAddress})
+                              </span>
+                            </div>
+                            <p className="mt-1 text-sm text-[#24302B]">{rev.comment}</p>
+                          </div>
+
+                          <div className="flex items-center gap-1.5">
+                            {rev.status !== 'approved' && (
+                              <button
+                                type="button"
+                                onClick={() => handleReviewAction(rev.id, 'approve')}
+                                className="inline-flex cursor-pointer items-center gap-1 rounded-xl bg-[#0E1A16] px-3 py-1.5 font-bold text-[#C8F169] hover:bg-[#13231E]"
+                              >
+                                <Check className="h-3.5 w-3.5" />
+                                Схвалити
+                              </button>
+                            )}
+                            {rev.status === 'pending' && (
+                              <button
+                                type="button"
+                                onClick={() => handleReviewAction(rev.id, 'reject')}
+                                className="inline-flex cursor-pointer items-center gap-1 rounded-xl bg-rose-50 px-3 py-1.5 font-bold text-rose-700 hover:bg-rose-100"
+                              >
+                                <X className="h-3.5 w-3.5" />
+                                Відхилити
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => handleReviewAction(rev.id, 'delete')}
+                              aria-label="Видалити відгук"
+                              className="cursor-pointer rounded-lg p-1.5 text-[#5A6560] hover:bg-rose-50 hover:text-rose-700"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </button>
+                          </div>
                         </div>
                       ))
                     )}

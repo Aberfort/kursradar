@@ -1,6 +1,7 @@
 import Link from 'next/link';
-import { ArrowRight, Clock, Compass, Crown, Newspaper, ShieldCheck, Sparkles, Zap } from 'lucide-react';
+import { ArrowRight, Clock, Compass, Crown, Newspaper, ShieldCheck, Sparkles, Star, Zap } from 'lucide-react';
 import { ARTICLE_CATEGORIES, getPublishedArticles } from '@/lib/data/articles';
+import { getLatestApprovedReviews } from '@/lib/data/reviews';
 import { getBenchmarks, getCurrencies } from '@/lib/data/repository';
 import { getCityMarketSummaries } from '@/lib/data/city-summaries';
 import { HeroInstantConverter } from '@/components/home/HeroInstantConverter';
@@ -11,12 +12,13 @@ import { MarketAdvantageBar } from '@/components/home/MarketAdvantageBar';
 export const revalidate = 300;
 
 export default async function HomePage() {
-  const [{ cities, summaries, branchesByCity }, currencies, benchmarks, latestNews] =
+  const [{ cities, summaries, branchesByCity }, currencies, benchmarks, latestNews, latestReviews] =
     await Promise.all([
       getCityMarketSummaries(),
       getCurrencies(),
       getBenchmarks(),
       getPublishedArticles().catch(() => []),
+      getLatestApprovedReviews(3).catch(() => []),
     ]);
 
   const totalBranches = cities.reduce((acc, c) => acc + c.branchCount, 0);
@@ -154,6 +156,68 @@ export default async function HomePage() {
                   </span>
                   <span className="inline-flex items-center gap-1 font-bold text-[#0E1A16] group-hover:text-[#0F4C3A]">
                     Читати <ArrowRight className="h-3.5 w-3.5" />
+                  </span>
+                </div>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* Latest User Reviews (Real Social Proof) */}
+      {latestReviews.length > 0 && (
+        <section>
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-bold uppercase tracking-widest text-[#0F4C3A]">
+                <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
+                Реальний досвід клієнтів
+              </span>
+              <h2 className="mt-1 text-2xl font-extrabold tracking-tight text-[#0E1A16] sm:text-3xl">
+                Останні відгуки про обмінники
+              </h2>
+            </div>
+            <Link
+              href="/cities"
+              className="inline-flex items-center gap-1.5 text-sm font-bold text-[#0F4C3A] underline-offset-4 hover:underline"
+            >
+              Обрати відділення <ArrowRight className="h-4 w-4" />
+            </Link>
+          </div>
+
+          <div className="mt-5 grid gap-5 md:grid-cols-3">
+            {latestReviews.map((rev) => (
+              <Link
+                key={rev.id}
+                href={`/${rev.citySlug}/branch/${rev.branchSlug}`}
+                className="group flex flex-col justify-between rounded-2xl border border-[#E4E2D9] bg-white p-6 transition hover:-translate-y-0.5 hover:border-[#0E1A16] hover:shadow-[0_12px_30px_rgba(14,26,22,0.08)]"
+              >
+                <div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-0.5">
+                      {[1, 2, 3, 4, 5].map((n) => (
+                        <Star
+                          key={n}
+                          className={`h-3.5 w-3.5 ${
+                            n <= rev.rating
+                              ? 'fill-amber-400 text-amber-400'
+                              : 'text-[#D8D5C9]'
+                          }`}
+                        />
+                      ))}
+                    </span>
+                    <span className="rounded-full bg-[#EFECE3] px-2.5 py-0.5 text-[11px] font-bold text-[#0E1A16]">
+                      {rev.cityNameUk}
+                    </span>
+                  </div>
+                  <p className="mt-3 line-clamp-3 text-sm leading-relaxed text-[#24302B]">
+                    «{rev.comment}»
+                  </p>
+                </div>
+                <div className="mt-4 border-t border-[#EFECE3] pt-3 text-xs">
+                  <span className="block font-bold text-[#0E1A16]">{rev.authorName}</span>
+                  <span className="text-[#5A6560] group-hover:text-[#0F4C3A]">
+                    {rev.branchName} — {rev.branchAddress}
                   </span>
                 </div>
               </Link>
