@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Loader2, LogIn } from 'lucide-react';
+import { KursRadarLogo } from '@/components/brand/KursRadarLogo';
 
 export function PartnerLogin() {
   const router = useRouter();
@@ -21,7 +22,7 @@ export function PartnerLogin() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, password }),
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         setError(data.error || 'Не вдалося увійти');
         return;
@@ -35,49 +36,72 @@ export function PartnerLogin() {
   }
 
   return (
-    <div className="mx-auto max-w-md rounded-3xl border border-[#E4E2D9] bg-white p-6 sm:p-8">
-      <span className="font-mono text-[11px] font-bold uppercase tracking-widest text-[#0F4C3A]">
-        Кабінет партнера
-      </span>
-      <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-[#0E1A16]">
-        Вхід для мереж обмінників
-      </h1>
-      <p className="mt-2 text-sm leading-relaxed text-[#5A6560]">
-        Лідогенерація, бронювання, оновлення курсів і тариф PRO. Доступ видає редакція —
-        напишіть на{' '}
-        <a className="font-semibold text-[#0F4C3A] underline" href="mailto:kursradar.ua@gmail.com">
-          kursradar.ua@gmail.com
-        </a>
-        .
-      </p>
+    <div className="mx-auto my-8 max-w-md overflow-hidden rounded-[28px] border border-[#E4E2D9] bg-white shadow-xl">
+      <div className="relative overflow-hidden bg-[#0E1A16] px-7 py-7 text-[#F6F5F0]">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-16 -right-16 h-44 w-44 rounded-full bg-[#C8F169]/12 blur-2xl"
+        />
+        <div className="relative flex items-center gap-3">
+          <KursRadarLogo className="h-10 w-10 rounded-xl ring-1 ring-white/10" />
+          <div>
+            <span className="block font-mono text-[10px] font-bold uppercase tracking-widest text-[#C8F169]">
+              Partner Console
+            </span>
+            <h1 className="text-xl font-extrabold tracking-tight text-white">
+              Кабінет мережі обмінників
+            </h1>
+          </div>
+        </div>
+        <p className="relative mt-3 text-xs leading-relaxed text-[#9BA8A2]">
+          Керуйте бронюваннями, курсами, касирами в Telegram та публікаціями. Для отримання
+          доступу напишіть на{' '}
+          <a
+            className="font-semibold text-[#C8F169] underline underline-offset-2"
+            href="mailto:kursradar.ua@gmail.com"
+          >
+            kursradar.ua@gmail.com
+          </a>
+          .
+        </p>
+      </div>
 
-      <form onSubmit={submit} className="mt-5 space-y-3">
-        <input
-          type="email"
-          required
-          placeholder="Email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          autoComplete="username"
-          className="w-full rounded-xl border border-[#E4E2D9] bg-[#F6F5F0] px-3.5 py-2.5 text-sm outline-none focus:border-[#0E1A16]"
-        />
-        <input
-          type="password"
-          required
-          placeholder="Пароль"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          autoComplete="current-password"
-          className="w-full rounded-xl border border-[#E4E2D9] bg-[#F6F5F0] px-3.5 py-2.5 text-sm outline-none focus:border-[#0E1A16]"
-        />
-        {error && <p className="text-xs font-semibold text-rose-700">{error}</p>}
+      <form onSubmit={submit} className="space-y-4 p-7">
+        <div>
+          <label className="block text-xs font-bold text-[#3F4A45]">Email</label>
+          <input
+            type="email"
+            required
+            placeholder="partner@example.com"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            autoComplete="username"
+            className="mt-1.5 w-full rounded-xl border border-[#E4E2D9] bg-[#F6F5F0] px-3.5 py-2.5 text-sm text-[#0E1A16] outline-none focus:border-[#0E1A16] focus:bg-white"
+          />
+        </div>
+        <div>
+          <label className="block text-xs font-bold text-[#3F4A45]">Пароль</label>
+          <input
+            type="password"
+            required
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            autoComplete="current-password"
+            className="mt-1.5 w-full rounded-xl border border-[#E4E2D9] bg-[#F6F5F0] px-3.5 py-2.5 text-sm text-[#0E1A16] outline-none focus:border-[#0E1A16] focus:bg-white"
+          />
+        </div>
+        {error && (
+          <p className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700">
+            {error}
+          </p>
+        )}
         <button
           type="submit"
           disabled={loading}
-          className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#0E1A16] px-4 py-2.5 text-sm font-extrabold text-[#C8F169] transition hover:bg-[#13231E] disabled:opacity-60"
+          className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#0E1A16] py-3 text-sm font-extrabold text-[#C8F169] transition hover:bg-[#13231E] disabled:opacity-60"
         >
           {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <LogIn className="h-4 w-4" />}
-          Увійти
+          Увійти в кабінет
         </button>
       </form>
     </div>

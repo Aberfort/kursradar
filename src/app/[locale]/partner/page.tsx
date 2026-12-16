@@ -5,7 +5,6 @@ import { getCities } from '@/lib/data/repository';
 import { getPartnerSession } from '@/lib/partner-auth';
 import { PartnerClient } from '@/components/partner/PartnerClient';
 import { PartnerLogin } from '@/components/partner/PartnerLogin';
-import { PartnerArticlesPanel } from '@/components/partner/PartnerArticlesPanel';
 
 export const dynamic = 'force-dynamic';
 
@@ -28,13 +27,10 @@ export default async function PartnerPage() {
   ]);
 
   return (
-    <>
-      <PartnerClient data={data} />
-      <PartnerArticlesPanel
-        isPro={data.network.isPro}
-        initialArticles={partnerArticles}
-        cities={cities.map((c) => ({ slug: c.slug, nameUk: c.nameUk }))}
-      />
-    </>
+    <PartnerClient
+      data={data}
+      initialArticles={partnerArticles}
+      cities={cities.map((c) => ({ slug: c.slug, nameUk: c.nameUk }))}
+    />
   );
 }

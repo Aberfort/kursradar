@@ -76,7 +76,7 @@ export function PartnerArticlesPanel({
     'rounded-xl border border-[#E4E2D9] bg-[#F6F5F0] px-3.5 py-2.5 text-sm outline-none focus:border-[#0E1A16]';
 
   return (
-    <section className="mt-6 rounded-3xl border border-[#E4E2D9] bg-white p-6 sm:p-8">
+    <section className="rounded-2xl border border-[#E4E2D9] bg-white p-6">
       <div className="flex items-center gap-2">
         <Newspaper className="h-5 w-5 text-[#0F4C3A]" />
         <h2 className="text-xl font-extrabold tracking-tight text-[#0E1A16]">
