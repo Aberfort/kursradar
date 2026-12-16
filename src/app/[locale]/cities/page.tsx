@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { setRequestLocale } from 'next-intl/server';
 import { ChevronRight, Globe2, Mail } from 'lucide-react';
 import { getCityMarketSummaries } from '@/lib/data/city-summaries';
 import { CityMatrixSection } from '@/components/home/CityMatrixSection';
@@ -14,7 +15,13 @@ export const metadata: Metadata = buildPageMetadata({
   path: '/cities',
 });
 
-export default async function CitiesDirectoryPage() {
+export default async function CitiesDirectoryPage({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}) {
+  const { locale } = await params;
+  setRequestLocale(locale);
   const { cities, summaries } = await getCityMarketSummaries();
   const totalBranches = cities.reduce((acc, c) => acc + c.branchCount, 0);
   const siteUrl = (

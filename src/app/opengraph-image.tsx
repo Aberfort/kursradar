@@ -73,7 +73,7 @@ export default function OpenGraphImage() {
             color: '#9BA8A2',
           }}
         >
-          <span>Ліцензовані НФУ • Індекс довіри • Геопошук</span>
+          <span>Реєстр ПОВ НБУ • Індекс актуальності • Геопошук</span>
           <span style={{ color: '#FFFFFF', fontWeight: 700 }}>Оновлення кожні 30 хв</span>
         </div>
       </div>

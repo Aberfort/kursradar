@@ -26,8 +26,10 @@ export function detectRateAnomaly(params: {
   marketMedianSell: number | null;
   nbuReferenceRate?: number | null;
   maxDeviationPercent?: number;
+  maxSpreadPercent?: number;
 }): AnomalyCheckResult {
-  const maxDev = params.maxDeviationPercent ?? 2.5;
+  const maxDev = params.maxDeviationPercent ?? 1.2;
+  const maxSpread = params.maxSpreadPercent ?? 2.8;
 
   if (!Number.isFinite(params.buyRate) || !Number.isFinite(params.sellRate)) {
     return { isAnomaly: true, deviationPercent: 100, reason: 'Некоректні числові значення курсу' };
@@ -42,6 +44,17 @@ export function detectRateAnomaly(params: {
       isAnomaly: true,
       deviationPercent: 100,
       reason: `Курс купівлі (${params.buyRate}) вищий за продаж (${params.sellRate})`,
+    };
+  }
+
+  const spreadPct = Number(
+    (((params.sellRate - params.buyRate) / params.buyRate) * 100).toFixed(2)
+  );
+  if (spreadPct > maxSpread) {
+    return {
+      isAnomaly: true,
+      deviationPercent: spreadPct,
+      reason: `Аномальний спред ${spreadPct}% (${params.buyRate}/${params.sellRate}) перевищує ліміт ${maxSpread}%`,
     };
   }
 

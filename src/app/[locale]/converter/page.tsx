@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { setRequestLocale } from 'next-intl/server';
 import { ChevronRight } from 'lucide-react';
 import { CONVERTER_PAIRS, getConverterPageData } from '@/lib/data/converter-data';
 import { CurrencyConverterClient } from '@/components/converter/CurrencyConverterClient';
@@ -14,7 +15,13 @@ export const metadata: Metadata = buildPageMetadata({
   path: '/converter',
 });
 
-export default async function ConverterIndexPage() {
+export default async function ConverterIndexPage({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}) {
+  const { locale } = await params;
+  setRequestLocale(locale);
   const { currencies, benchmarks, cityRates } = await getConverterPageData();
 
   return (

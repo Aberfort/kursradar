@@ -57,9 +57,9 @@ export function SiteFooter({ cities }: SiteFooterProps) {
           </div>
 
           <div className="md:col-span-3">
-            <h3 className="font-mono text-[11px] font-semibold uppercase tracking-widest text-[#C8F169]">
+            <p className="font-mono text-[11px] font-semibold uppercase tracking-widest text-[#C8F169]">
               Міста та валюти
-            </h3>
+            </p>
             <ul className="mt-4 space-y-2 text-sm">
               {[...cities]
                 .sort((a, b) => b.branchCount - a.branchCount || b.population - a.population)
@@ -91,9 +91,9 @@ export function SiteFooter({ cities }: SiteFooterProps) {
           </div>
 
           <div className="md:col-span-4">
-            <h3 className="font-mono text-[11px] font-semibold uppercase tracking-widest text-[#C8F169]">
+            <p className="font-mono text-[11px] font-semibold uppercase tracking-widest text-[#C8F169]">
               Правовий статус
-            </h3>
+            </p>
             <p className="mt-4 text-xs leading-relaxed text-[#8C9A94]">
               Сервіс має інформаційно-довідковий характер, не є фінансовою установою та не
               здійснює валютно-обмінних операцій. Курси встановлюються безпосередньо
@@ -122,9 +122,6 @@ export function SiteFooter({ cities }: SiteFooterProps) {
             </Link>
             <Link href="/privacy" className="transition hover:text-white">
               Конфіденційність
-            </Link>
-            <Link href="/partner" prefetch={false} className="transition hover:text-white">
-              Партнерам
             </Link>
             <Link href="/sitemap.xml" className="transition hover:text-white">
               Sitemap

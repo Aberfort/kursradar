@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { setRequestLocale } from 'next-intl/server';
 import { ArrowRight, Clock, Compass, Crown, Newspaper, ShieldCheck, Sparkles, Star, Zap } from 'lucide-react';
 import { ARTICLE_CATEGORIES, getPublishedArticles } from '@/lib/data/articles';
 import { getLatestApprovedReviews } from '@/lib/data/reviews';
@@ -11,7 +12,13 @@ import { MarketAdvantageBar } from '@/components/home/MarketAdvantageBar';
 
 export const revalidate = 300;
 
-export default async function HomePage() {
+export default async function HomePage({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}) {
+  const { locale } = await params;
+  setRequestLocale(locale);
   const [{ cities, summaries, branchesByCity }, currencies, benchmarks, latestNews, latestReviews] =
     await Promise.all([
       getCityMarketSummaries(),

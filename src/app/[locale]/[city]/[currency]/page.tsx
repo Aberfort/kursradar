@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
+import { setRequestLocale } from 'next-intl/server';
 import {
   getBenchmarks,
   getBranchesForCity,
@@ -12,6 +13,9 @@ import { buildPageMetadata } from '@/lib/seo';
 import { formatRate } from '@/lib/utils';
 
 export const revalidate = 300;
+export function generateStaticParams() {
+  return [];
+}
 
 export async function generateMetadata({
   params,
@@ -46,9 +50,10 @@ export async function generateMetadata({
 export default async function CityCurrencyPage({
   params,
 }: {
-  params: Promise<{ city: string; currency: string }>;
+  params: Promise<{ locale: string; city: string; currency: string }>;
 }) {
-  const { city: citySlug, currency: currencyParam } = await params;
+  const { locale, city: citySlug, currency: currencyParam } = await params;
+  setRequestLocale(locale);
   const [city, currencies] = await Promise.all([
     getCityBySlug(citySlug),
     getCurrencies(),

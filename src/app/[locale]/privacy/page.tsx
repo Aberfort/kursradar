@@ -1,5 +1,8 @@
 import type { Metadata } from 'next';
+import { setRequestLocale } from 'next-intl/server';
 import { buildPageMetadata } from '@/lib/seo';
+
+export const revalidate = 86400;
 
 export const metadata: Metadata = buildPageMetadata({
   title: 'Політика конфіденційності',
@@ -8,7 +11,13 @@ export const metadata: Metadata = buildPageMetadata({
   path: '/privacy',
 });
 
-export default function PrivacyPage() {
+export default async function PrivacyPage({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}) {
+  const { locale } = await params;
+  setRequestLocale(locale);
   return (
     <article className="mx-auto max-w-3xl space-y-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
       <div>

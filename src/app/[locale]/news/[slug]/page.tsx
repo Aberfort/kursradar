@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { setRequestLocale } from 'next-intl/server';
 import { ArrowLeft, ArrowRight, ChevronRight, Crown, MapPin } from 'lucide-react';
 import {
   ARTICLE_CATEGORIES,
@@ -13,6 +14,9 @@ import { ArticleComments } from '@/components/news/ArticleComments';
 import { buildPageMetadata } from '@/lib/seo';
 
 export const revalidate = 300;
+export function generateStaticParams() {
+  return [];
+}
 
 export async function generateMetadata({
   params,
@@ -35,9 +39,10 @@ export async function generateMetadata({
 export default async function NewsArticlePage({
   params,
 }: {
-  params: Promise<{ slug: string }>;
+  params: Promise<{ locale: string; slug: string }>;
 }) {
-  const { slug } = await params;
+  const { locale, slug } = await params;
+  setRequestLocale(locale);
   const article = await getPublishedArticleBySlug(slug);
   if (!article) notFound();
 
@@ -181,6 +186,20 @@ export default async function NewsArticlePage({
           }
           return <p key={idx}>{block}</p>;
         })}
+
+        {article.sourceUrl && (
+          <div className="mt-6 border-t border-[#EFECE3] pt-4 text-xs text-[#5A6560]">
+            Першоджерело:{' '}
+            <a
+              href={article.sourceUrl}
+              target="_blank"
+              rel="noopener noreferrer nofollow"
+              className="font-semibold text-[#0F4C3A] underline underline-offset-4 hover:text-[#0E1A16]"
+            >
+              {article.sourceName || article.sourceUrl}
+            </a>
+          </div>
+        )}
       </div>
 
       {/* Contextual CTA */}

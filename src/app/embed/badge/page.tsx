@@ -70,7 +70,7 @@ export default async function EmbedTrustBadgePage({
           {branch ? `${branch.trustScore}%` : '95%'}
         </span>
         <span className="mt-0.5 block text-[9px] font-bold uppercase opacity-80">
-          Довіра
+          Актуальність
         </span>
       </div>
     </a>

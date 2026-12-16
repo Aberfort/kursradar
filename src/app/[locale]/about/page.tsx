@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { setRequestLocale } from 'next-intl/server';
 import {
   ArrowRight,
   BellRing,
@@ -29,14 +30,9 @@ export const metadata: Metadata = buildPageMetadata({
 
 const TRUST_FACTORS = [
   {
-    label: 'Базовий рейтинг обмінника в каталозі',
-    delta: '70',
+    label: 'Базовий індекс актуальності каси в каталозі',
+    delta: '75',
     tone: 'neutral' as const,
-  },
-  {
-    label: 'Наявна ліцензія НФУ (Національного банку України)',
-    delta: '+10',
-    tone: 'positive' as const,
   },
   {
     label: 'Верифікований партнер із підтвердженою адресою каси',
@@ -59,13 +55,19 @@ const TRUST_FACTORS = [
     tone: 'negative' as const,
   },
   {
-    label: 'Підтверджена скарга на невідповідність курсу на касі',
+    label: 'Підтверджена модератором скарга на невідповідність курсу',
     delta: '-12',
     tone: 'negative' as const,
   },
 ];
 
-export default async function AboutPage() {
+export default async function AboutPage({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}) {
+  const { locale } = await params;
+  setRequestLocale(locale);
   const [cities, benchmarks] = await Promise.all([getCities(), getBenchmarks()]);
   const totalBranches = cities.reduce((acc, c) => acc + c.branchCount, 0);
 
@@ -124,7 +126,7 @@ export default async function AboutPage() {
               <span className="block font-mono text-2xl font-extrabold tabular-nums text-[#C8F169]">
                 15–100%
               </span>
-              <span className="text-xs text-[#9BA8A2]">динамічний індекс довіри</span>
+              <span className="text-xs text-[#9BA8A2]">індекс актуальності даних</span>
             </div>
           </div>
         </div>
@@ -223,11 +225,12 @@ export default async function AboutPage() {
           {/* Left: Trust Score Breakdown */}
           <div className="lg:col-span-7">
             <h3 className="text-sm font-extrabold text-[#0E1A16]">
-              Як обчислюється Індекс довіри (15–100%)
+              Як обчислюється Індекс актуальності даних (15–100%)
             </h3>
             <p className="mt-1 text-xs leading-relaxed text-[#5A6560]">
-              Рейтинг перераховується динамічно для кожної каси з урахуванням ліцензії,
-              свіжості даних та фідбеку відвідувачів.
+              Показник відображає повноту та свіжість даних каси без штучних бонусів за
+              наявність ліцензії (звірка з реєстром ПОВ НБУ виводиться окремим бейджем із
+              датою перевірки).
             </p>
 
             <div className="mt-4 space-y-2">

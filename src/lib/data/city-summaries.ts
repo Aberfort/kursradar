@@ -48,12 +48,17 @@ export async function getCityMarketSummaries(): Promise<{
       const bestUsdSell = usdRates.length
         ? Math.min(...usdRates.map((r) => r.sellRate))
         : null;
-      const bestUsdWholesaleSell = usdRates.some((r) => r.wholesaleSellRate != null)
-        ? Math.min(
-            ...usdRates
-              .map((r) => r.wholesaleSellRate)
-              .filter((v): v is number => typeof v === 'number')
-          )
+      // Опт показуємо лише тоді, коли він реально вигідніший за роздріб того ж відділення і кращий за кращий роздріб міста
+      const validWholesaleSells = usdRates
+        .filter(
+          (r) =>
+            typeof r.wholesaleSellRate === 'number' &&
+            r.wholesaleSellRate < r.sellRate &&
+            (bestUsdSell === null || r.wholesaleSellRate < bestUsdSell)
+        )
+        .map((r) => r.wholesaleSellRate as number);
+      const bestUsdWholesaleSell = validWholesaleSells.length
+        ? Math.min(...validWholesaleSells)
         : null;
       const bestEurSell = eurRates.length
         ? Math.min(...eurRates.map((r) => r.sellRate))

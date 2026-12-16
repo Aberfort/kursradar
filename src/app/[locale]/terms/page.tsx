@@ -1,5 +1,8 @@
 import type { Metadata } from 'next';
+import { setRequestLocale } from 'next-intl/server';
 import { buildPageMetadata } from '@/lib/seo';
+
+export const revalidate = 86400;
 
 export const metadata: Metadata = buildPageMetadata({
   title: 'Умови використання сервісу',
@@ -8,7 +11,13 @@ export const metadata: Metadata = buildPageMetadata({
   path: '/terms',
 });
 
-export default function TermsPage() {
+export default async function TermsPage({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}) {
+  const { locale } = await params;
+  setRequestLocale(locale);
   return (
     <article className="mx-auto max-w-3xl space-y-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
       <div>
@@ -41,7 +50,7 @@ export default function TermsPage() {
       </section>
 
       <section className="space-y-2 text-sm leading-relaxed text-slate-700">
-        <h2 className="text-base font-bold text-slate-900">3. Скарги та індекс довіри</h2>
+        <h2 className="text-base font-bold text-slate-900">3. Скарги та індекс актуальності</h2>
         <p>
           Користувачі можуть повідомляти про невідповідність курсу на касі, відсутність
           готівки або зачинене відділення. Заборонено автоматизовану накрутку відгуків чи

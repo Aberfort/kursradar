@@ -57,7 +57,7 @@ export function ReportRateWidget({
         setFeedback(
           type === 'confirmed'
             ? 'Дякуємо! Ви підтвердили актуальність курсу.'
-            : 'Дякуємо! Скаргу зафіксовано, індекс довіри оновлено.'
+            : 'Дякуємо! Звернення передано на модерацію.'
         );
       }
     } catch {
@@ -74,7 +74,7 @@ export function ReportRateWidget({
           <div className="flex items-center gap-2">
             <ShieldCheck className="h-5 w-5 text-emerald-600" />
             <h3 className="text-base font-bold text-slate-900">
-              Індекс довіри: {trustScore}%
+              Індекс актуальності: {trustScore}%
             </h3>
           </div>
           <p className="mt-1 text-xs text-slate-500">

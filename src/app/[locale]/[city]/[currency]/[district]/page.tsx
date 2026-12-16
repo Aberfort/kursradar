@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
+import { setRequestLocale } from 'next-intl/server';
 import {
   getBenchmarks,
   getBranchesForCity,
@@ -12,6 +13,9 @@ import { buildPageMetadata } from '@/lib/seo';
 import { formatRate } from '@/lib/utils';
 
 export const revalidate = 300;
+export function generateStaticParams() {
+  return [];
+}
 
 export async function generateMetadata({
   params,
@@ -40,7 +44,10 @@ export async function generateMetadata({
     .filter((v): v is number => typeof v === 'number');
   const minSell = sellRates.length ? Math.min(...sellRates) : null;
 
-  const isThinDistrict = branches.length < 3;
+  const branchesWithCurrency = branches.filter((b) =>
+    b.rates.some((r) => r.currencyCode === currency.code)
+  );
+  const isThinDistrict = branchesWithCurrency.length < 3;
   const cityCurrencyPath = `/${city.slug}/${currency.code.toLowerCase()}`;
   const districtPath = `${cityCurrencyPath}/${district.slug}`;
 
@@ -50,7 +57,7 @@ export async function generateMetadata({
       : `Обмінники ${city.nameLocativeUk} — ${district.nameUk} (${currency.code})`,
     description: `Найближчі обмінники валют у районі ${district.nameUk} (${city.nameUk}). Порівняйте курс ${currency.nameGenitiveUk} на карті.`,
     path: districtPath,
-    canonicalPath: isThinDistrict ? cityCurrencyPath : districtPath,
+    canonicalPath: districtPath,
     robots: isThinDistrict ? { index: false, follow: true } : undefined,
   });
 }
@@ -58,9 +65,10 @@ export async function generateMetadata({
 export default async function CityCurrencyDistrictPage({
   params,
 }: {
-  params: Promise<{ city: string; currency: string; district: string }>;
+  params: Promise<{ locale: string; city: string; currency: string; district: string }>;
 }) {
-  const { city: citySlug, currency: currencyParam, district: districtSlug } = await params;
+  const { locale, city: citySlug, currency: currencyParam, district: districtSlug } = await params;
+  setRequestLocale(locale);
   const [city, currencies, districts] = await Promise.all([
     getCityBySlug(citySlug),
     getCurrencies(),

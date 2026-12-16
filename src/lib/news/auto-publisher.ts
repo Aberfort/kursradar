@@ -3,7 +3,7 @@ import { getDb } from '@/db';
 import { articles } from '@/db/schema';
 import { createArticle, type ArticleCategory } from '@/lib/data/articles';
 import { getBenchmarks, getBranchesForCity } from '@/lib/data/repository';
-import { sendChannelPost } from '@/lib/telegram';
+import { sendAdminAlert, sendChannelPost } from '@/lib/telegram';
 import { formatArticleThreadsPost, publishThreadsPostWithReply } from '@/lib/threads';
 import { formatRate } from '@/lib/utils';
 
@@ -376,6 +376,7 @@ export interface AutoNewsSyncResult {
 
 export async function runAutoNewsPublish(options?: {
   force?: boolean;
+  autoPublish?: boolean;
 }): Promise<AutoNewsSyncResult> {
   const db = getDb();
   if (!db) {
@@ -457,6 +458,8 @@ export async function runAutoNewsPublish(options?: {
   const aiDraft = await rewriteWithGemini(fresh, marketContext);
   const draft = aiDraft ?? buildEditorialDigest(fresh, market);
 
+  const shouldPublishImmediately = Boolean(options?.autoPublish);
+
   const created = await createArticle({
     title: draft.title,
     excerpt: draft.excerpt,
@@ -465,30 +468,44 @@ export async function runAutoNewsPublish(options?: {
     citySlug: null,
     authorType: 'admin',
     authorName: 'Редакція КурсРадар',
-    status: 'published',
+    status: shouldPublishImmediately ? 'published' : 'pending_review',
     sourceUrl: fresh.link,
     sourceName: fresh.sourceName,
   });
 
-  // Авторепост нової статті у Telegram-канал та Threads (якщо налаштовано)
-  await Promise.allSettled([
-    sendChannelPost(
+  if (shouldPublishImmediately) {
+    // Авторепост нової статті у Telegram-канал та Threads (якщо налаштовано)
+    await Promise.allSettled([
+      sendChannelPost(
+        [
+          `📰 ${created.title}`,
+          '',
+          created.excerpt,
+          '',
+          `👉 Читати повністю: https://kursradar.com.ua/news/${created.slug}`,
+        ].join('\n')
+      ),
+      publishThreadsPostWithReply(formatArticleThreadsPost(created)),
+    ]);
+  } else {
+    // Надсилаємо сповіщення адміну для перевірки перед публікацією
+    await sendAdminAlert(
       [
-        `📰 ${created.title}`,
-        '',
-        created.excerpt,
-        '',
-        `👉 Читати повністю: https://kursradar.com.ua/news/${created.slug}`,
+        '📰 Нова RSS-новина на модерацію',
+        `Заголовок: ${created.title}`,
+        `Джерело: ${fresh.sourceName} (${fresh.link})`,
+        'Перевірити та опублікувати: https://kursradar.com.ua/admin',
       ].join('\n')
-    ),
-    publishThreadsPostWithReply(formatArticleThreadsPost(created)),
-  ]);
+    ).catch(() => null);
+  }
 
   return {
-    published: true,
-    reason: aiDraft
-      ? 'Опубліковано з AI-рерайтом (Gemini)'
-      : 'Опубліковано редакційний дайджест із живим курсом',
+    published: shouldPublishImmediately,
+    reason: shouldPublishImmediately
+      ? aiDraft
+        ? 'Опубліковано з AI-рерайтом (Gemini)'
+        : 'Опубліковано редакційний дайджест із живим курсом'
+      : 'Додано на модерацію в адмінку (потрібне підтвердження перед публікацією)',
     article: {
       id: created.id,
       slug: created.slug,

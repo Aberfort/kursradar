@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { setRequestLocale } from 'next-intl/server';
 import {
   ArrowLeft,
   BadgeCheck,
@@ -21,6 +22,9 @@ import { BranchReviewsSection } from '@/components/branch/BranchReviewsSection';
 import { ReportRateWidget } from '@/components/branch/ReportRateWidget';
 
 export const revalidate = 300;
+export function generateStaticParams() {
+  return [];
+}
 
 export async function generateMetadata({
   params,
@@ -35,7 +39,7 @@ export async function generateMetadata({
 
   const title = `${branch.networkName} (${branch.addressUk}, ${branch.cityNameUk}) — курс валют`;
   const description = usd
-    ? `Актуальний курс валют у ${branch.networkName} за адресою ${branch.addressUk}, ${branch.cityNameUk}: USD ${formatRate(usd.buyRate)} / ${formatRate(usd.sellRate)} ₴. Графік роботи, маршрут та індекс довіри.`
+    ? `Актуальний курс валют у ${branch.networkName} за адресою ${branch.addressUk}, ${branch.cityNameUk}: USD ${formatRate(usd.buyRate)} / ${formatRate(usd.sellRate)} ₴. Графік роботи, маршрут та індекс актуальності.`
     : `Курс валют, графік роботи та маршрут до відділення ${branch.networkName} (${branch.addressUk}).`;
 
   return buildPageMetadata({
@@ -48,9 +52,10 @@ export async function generateMetadata({
 export default async function BranchDetailPage({
   params,
 }: {
-  params: Promise<{ city: string; slug: string }>;
+  params: Promise<{ locale: string; city: string; slug: string }>;
 }) {
-  const { slug } = await params;
+  const { locale, slug } = await params;
+  setRequestLocale(locale);
   const branch = await getBranchBySlug(slug);
   if (!branch) notFound();
 
@@ -199,12 +204,24 @@ export default async function BranchDetailPage({
                 year: 'numeric',
               }).format(new Date(branch.nbuRegistryCheckedAt))}
             </a>
-          ) : branch.legalEntity ? (
-            <span className="inline-flex items-center gap-1 rounded-lg bg-slate-100 px-2.5 py-1 font-medium text-slate-700">
+          ) : (
+            <a
+              href="https://bank.gov.ua/ua/supervision/ree-pov"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-slate-100 px-2.5 py-1 font-medium text-slate-700 transition hover:bg-slate-200"
+            >
               <Building2 className="h-3.5 w-3.5 text-slate-500" />
-              {branch.legalEntity}
-            </span>
-          ) : null}
+              {branch.legalEntity || branch.networkName}
+              {branch.nbuRegistryCheckedAt
+                ? ` • звірка НБУ ${new Intl.DateTimeFormat('uk-UA', {
+                    day: '2-digit',
+                    month: '2-digit',
+                    year: 'numeric',
+                  }).format(new Date(branch.nbuRegistryCheckedAt))}`
+                : ''}
+            </a>
+          )}
           {branch.features.wholesale && (
             <span className="rounded-lg bg-emerald-50 px-2.5 py-1 font-medium text-emerald-800">
               Оптовий обмін

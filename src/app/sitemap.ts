@@ -8,124 +8,105 @@ import {
   getDistrictsByCity,
 } from '@/lib/data/repository';
 
+function latestDate(dates: Array<string | Date | null | undefined>): Date | undefined {
+  let max = 0;
+  for (const d of dates) {
+    if (!d) continue;
+    const t = typeof d === 'string' ? Date.parse(d) : d.getTime();
+    if (Number.isFinite(t) && t > max) max = t;
+  }
+  return max > 0 ? new Date(max) : undefined;
+}
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const siteUrl = (
     process.env.NEXT_PUBLIC_SITE_URL || 'https://kursradar.com.ua'
   ).replace(/\/$/, '');
-  const now = new Date();
 
   const [cities, currencies, publishedArticles] = await Promise.all([
     getCities(),
     getCurrencies(),
     getPublishedArticles().catch(() => []),
   ]);
+
+  const latestArticleDate = latestDate(
+    publishedArticles.map((a) => a.publishedAt ?? a.createdAt)
+  );
+
+  const cityData = await Promise.all(
+    cities.map(async (city) => {
+      const [districts, branches] = await Promise.all([
+        getDistrictsByCity(city.slug),
+        getBranchesForCity({ citySlug: city.slug }),
+      ]);
+      return { city, districts, branches };
+    })
+  );
+
+  const globalLatestRate = latestDate(
+    cityData.flatMap((cd) => cd.branches.flatMap((b) => b.rates.map((r) => r.updatedAt)))
+  );
+
   const entries: MetadataRoute.Sitemap = [
-    {
-      url: `${siteUrl}/`,
-      lastModified: now,
-      changeFrequency: 'hourly',
-      priority: 1.0,
-    },
-    {
-      url: `${siteUrl}/cities`,
-      lastModified: now,
-      changeFrequency: 'hourly',
-      priority: 0.9,
-    },
+    { url: `${siteUrl}/`, ...(globalLatestRate ? { lastModified: globalLatestRate } : {}) },
+    { url: `${siteUrl}/cities`, ...(globalLatestRate ? { lastModified: globalLatestRate } : {}) },
     {
       url: `${siteUrl}/converter`,
-      lastModified: now,
-      changeFrequency: 'hourly',
-      priority: 0.85,
+      ...(globalLatestRate ? { lastModified: globalLatestRate } : {}),
     },
     ...CONVERTER_PAIRS.map((pair) => ({
       url: `${siteUrl}/converter/${pair.slug}`,
-      lastModified: now,
-      changeFrequency: 'hourly' as const,
-      priority: 0.85,
+      ...(globalLatestRate ? { lastModified: globalLatestRate } : {}),
     })),
     {
       url: `${siteUrl}/news`,
-      lastModified: now,
-      changeFrequency: 'daily',
-      priority: 0.85,
+      ...(latestArticleDate ? { lastModified: latestArticleDate } : {}),
     },
     ...publishedArticles.map((art) => ({
       url: `${siteUrl}/news/${art.slug}`,
       lastModified: new Date(art.publishedAt ?? art.createdAt),
-      changeFrequency: 'weekly' as const,
-      priority: 0.75,
     })),
-    {
-      url: `${siteUrl}/informer`,
-      lastModified: now,
-      changeFrequency: 'monthly',
-      priority: 0.65,
-    },
-    {
-      url: `${siteUrl}/about`,
-      lastModified: now,
-      changeFrequency: 'monthly',
-      priority: 0.6,
-    },
-    {
-      url: `${siteUrl}/terms`,
-      lastModified: now,
-      changeFrequency: 'monthly',
-      priority: 0.3,
-    },
-    {
-      url: `${siteUrl}/privacy`,
-      lastModified: now,
-      changeFrequency: 'monthly',
-      priority: 0.3,
-    },
+    // Статичні сторінки без штучного lastmod
+    { url: `${siteUrl}/informer` },
+    { url: `${siteUrl}/about` },
+    { url: `${siteUrl}/terms` },
+    { url: `${siteUrl}/privacy` },
   ];
 
-  for (const city of cities) {
-    const [districts, branches] = await Promise.all([
-      getDistrictsByCity(city.slug),
-      getBranchesForCity({ citySlug: city.slug }),
-    ]);
-
-    // Рахуємо кількість відділень у кожному районі — індексуємо район лише при >= 3 точках
-    const branchCountByDistrict = new Map<string, number>();
-    for (const b of branches) {
-      if (b.districtSlug) {
-        branchCountByDistrict.set(
-          b.districtSlug,
-          (branchCountByDistrict.get(b.districtSlug) ?? 0) + 1
-        );
-      }
-    }
-    const richDistricts = districts.filter(
-      (d) => (branchCountByDistrict.get(d.slug) ?? 0) >= 3
-    );
-
+  for (const { city, districts, branches } of cityData) {
     for (const currency of currencies) {
+      const cityCurrencyRates = branches
+        .map((b) => b.rates.find((r) => r.currencyCode === currency.code))
+        .filter((r): r is NonNullable<typeof r> => Boolean(r));
+      const cityCurrencyLastMod = latestDate(cityCurrencyRates.map((r) => r.updatedAt));
+
       entries.push({
         url: `${siteUrl}/${city.slug}/${currency.code.toLowerCase()}`,
-        lastModified: now,
-        changeFrequency: 'hourly',
-        priority: 0.9,
+        ...(cityCurrencyLastMod ? { lastModified: cityCurrencyLastMod } : {}),
       });
 
-      for (const d of richDistricts) {
-        entries.push({
-          url: `${siteUrl}/${city.slug}/${currency.code.toLowerCase()}/${d.slug}`,
-          lastModified: now,
-          changeFrequency: 'hourly',
-          priority: 0.75,
-        });
+      // Індексуємо район лише якщо в ньому є >= 3 активні відділення з курсом цієї валюти
+      for (const d of districts) {
+        const districtRates = branches
+          .filter((b) => b.districtSlug === d.slug)
+          .map((b) => b.rates.find((r) => r.currencyCode === currency.code))
+          .filter((r): r is NonNullable<typeof r> => Boolean(r));
+
+        if (districtRates.length >= 3) {
+          const distLastMod = latestDate(districtRates.map((r) => r.updatedAt));
+          entries.push({
+            url: `${siteUrl}/${city.slug}/${currency.code.toLowerCase()}/${d.slug}`,
+            ...(distLastMod ? { lastModified: distLastMod } : {}),
+          });
+        }
       }
     }
 
     for (const b of branches) {
+      const branchLastMod = latestDate(b.rates.map((r) => r.updatedAt));
       entries.push({
         url: `${siteUrl}/${city.slug}/branch/${b.slug}`,
-        lastModified: now,
-        changeFrequency: 'daily',
-        priority: 0.7,
+        ...(branchLastMod ? { lastModified: branchLastMod } : {}),
       });
     }
   }

@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { setRequestLocale } from 'next-intl/server';
 import Link from 'next/link';
 import { ChevronRight, Code2 } from 'lucide-react';
 import { getCities } from '@/lib/data/repository';
@@ -14,7 +15,13 @@ export const metadata: Metadata = buildPageMetadata({
   path: '/informer',
 });
 
-export default async function InformerPage() {
+export default async function InformerPage({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}) {
+  const { locale } = await params;
+  setRequestLocale(locale);
   const rawCities = await getCities();
   const cities = [...rawCities].sort(
     (a, b) => b.branchCount - a.branchCount || b.population - a.population

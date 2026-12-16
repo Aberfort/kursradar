@@ -48,14 +48,18 @@ export function ExchangeMap({
   const markersRef = useRef<maplibregl.Marker[]>([]);
   const userMarkerRef = useRef<maplibregl.Marker | null>(null);
 
+  const safeCenterLat = Number.isFinite(centerLat) ? centerLat : 50.4501;
+  const safeCenterLng = Number.isFinite(centerLng) ? centerLng : 30.5234;
+  const safeZoom = Number.isFinite(zoom) ? zoom : 12;
+
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return;
 
     const map = new maplibregl.Map({
       container: containerRef.current,
       style: OPENFREEMAP_STYLE,
-      center: [centerLng, centerLat],
-      zoom,
+      center: [safeCenterLng, safeCenterLat],
+      zoom: safeZoom,
       attributionControl: { compact: true },
     });
 
@@ -66,13 +70,13 @@ export function ExchangeMap({
       map.remove();
       mapRef.current = null;
     };
-  }, [centerLat, centerLng, zoom]);
+  }, [safeCenterLat, safeCenterLng, safeZoom]);
 
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
-    map.easeTo({ center: [centerLng, centerLat], zoom, duration: 500 });
-  }, [centerLat, centerLng, zoom]);
+    map.easeTo({ center: [safeCenterLng, safeCenterLat], zoom: safeZoom, duration: 500 });
+  }, [safeCenterLat, safeCenterLng, safeZoom]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -84,6 +88,13 @@ export function ExchangeMap({
     markersRef.current = [];
 
     for (const item of items) {
+      if (
+        !Number.isFinite(item.branch.lat) ||
+        !Number.isFinite(item.branch.lng) ||
+        !Number.isFinite(item.effectiveRate)
+      ) {
+        continue;
+      }
       const isSelected = item.branch.id === selectedBranchId;
       const el = document.createElement('button');
       el.type = 'button';
@@ -113,7 +124,7 @@ export function ExchangeMap({
     const map = mapRef.current;
     if (!map || !selectedBranchId) return;
     const found = items.find((i) => i.branch.id === selectedBranchId);
-    if (found) {
+    if (found && Number.isFinite(found.branch.lat) && Number.isFinite(found.branch.lng)) {
       map.easeTo({
         center: [found.branch.lng, found.branch.lat],
         zoom: Math.max(map.getZoom(), 14),

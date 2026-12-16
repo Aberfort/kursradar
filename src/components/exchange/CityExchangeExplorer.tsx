@@ -752,9 +752,9 @@ export function CityExchangeExplorer({
                             ТОП-1
                           </span>
                         )}
-                        <h3 className="truncate text-base font-extrabold text-[#0E1A16]">
+                        <div className="truncate text-base font-extrabold text-[#0E1A16]">
                           {branch.networkName}
-                        </h3>
+                        </div>
                         {branch.isVerified && (
                           <BadgeCheck
                             className="h-4 w-4 shrink-0 text-[#0F4C3A]"
@@ -914,7 +914,7 @@ export function CityExchangeExplorer({
 
                     <span className="inline-flex items-center gap-1 rounded-full bg-[#F6F5F0] px-2.5 py-0.5 font-semibold text-[#3F4A45]">
                       <ShieldCheck className="h-3 w-3 text-[#0F4C3A]" />
-                      Довіра {branch.trustScore}%
+                      Актуальність {branch.trustScore}%
                     </span>
 
                     {distLabel && (

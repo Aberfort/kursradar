@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { setRequestLocale } from 'next-intl/server';
 import { ChevronRight } from 'lucide-react';
 import { CONVERTER_PAIRS, getConverterPageData } from '@/lib/data/converter-data';
 import { CurrencyConverterClient } from '@/components/converter/CurrencyConverterClient';
@@ -8,6 +9,9 @@ import { buildPageMetadata } from '@/lib/seo';
 import { formatRate } from '@/lib/utils';
 
 export const revalidate = 300;
+export function generateStaticParams() {
+  return [];
+}
 
 export async function generateMetadata({
   params,
@@ -42,9 +46,10 @@ export async function generateMetadata({
 export default async function ConverterPairPage({
   params,
 }: {
-  params: Promise<{ pair: string }>;
+  params: Promise<{ locale: string; pair: string }>;
 }) {
-  const { pair } = await params;
+  const { locale, pair } = await params;
+  setRequestLocale(locale);
   const matched = CONVERTER_PAIRS.find((p) => p.slug === pair.toLowerCase());
   if (!matched) notFound();
 

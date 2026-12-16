@@ -810,7 +810,9 @@ export async function updateBranchRate(input: {
     );
 
   const maxDeviationPercent =
-    input.currencyCode === 'USD' || input.currencyCode === 'EUR' ? 2.5 : 4.0;
+    input.currencyCode === 'USD' || input.currencyCode === 'EUR' ? 1.2 : 3.0;
+  const maxSpreadPercent =
+    input.currencyCode === 'USD' || input.currencyCode === 'EUR' ? 2.8 : 5.5;
 
   // Якщо в місті менше 4 активних точок — якіримося на офіційний курс НБУ
   let nbuReferenceRate: number | null = null;
@@ -843,6 +845,7 @@ export async function updateBranchRate(input: {
         : null,
     nbuReferenceRate,
     maxDeviationPercent,
+    maxSpreadPercent,
   });
 
   const clearWholesaleOnScraper =
