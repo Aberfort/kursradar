@@ -8,6 +8,7 @@ import {
   moderateArticle,
 } from '@/lib/data/articles';
 import { sendChannelPost } from '@/lib/telegram';
+import { formatArticleThreadsPost, publishThreadsPostWithReply } from '@/lib/threads';
 
 const createSchema = z.object({
   title: z.string().trim().min(5).max(160),
@@ -20,7 +21,7 @@ const createSchema = z.object({
 
 const moderateSchema = z.object({
   id: z.number().int().positive(),
-  action: z.enum(['publish', 'reject', 'unpublish', 'delete', 'post_telegram']),
+  action: z.enum(['publish', 'reject', 'unpublish', 'delete', 'post_telegram', 'post_threads']),
   moderationNote: z.string().trim().max(300).nullable().optional(),
 });
 
@@ -74,15 +75,22 @@ export async function POST(request: Request) {
     });
 
     let channelSent = false;
+    let threadsSent = false;
     if (parsed.data.publishNow) {
-      const tg = await postArticleToChannel(article).catch(() => ({ sent: false }));
+      const [tg, th] = await Promise.all([
+        postArticleToChannel(article).catch(() => ({ sent: false })),
+        publishThreadsPostWithReply(formatArticleThreadsPost(article)).catch(() => ({
+          sent: false,
+        })),
+      ]);
       channelSent = tg.sent;
+      threadsSent = th.sent;
     }
 
     revalidatePath('/news');
     revalidatePath(`/news/${article.slug}`);
     revalidatePath('/sitemap.xml');
-    return NextResponse.json({ ok: true, article, channelSent });
+    return NextResponse.json({ ok: true, article, channelSent, threadsSent });
   } catch (err) {
     return NextResponse.json(
       { error: err instanceof Error ? err.message : 'Помилка створення статті' },
@@ -112,6 +120,16 @@ export async function PATCH(request: Request) {
       return NextResponse.json({ ok: true, channelSent: tg.sent, reason: tg.reason });
     }
 
+    if (parsed.data.action === 'post_threads') {
+      const all = await getAllArticlesAdmin();
+      const target = all.find((a) => a.id === parsed.data.id);
+      if (!target) {
+        return NextResponse.json({ error: 'Статтю не знайдено' }, { status: 404 });
+      }
+      const th = await publishThreadsPostWithReply(formatArticleThreadsPost(target));
+      return NextResponse.json({ ok: true, threadsSent: th.sent, reason: th.reason });
+    }
+
     await moderateArticle({
       id: parsed.data.id,
       action: parsed.data.action,
@@ -119,18 +137,25 @@ export async function PATCH(request: Request) {
     });
 
     let channelSent = false;
+    let threadsSent = false;
     if (parsed.data.action === 'publish') {
       const all = await getAllArticlesAdmin();
       const target = all.find((a) => a.id === parsed.data.id);
       if (target) {
-        const tg = await postArticleToChannel(target).catch(() => ({ sent: false }));
+        const [tg, th] = await Promise.all([
+          postArticleToChannel(target).catch(() => ({ sent: false })),
+          publishThreadsPostWithReply(formatArticleThreadsPost(target)).catch(() => ({
+            sent: false,
+          })),
+        ]);
         channelSent = tg.sent;
+        threadsSent = th.sent;
       }
     }
 
     revalidatePath('/news');
     revalidatePath('/sitemap.xml');
-    return NextResponse.json({ ok: true, channelSent });
+    return NextResponse.json({ ok: true, channelSent, threadsSent });
   } catch (err) {
     return NextResponse.json(
       { error: err instanceof Error ? err.message : 'Помилка модерації' },

@@ -3,6 +3,7 @@ import { getAdminSession } from '@/lib/auth';
 import { getCityMarketSummaries } from '@/lib/data/city-summaries';
 import { getBenchmarks } from '@/lib/data/repository';
 import { sendChannelPost } from '@/lib/telegram';
+import { formatMorningThreadsPost, publishThreadsPostWithReply } from '@/lib/threads';
 import { formatRate } from '@/lib/utils';
 
 export async function POST(request: Request) {
@@ -49,5 +50,23 @@ export async function POST(request: Request) {
   ].filter((l, i, arr) => !(l === '' && arr[i - 1] === ''));
 
   const result = await sendChannelPost(lines.join('\n'));
-  return NextResponse.json({ ok: true, ...result });
+
+  const kyiv = summaries.find((s) => s.city.slug === 'kyiv');
+  const threadsPost = formatMorningThreadsPost({
+    nbuUsd: nbuUsd?.buyRate ?? null,
+    nbuEur: nbuEur?.buyRate ?? null,
+    kyivBuy: kyiv?.bestUsdBuy ?? null,
+    kyivSell: kyiv?.bestUsdSell ?? null,
+    topCities: top5.map((s) => ({
+      nameUk: s.city.nameUk,
+      bestUsdBuy: s.bestUsdBuy,
+      bestUsdSell: s.bestUsdSell,
+    })),
+  });
+  const threadsResult = await publishThreadsPostWithReply(threadsPost).catch(() => ({
+    sent: false,
+    reason: 'Threads error',
+  }));
+
+  return NextResponse.json({ ok: true, ...result, threads: threadsResult });
 }

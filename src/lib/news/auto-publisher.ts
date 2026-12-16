@@ -4,6 +4,7 @@ import { articles } from '@/db/schema';
 import { createArticle, type ArticleCategory } from '@/lib/data/articles';
 import { getBenchmarks, getBranchesForCity } from '@/lib/data/repository';
 import { sendChannelPost } from '@/lib/telegram';
+import { formatArticleThreadsPost, publishThreadsPostWithReply } from '@/lib/threads';
 import { formatRate } from '@/lib/utils';
 
 interface RssFeedSource {
@@ -469,16 +470,19 @@ export async function runAutoNewsPublish(options?: {
     sourceName: fresh.sourceName,
   });
 
-  // Авторепост нової статті у Telegram-канал (якщо задано TELEGRAM_CHANNEL_ID)
-  await sendChannelPost(
-    [
-      `📰 ${created.title}`,
-      '',
-      created.excerpt,
-      '',
-      `👉 Читати повністю: https://kursradar.com.ua/news/${created.slug}`,
-    ].join('\n')
-  ).catch(() => null);
+  // Авторепост нової статті у Telegram-канал та Threads (якщо налаштовано)
+  await Promise.allSettled([
+    sendChannelPost(
+      [
+        `📰 ${created.title}`,
+        '',
+        created.excerpt,
+        '',
+        `👉 Читати повністю: https://kursradar.com.ua/news/${created.slug}`,
+      ].join('\n')
+    ),
+    publishThreadsPostWithReply(formatArticleThreadsPost(created)),
+  ]);
 
   return {
     published: true,

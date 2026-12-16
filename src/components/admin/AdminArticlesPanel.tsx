@@ -156,7 +156,7 @@ export function AdminArticlesPanel({
 
   async function handleModerate(
     id: number,
-    action: 'publish' | 'reject' | 'unpublish' | 'delete' | 'post_telegram'
+    action: 'publish' | 'reject' | 'unpublish' | 'delete' | 'post_telegram' | 'post_threads'
   ) {
     let moderationNote: string | null = null;
     if (action === 'reject') {
@@ -182,12 +182,24 @@ export function AdminArticlesPanel({
             ? 'Статтю надіслано в Telegram-канал @kursradar_ua'
             : data.reason || 'Не вдалося надіслати в канал',
         });
+      } else if (action === 'post_threads') {
+        setNotice({
+          ok: Boolean(data.threadsSent),
+          text: data.threadsSent
+            ? 'Статтю опубліковано в Threads @kursradar_ua (пост + коментар із посиланням)'
+            : data.reason || 'Не вдалося опублікувати в Threads',
+        });
       } else if (action === 'publish') {
+        const channels = [
+          data.channelSent ? 'Telegram' : null,
+          data.threadsSent ? 'Threads' : null,
+        ].filter(Boolean);
         setNotice({
           ok: true,
-          text: data.channelSent
-            ? 'Статтю опубліковано та надіслано в @kursradar_ua'
-            : 'Статтю опубліковано',
+          text:
+            channels.length > 0
+              ? `Статтю опубліковано та надіслано в ${channels.join(' + ')}`
+              : 'Статтю опубліковано',
         });
       }
       await refreshList();
@@ -386,6 +398,15 @@ export function AdminArticlesPanel({
                       >
                         <Send className="h-3 w-3" />
                         У TG
+                      </button>
+                      <button
+                        type="button"
+                        disabled={busy === `${art.id}-post_threads`}
+                        onClick={() => handleModerate(art.id, 'post_threads')}
+                        className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-[#E4E2D9] bg-white px-2.5 py-1.5 text-xs font-bold text-[#0E1A16] hover:border-[#0E1A16]"
+                      >
+                        <Send className="h-3 w-3" />
+                        У Threads
                       </button>
                       <Link
                         href={`/news/${art.slug}`}
