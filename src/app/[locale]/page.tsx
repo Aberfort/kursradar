@@ -1,19 +1,22 @@
 import Link from 'next/link';
-import { Clock, Compass, ShieldCheck, Sparkles, Zap } from 'lucide-react';
+import { ArrowRight, Clock, Compass, Crown, Newspaper, ShieldCheck, Sparkles, Zap } from 'lucide-react';
+import { ARTICLE_CATEGORIES, getPublishedArticles } from '@/lib/data/articles';
 import { getBenchmarks, getCurrencies } from '@/lib/data/repository';
 import { getCityMarketSummaries } from '@/lib/data/city-summaries';
 import { HeroInstantConverter } from '@/components/home/HeroInstantConverter';
 import { HeroCityQuickJump } from '@/components/home/HeroCityQuickJump';
 import { CityMatrixSection } from '@/components/home/CityMatrixSection';
+import { MarketAdvantageBar } from '@/components/home/MarketAdvantageBar';
 
 export const revalidate = 300;
 
 export default async function HomePage() {
-  const [{ cities, summaries, branchesByCity }, currencies, benchmarks] =
+  const [{ cities, summaries, branchesByCity }, currencies, benchmarks, latestNews] =
     await Promise.all([
       getCityMarketSummaries(),
       getCurrencies(),
       getBenchmarks(),
+      getPublishedArticles().catch(() => []),
     ]);
 
   const totalBranches = cities.reduce((acc, c) => acc + c.branchCount, 0);
@@ -84,6 +87,9 @@ export default async function HomePage() {
         </div>
       </section>
 
+      {/* Market Advantage Barometer (Exchangers vs Banks) */}
+      <MarketAdvantageBar benchmarks={benchmarks} summaries={summaries} />
+
       {/* City Comparison Matrix (Top 6 + Search + Expand) */}
       <CityMatrixSection
         summaries={summaries}
@@ -91,6 +97,70 @@ export default async function HomePage() {
         initialLimit={6}
         showSortControls={false}
       />
+
+      {/* Latest Market News (Freshness & Internal Linking) */}
+      {latestNews.length > 0 && (
+        <section>
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-bold uppercase tracking-widest text-[#0F4C3A]">
+                <Newspaper className="h-3.5 w-3.5" />
+                Новини валютного ринку
+              </span>
+              <h2 className="mt-1 text-2xl font-extrabold tracking-tight text-[#0E1A16] sm:text-3xl">
+                Актуальні огляди та рішення НБУ
+              </h2>
+            </div>
+            <Link
+              href="/news"
+              className="inline-flex items-center gap-1.5 text-sm font-bold text-[#0F4C3A] underline-offset-4 hover:underline"
+            >
+              Усі новини <ArrowRight className="h-4 w-4" />
+            </Link>
+          </div>
+
+          <div className="mt-5 grid gap-5 md:grid-cols-3">
+            {latestNews.slice(0, 3).map((art) => (
+              <Link
+                key={art.id}
+                href={`/news/${art.slug}`}
+                className="group flex flex-col justify-between rounded-2xl border border-[#E4E2D9] bg-white p-6 transition duration-200 hover:-translate-y-0.5 hover:border-[#0E1A16] hover:shadow-[0_12px_30px_rgba(14,26,22,0.08)]"
+              >
+                <div>
+                  <div className="flex items-center gap-2">
+                    <span className="rounded-full bg-[#EFECE3] px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase text-[#0F4C3A]">
+                      {ARTICLE_CATEGORIES[art.category]}
+                    </span>
+                    {art.authorType === 'partner' && (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-[#0E1A16] px-2 py-0.5 font-mono text-[10px] font-bold text-[#C8F169]">
+                        <Crown className="h-3 w-3" />
+                        PRO
+                      </span>
+                    )}
+                  </div>
+                  <h3 className="mt-3 line-clamp-2 text-base font-extrabold leading-snug text-[#0E1A16] group-hover:text-[#0F4C3A]">
+                    {art.title}
+                  </h3>
+                  <p className="mt-2 line-clamp-3 text-xs leading-relaxed text-[#5A6560]">
+                    {art.excerpt}
+                  </p>
+                </div>
+                <div className="mt-4 flex items-center justify-between border-t border-[#EFECE3] pt-3 text-[11px] text-[#5A6560]">
+                  <span className="font-mono">
+                    {new Date(art.publishedAt ?? art.createdAt).toLocaleDateString('uk-UA', {
+                      day: '2-digit',
+                      month: 'short',
+                    })}
+                  </span>
+                  <span className="inline-flex items-center gap-1 font-bold text-[#0E1A16] group-hover:text-[#0F4C3A]">
+                    Читати <ArrowRight className="h-3.5 w-3.5" />
+                  </span>
+                </div>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* Editorial Feature Grid */}
       <section className="rounded-3xl border border-[#E4E2D9] bg-white p-6 sm:p-8">

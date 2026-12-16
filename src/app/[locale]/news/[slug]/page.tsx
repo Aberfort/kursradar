@@ -6,6 +6,7 @@ import {
   ARTICLE_CATEGORIES,
   getApprovedCommentsForArticle,
   getPublishedArticleBySlug,
+  getPublishedArticles,
 } from '@/lib/data/articles';
 import { getCityBySlug } from '@/lib/data/repository';
 import { ArticleComments } from '@/components/news/ArticleComments';
@@ -45,10 +46,12 @@ export default async function NewsArticlePage({
   const article = await getPublishedArticleBySlug(slug);
   if (!article) notFound();
 
-  const [linkedCity, approvedComments] = await Promise.all([
+  const [linkedCity, approvedComments, allPublished] = await Promise.all([
     article.citySlug ? getCityBySlug(article.citySlug) : Promise.resolve(null),
     getApprovedCommentsForArticle(article.id).catch(() => []),
+    getPublishedArticles().catch(() => []),
   ]);
+  const relatedArticles = allPublished.filter((a) => a.id !== article.id).slice(0, 3);
 
   const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || 'https://kursradar.com.ua').replace(
     /\/$/,
@@ -218,6 +221,29 @@ export default async function NewsArticlePage({
       </div>
 
       <ArticleComments articleId={article.id} initialComments={approvedComments} />
+
+      {/* Related Articles */}
+      {relatedArticles.length > 0 && (
+        <section className="rounded-3xl border border-[#E4E2D9] bg-white p-6 sm:p-8">
+          <h2 className="text-base font-extrabold text-[#0E1A16]">Читайте також</h2>
+          <div className="mt-4 grid gap-3 sm:grid-cols-3">
+            {relatedArticles.map((rel) => (
+              <Link
+                key={rel.id}
+                href={`/news/${rel.slug}`}
+                className="group rounded-2xl border border-[#EFECE3] bg-[#F6F5F0] p-4 transition hover:border-[#0E1A16] hover:bg-white"
+              >
+                <span className="font-mono text-[10px] font-bold uppercase text-[#0F4C3A]">
+                  {ARTICLE_CATEGORIES[rel.category]}
+                </span>
+                <h3 className="mt-1.5 line-clamp-3 text-xs font-extrabold leading-snug text-[#0E1A16] group-hover:text-[#0F4C3A]">
+                  {rel.title}
+                </h3>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
 
       <Link
         href="/news"

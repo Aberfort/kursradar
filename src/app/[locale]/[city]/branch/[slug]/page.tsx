@@ -202,6 +202,13 @@ export default async function BranchDetailPage({
           gmapsUrl={gmapsUrl}
           appleMapsUrl={appleMapsUrl}
           phone={branch.phone}
+          shareUrl={branchUrl}
+          shareText={(() => {
+            const usd = branch.rates.find((r) => r.currencyCode === 'USD');
+            return usd
+              ? `${branch.networkName} (${branch.cityNameUk}, ${branch.addressUk}): USD ${formatRate(usd.buyRate)} / ${formatRate(usd.sellRate)} ₴ — дивись на КурсРадар`
+              : `${branch.networkName} (${branch.cityNameUk}, ${branch.addressUk}) — актуальні курси на КурсРадар`;
+          })()}
         />
       </div>
 

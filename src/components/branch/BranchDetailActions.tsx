@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Check, Copy, Navigation, Phone } from 'lucide-react';
+import { Check, Copy, Navigation, Phone, Send, Share2 } from 'lucide-react';
 import { trackBranchEvent } from '@/lib/analytics-client';
 
 interface BranchDetailActionsProps {
@@ -11,6 +11,8 @@ interface BranchDetailActionsProps {
   gmapsUrl: string;
   appleMapsUrl: string;
   phone: string | null;
+  shareText?: string;
+  shareUrl?: string;
 }
 
 export function BranchDetailActions({
@@ -20,8 +22,11 @@ export function BranchDetailActions({
   gmapsUrl,
   appleMapsUrl,
   phone,
+  shareText,
+  shareUrl,
 }: BranchDetailActionsProps) {
   const [copied, setCopied] = useState(false);
+  const [sharedCopied, setSharedCopied] = useState(false);
 
   useEffect(() => {
     trackBranchEvent(branchId, 'view_branch', citySlug);
@@ -36,6 +41,31 @@ export function BranchDetailActions({
       // Ignore clipboard errors
     }
   };
+
+  const handleShare = async () => {
+    const text = shareText || fullAddress;
+    const url = shareUrl || (typeof window !== 'undefined' ? window.location.href : '');
+    if (typeof navigator !== 'undefined' && 'share' in navigator) {
+      try {
+        await navigator.share({ title: 'КурсРадар', text, url });
+        return;
+      } catch {
+        // user cancelled or unsupported — fallback to clipboard
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(`${text}\n${url}`);
+      setSharedCopied(true);
+      setTimeout(() => setSharedCopied(false), 2000);
+    } catch {
+      // ignore
+    }
+  };
+
+  const telegramShareUrl =
+    shareText && shareUrl
+      ? `https://t.me/share/url?url=${encodeURIComponent(shareUrl)}&text=${encodeURIComponent(shareText)}`
+      : null;
 
   return (
     <div className="mt-5 flex flex-wrap gap-2.5 border-t border-[#EFECE3] pt-4">
@@ -82,6 +112,34 @@ export function BranchDetailActions({
           <>
             <Copy className="h-3.5 w-3.5" />
             Копіювати адресу
+          </>
+        )}
+      </button>
+      {telegramShareUrl && (
+        <a
+          href={telegramShareUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center gap-1.5 rounded-xl border border-[#D8D5C9] bg-white px-3.5 py-2.5 text-xs font-bold text-[#0F4C3A] transition hover:border-[#0E1A16]"
+        >
+          <Send className="h-3.5 w-3.5" />
+          У Telegram
+        </a>
+      )}
+      <button
+        type="button"
+        onClick={handleShare}
+        className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-[#D8D5C9] bg-white px-3.5 py-2.5 text-xs font-bold text-[#5A6560] transition hover:border-[#0E1A16] hover:text-[#0E1A16]"
+      >
+        {sharedCopied ? (
+          <>
+            <Check className="h-3.5 w-3.5 text-[#0F4C3A]" />
+            Курс скопійовано
+          </>
+        ) : (
+          <>
+            <Share2 className="h-3.5 w-3.5" />
+            Поділитися курсом
           </>
         )}
       </button>
