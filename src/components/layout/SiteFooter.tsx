@@ -28,6 +28,24 @@ export function SiteFooter({ cities }: SiteFooterProps) {
               роздрібні та оптові курси в ліцензованих обмінниках (НФУ) поруч із вами на
               карті.
             </p>
+            <div className="mt-4 flex flex-wrap gap-2 text-xs font-bold">
+              <a
+                href="https://t.me/kursradar_ua"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="rounded-xl border border-[#C8F169]/30 bg-[#C8F169]/10 px-3 py-1.5 text-[#C8F169] transition hover:bg-[#C8F169] hover:text-[#0E1A16]"
+              >
+                Telegram-канал @kursradar_ua
+              </a>
+              <a
+                href="https://t.me/kursradar_ua_bot"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="rounded-xl border border-white/15 bg-white/5 px-3 py-1.5 text-[#E6ECE9] transition hover:border-[#C8F169] hover:text-[#C8F169]"
+              >
+                Бот алертів @kursradar_ua_bot
+              </a>
+            </div>
           </div>
 
           <div className="md:col-span-3">

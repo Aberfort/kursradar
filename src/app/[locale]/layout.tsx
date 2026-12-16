@@ -111,7 +111,7 @@ export default async function LocaleLayout({
                   url: siteUrl,
                   logo: `${siteUrl}/icon-512.png`,
                   email: 'kursradar.ua@gmail.com',
-                  sameAs: ['https://t.me/kursradar_ua_bot'],
+                  sameAs: ['https://t.me/kursradar_ua', 'https://t.me/kursradar_ua_bot'],
                 },
                 {
                   '@type': 'WebSite',
