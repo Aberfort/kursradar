@@ -55,11 +55,11 @@ function extractZipEntry(buf: Buffer, targetName: string): Buffer | null {
 function normalizeUkName(raw: string): string {
   return raw
     .toLowerCase()
-    .replace(/товариство з обмеженою відповідальністю/g, '')
-    .replace(/акціонерне товариство/g, '')
-    .replace(/фінансова компанія/g, '')
-    .replace(/\b(тов|ат|фк|пат|прат)\b/g, '')
     .replace(/[«»"'`’\-–—.,()]/g, ' ')
+    .replace(/товариство з обмеженою відповідальністю/g, ' ')
+    .replace(/акціонерне товариство/g, ' ')
+    .replace(/фінансова компанія/g, ' ')
+    .replace(/(?:^|\s)(тов|ат|фк|пат|прат)(?=\s|$)/g, ' ')
     .replace(/\s+/g, '')
     .trim();
 }
