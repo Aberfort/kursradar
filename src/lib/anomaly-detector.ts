@@ -28,8 +28,8 @@ export function detectRateAnomaly(params: {
   maxDeviationPercent?: number;
   maxSpreadPercent?: number;
 }): AnomalyCheckResult {
-  const maxDev = params.maxDeviationPercent ?? 1.2;
-  const maxSpread = params.maxSpreadPercent ?? 2.8;
+  const maxDev = params.maxDeviationPercent ?? 3.5;
+  const maxSpread = params.maxSpreadPercent ?? 4.5;
 
   if (!Number.isFinite(params.buyRate) || !Number.isFinite(params.sellRate)) {
     return { isAnomaly: true, deviationPercent: 100, reason: 'Некоректні числові значення курсу' };

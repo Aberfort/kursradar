@@ -273,8 +273,8 @@ export default async function AboutPage({
                   <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#0F4C3A]" />
                   <span>
                     <strong>Відхилення від ринку / НБУ:</strong> якщо курс відрізняється
-                    більш ніж на <span className="font-mono font-bold">±2.5%</span> (USD/EUR) або{' '}
-                    <span className="font-mono font-bold">±4%</span> (інші валюти) від медіани
+                    більш ніж на <span className="font-mono font-bold">±3.5%</span> (USD/EUR) або{' '}
+                    <span className="font-mono font-bold">±8%</span> (PLN/GBP/CHF) від медіани
                     міста (або офіційного курсу НБУ для малих міст), запис потрапляє у карантин.
                   </span>
                 </li>

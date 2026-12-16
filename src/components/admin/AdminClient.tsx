@@ -374,6 +374,25 @@ export function AdminClient({
     }
   };
 
+  const handleBulkQuarantine = async (action: 'approve_all' | 'delete_all') => {
+    setToast(null);
+    const res = await fetch('/api/admin/quarantine', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action }),
+    });
+    if (res.ok) {
+      setToast({
+        tone: 'ok',
+        text:
+          action === 'approve_all'
+            ? 'Усі курси з карантину схвалено та повернуто у видачу.'
+            : 'Усі записи карантину очищено.',
+      });
+      router.refresh();
+    }
+  };
+
   const handleCreateBranch = async (e: React.FormEvent) => {
     e.preventDefault();
     setCreatingBranch(true);
@@ -1001,13 +1020,31 @@ export function AdminClient({
               <div className="space-y-6">
                 {/* Quarantine */}
                 <div className="rounded-2xl border border-[#E4E2D9] bg-white p-6">
-                  <div className="flex items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
                       <AlertTriangle className="h-5 w-5 text-amber-500" />
                       <h2 className="text-base font-extrabold text-[#0E1A16]">
                         Карантин аномальних курсів ({quarantineCount})
                       </h2>
                     </div>
+                    {quarantineCount > 0 && (
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => handleBulkQuarantine('approve_all')}
+                          className="cursor-pointer rounded-lg bg-[#0F4C3A] px-3 py-1.5 text-xs font-bold text-white transition hover:bg-[#0E1A16]"
+                        >
+                          Схвалити всі ({quarantineCount})
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleBulkQuarantine('delete_all')}
+                          className="cursor-pointer rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-bold text-rose-700 transition hover:bg-rose-100"
+                        >
+                          Очистити все
+                        </button>
+                      </div>
+                    )}
                   </div>
                   <p className="mt-1 text-xs text-[#5A6560]">
                     Курси з аномальним відхиленням від медіани ринку приховані від користувачів
