@@ -35,7 +35,15 @@ export function SiteFooter({ cities }: SiteFooterProps) {
                 rel="noopener noreferrer"
                 className="rounded-xl border border-[#C8F169]/30 bg-[#C8F169]/10 px-3 py-1.5 text-[#C8F169] transition hover:bg-[#C8F169] hover:text-[#0E1A16]"
               >
-                Telegram-канал @kursradar_ua
+                Telegram @kursradar_ua
+              </a>
+              <a
+                href="https://www.threads.net/@kursradar_ua"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="rounded-xl border border-white/15 bg-white/5 px-3 py-1.5 text-[#E6ECE9] transition hover:border-[#C8F169] hover:text-[#C8F169]"
+              >
+                Threads @kursradar_ua
               </a>
               <a
                 href="https://t.me/kursradar_ua_bot"
@@ -43,7 +51,7 @@ export function SiteFooter({ cities }: SiteFooterProps) {
                 rel="noopener noreferrer"
                 className="rounded-xl border border-white/15 bg-white/5 px-3 py-1.5 text-[#E6ECE9] transition hover:border-[#C8F169] hover:text-[#C8F169]"
               >
-                Бот алертів @kursradar_ua_bot
+                Бот алертів
               </a>
             </div>
           </div>
