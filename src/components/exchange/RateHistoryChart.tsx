@@ -18,9 +18,17 @@ const PAD = { top: 16, right: 16, bottom: 28, left: 52 };
 
 function formatDate(iso: string, withTime: boolean) {
   const d = new Date(iso);
-  const date = d.toLocaleDateString('uk-UA', { day: '2-digit', month: '2-digit' });
+  const date = d.toLocaleDateString('uk-UA', {
+    day: '2-digit',
+    month: '2-digit',
+    timeZone: 'Europe/Kyiv',
+  });
   if (!withTime) return date;
-  return `${date} ${d.toLocaleTimeString('uk-UA', { hour: '2-digit', minute: '2-digit' })}`;
+  return `${date} ${d.toLocaleTimeString('uk-UA', {
+    hour: '2-digit',
+    minute: '2-digit',
+    timeZone: 'Europe/Kyiv',
+  })}`;
 }
 
 export function RateHistoryChart({

@@ -48,12 +48,19 @@ export function ExchangeMap({
   const markersRef = useRef<maplibregl.Marker[]>([]);
   const userMarkerRef = useRef<maplibregl.Marker | null>(null);
 
+  const validItems = items.filter(
+    (item) =>
+      Number.isFinite(item.branch.lat) &&
+      Number.isFinite(item.branch.lng) &&
+      Number.isFinite(item.effectiveRate)
+  );
+
   const safeCenterLat = Number.isFinite(centerLat) ? centerLat : 50.4501;
   const safeCenterLng = Number.isFinite(centerLng) ? centerLng : 30.5234;
   const safeZoom = Number.isFinite(zoom) ? zoom : 12;
 
   useEffect(() => {
-    if (!containerRef.current || mapRef.current) return;
+    if (!containerRef.current || mapRef.current || validItems.length === 0) return;
 
     const map = new maplibregl.Map({
       container: containerRef.current,
@@ -87,14 +94,7 @@ export function ExchangeMap({
     }
     markersRef.current = [];
 
-    for (const item of items) {
-      if (
-        !Number.isFinite(item.branch.lat) ||
-        !Number.isFinite(item.branch.lng) ||
-        !Number.isFinite(item.effectiveRate)
-      ) {
-        continue;
-      }
+    for (const item of validItems) {
       const isSelected = item.branch.id === selectedBranchId;
       const el = document.createElement('button');
       el.type = 'button';
@@ -158,7 +158,11 @@ export function ExchangeMap({
     }
   }, [userLocation]);
 
-  const selectedItem = items.find((i) => i.branch.id === selectedBranchId) ?? null;
+  const selectedItem = validItems.find((i) => i.branch.id === selectedBranchId) ?? null;
+
+  if (validItems.length === 0) {
+    return null;
+  }
 
   return (
     <div className="relative h-full min-h-[480px] w-full overflow-hidden rounded-3xl border border-[#E4E2D9] bg-[#EFECE3] shadow-[0_8px_28px_rgba(14,26,22,0.06)]">
@@ -168,7 +172,7 @@ export function ExchangeMap({
       <div className="pointer-events-none absolute top-3.5 left-3.5 flex flex-wrap gap-1.5">
         <span className="inline-flex items-center gap-1.5 rounded-full bg-[#0E1A16]/92 px-3 py-1 text-[11px] font-bold text-[#C8F169] shadow-sm backdrop-blur">
           <span className="h-2 w-2 rounded-full bg-[#C8F169]" />
-          Топ {currencyCode} • {items.length} точок
+          Топ {currencyCode} • {validItems.length} точок
         </span>
       </div>
 

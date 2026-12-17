@@ -95,10 +95,12 @@ export function CityExchangeExplorer({
   const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(
     null
   );
+  const [mounted, setMounted] = useState(false);
   const [geoLoading, setGeoLoading] = useState(false);
   const [geoError, setGeoError] = useState<string | null>(null);
 
   useEffect(() => {
+    setMounted(true);
     try {
       const saved = localStorage.getItem(FAVORITES_KEY);
       if (saved) {
@@ -193,8 +195,22 @@ export function CityExchangeExplorer({
             )
           : branch.distanceMeters;
 
-        const openInfo = isBranchOpenNow(branch.workingHours);
-        const freshness = formatFreshnessUk(rate.updatedAt);
+        const openInfo = mounted
+          ? isBranchOpenNow(branch.workingHours)
+          : {
+              isOpen: true,
+              todayHours: branch.workingHours.mon_fri,
+            };
+        const freshness = mounted
+          ? formatFreshnessUk(rate.updatedAt)
+          : {
+              tier: 'normal' as const,
+              label: `Перевірено о ${new Intl.DateTimeFormat('uk-UA', {
+                hour: '2-digit',
+                minute: '2-digit',
+                timeZone: 'Europe/Kyiv',
+              }).format(new Date(rate.updatedAt))}`,
+            };
 
         const hasWholesale =
           rate.wholesaleBuyRate != null && rate.wholesaleSellRate != null;
@@ -302,6 +318,7 @@ export function CityExchangeExplorer({
     sortMode,
     userLocation,
     bankBenchmark,
+    mounted,
   ]);
 
   const mapItems: MapBranchItem[] = useMemo(() => {
