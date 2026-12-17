@@ -31,6 +31,19 @@ import { calculateMedian, detectRateAnomaly } from '@/lib/anomaly-detector';
 import { calculateDistanceMeters } from '@/lib/geo';
 import { computeTrustScore } from '@/lib/trust-score';
 
+/**
+ * Відсіює очевидні телефони-заглушки (наприклад, +38 (066) 000-00-01),
+ * щоб вони ніколи не виводилися як tel:-посилання або в JSON-LD.
+ */
+function sanitizeBranchPhone(phone: string | null | undefined): string | null {
+  if (!phone) return null;
+  const trimmed = phone.trim();
+  if (!trimmed) return null;
+  const digits = trimmed.replace(/\D/g, '');
+  if (/(000000|000001|1234567)/.test(digits)) return null;
+  return trimmed;
+}
+
 export interface CityDTO {
   id: number;
   slug: string;
@@ -249,7 +262,7 @@ function getMemoryStore(): MemoryStore {
         externalDeskId: b.externalDeskId ?? null,
         lat: b.lat,
         lng: b.lng,
-        phone: b.phone,
+        phone: sanitizeBranchPhone(b.phone),
         workingHours: b.workingHours,
         features: b.features,
         trustScore: b.trustScore,
@@ -544,6 +557,7 @@ export async function getBranchesForCity(params: {
 
   return branchRows.map((b) => ({
     ...b,
+    phone: sanitizeBranchPhone(b.phone),
     nbuRegistryCheckedAt: b.nbuRegistryCheckedAt
       ? b.nbuRegistryCheckedAt.toISOString()
       : null,
@@ -601,6 +615,7 @@ export async function getBranchBySlug(slug: string): Promise<BranchWithRatesDTO 
 
   return {
     ...branch,
+    phone: sanitizeBranchPhone(branch.phone),
     nbuRegistryCheckedAt: branch.nbuRegistryCheckedAt
       ? branch.nbuRegistryCheckedAt.toISOString()
       : null,

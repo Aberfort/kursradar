@@ -9,6 +9,7 @@ import { getBenchmarks, getCities } from '@/lib/data/repository';
 import { SiteHeader } from '@/components/layout/SiteHeader';
 import { SiteFooter } from '@/components/layout/SiteFooter';
 import { PwaRegistrar } from '@/components/pwa/PwaRegistrar';
+import { DEFAULT_OG_IMAGE } from '@/lib/seo';
 import '../globals.css';
 
 const siteUrl = (
@@ -26,21 +27,7 @@ export const metadata: Metadata = {
     template: '%s | КурсРадар',
   },
   description:
-    'Порівнюйте реальний готівковий курс валют (USD, EUR, PLN, GBP, CHF) у ліцензованих обмінниках 20 міст України. Карта поруч із вами, оптові курси, запит на підтвердження курсу та індекс актуальності.',
-  alternates: {
-    canonical: '/',
-  },
-  robots: {
-    index: true,
-    follow: true,
-    googleBot: {
-      index: true,
-      follow: true,
-      'max-snippet': -1,
-      'max-image-preview': 'large',
-      'max-video-preview': -1,
-    },
-  },
+    'Готівковий курс валют (USD, EUR, PLN, GBP, CHF) у ліцензованих обмінниках 20 міст України. Карта поруч, оптові курси та індекс актуальності.',
   openGraph: {
     type: 'website',
     locale: 'uk_UA',
@@ -49,12 +36,14 @@ export const metadata: Metadata = {
     title: 'КурсРадар — Найближчі обмінники та актуальний курс валют в Україні',
     description:
       'Порівнюйте роздрібні й оптові курси в легальних обмінниках 20 міст України на інтерактивній карті.',
+    images: [DEFAULT_OG_IMAGE],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'КурсРадар — Найближчі обмінники та актуальний курс валют в Україні',
     description:
       'Порівнюйте роздрібні й оптові курси в легальних обмінниках 20 міст України на інтерактивній карті.',
+    images: [DEFAULT_OG_IMAGE.url],
   },
 };
 

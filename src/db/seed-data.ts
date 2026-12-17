@@ -65,7 +65,7 @@ export interface SeedBranch {
   externalDeskId?: number | null;
   lat: number;
   lng: number;
-  phone: string;
+  phone: string | null;
   workingHours: WorkingHoursSchedule;
   features: BranchFeatures;
   trustScore: number;
@@ -971,7 +971,7 @@ export const SEED_BRANCHES: SeedBranch[] = [
     landmarkUk: 'Район Краківського ринку',
     lat: 49.8458,
     lng: 24.0221,
-    phone: '+38 (066) 000-00-01',
+    phone: null,
     workingHours: { mon_fri: '09:00-18:00', sat: '09:00-17:00', sun: 'closed' },
     features: { wholesale: true, new_bills: true, generator: false, no_commission: true },
     trustScore: 88,
@@ -1049,7 +1049,7 @@ export const SEED_BRANCHES: SeedBranch[] = [
     landmarkUk: 'Поруч із просп. Чорновола',
     lat: 49.8442,
     lng: 24.0251,
-    phone: '+38 (066) 000-00-01',
+    phone: null,
     workingHours: { mon_fri: '09:00-19:30', sat: '10:00-18:00', sun: 'closed' },
     features: { wholesale: true, new_bills: true, generator: false, no_commission: true },
     trustScore: 88,
@@ -1181,7 +1181,7 @@ export const SEED_BRANCHES: SeedBranch[] = [
     landmarkUk: 'Поруч із зупинкою «Центр»',
     lat: 49.5836,
     lng: 34.5441,
-    phone: '+38 (066) 000-00-01',
+    phone: null,
     workingHours: { mon_fri: '09:00-19:00', sat: '09:00-19:00', sun: 'closed' },
     features: { wholesale: true, new_bills: true, generator: false, no_commission: true },
     trustScore: 89,

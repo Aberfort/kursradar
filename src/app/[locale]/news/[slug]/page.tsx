@@ -33,6 +33,9 @@ export async function generateMetadata({
     path: `/news/${article.slug}`,
     type: 'article',
     publishedTime: article.publishedAt ?? article.createdAt,
+    modifiedTime: article.updatedAt,
+    image: `/news-og/${article.slug}`,
+    imageAlt: article.title,
   });
 }
 
@@ -58,6 +61,8 @@ export default async function NewsArticlePage({
     ''
   );
 
+  const articleImageUrl = `${siteUrl}/news-og/${article.slug}`;
+
   const articleJsonLd = {
     '@context': 'https://schema.org',
     '@graph': [
@@ -65,7 +70,9 @@ export default async function NewsArticlePage({
         '@type': 'Article',
         headline: article.title,
         description: article.excerpt,
+        image: [articleImageUrl],
         datePublished: article.publishedAt ?? article.createdAt,
+        dateModified: article.updatedAt,
         author: {
           '@type': 'Organization',
           name: article.authorName,
@@ -134,28 +141,41 @@ export default async function NewsArticlePage({
         <span className="truncate font-semibold text-[#0E1A16]">{article.title}</span>
       </nav>
 
-      <header className="rounded-3xl border border-[#E4E2D9] bg-white p-6 sm:p-10">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="rounded-full bg-[#EFECE3] px-3 py-1 font-mono text-[11px] font-bold uppercase tracking-wider text-[#0F4C3A]">
-            {ARTICLE_CATEGORIES[article.category]}
-          </span>
-          {article.authorType === 'partner' && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-[#0E1A16] px-2.5 py-1 font-mono text-[11px] font-bold text-[#C8F169]">
-              <Crown className="h-3.5 w-3.5" />
-              Матеріал партнера
-            </span>
-          )}
-          <span className="font-mono text-xs text-[#5A6560]">{pubDate}</span>
+      <header className="overflow-hidden rounded-3xl border border-[#E4E2D9] bg-white">
+        <div className="aspect-[1200/630] w-full overflow-hidden border-b border-[#EFECE3] bg-[#0E1A16]">
+          <img
+            src={`/news-og/${article.slug}?variant=cover`}
+            alt={article.title}
+            width={1200}
+            height={630}
+            loading="eager"
+            className="h-full w-full object-cover"
+          />
         </div>
 
-        <h1 className="mt-4 text-2xl font-extrabold leading-tight tracking-tight text-[#0E1A16] sm:text-4xl">
-          {article.title}
-        </h1>
+        <div className="p-6 sm:p-10">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="rounded-full bg-[#EFECE3] px-3 py-1 font-mono text-[11px] font-bold uppercase tracking-wider text-[#0F4C3A]">
+              {ARTICLE_CATEGORIES[article.category]}
+            </span>
+            {article.authorType === 'partner' && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-[#0E1A16] px-2.5 py-1 font-mono text-[11px] font-bold text-[#C8F169]">
+                <Crown className="h-3.5 w-3.5" />
+                Матеріал партнера
+              </span>
+            )}
+            <span className="font-mono text-xs text-[#5A6560]">{pubDate}</span>
+          </div>
 
-        <p className="mt-4 text-base leading-relaxed text-[#3F4A45]">{article.excerpt}</p>
+          <h1 className="mt-4 text-2xl font-extrabold leading-tight tracking-tight text-[#0E1A16] sm:text-4xl">
+            {article.title}
+          </h1>
 
-        <div className="mt-5 border-t border-[#EFECE3] pt-4 text-xs text-[#5A6560]">
-          Автор: <strong className="text-[#0E1A16]">{article.authorName}</strong>
+          <p className="mt-4 text-base leading-relaxed text-[#3F4A45]">{article.excerpt}</p>
+
+          <div className="mt-5 border-t border-[#EFECE3] pt-4 text-xs text-[#5A6560]">
+            Автор: <strong className="text-[#0E1A16]">{article.authorName}</strong>
+          </div>
         </div>
       </header>
 

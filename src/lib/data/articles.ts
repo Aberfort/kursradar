@@ -30,6 +30,7 @@ export interface ArticleDTO {
   sourceName: string | null;
   publishedAt: string | null;
   createdAt: string;
+  updatedAt: string;
 }
 
 const UK_TO_LATIN: Record<string, string> = {
@@ -76,6 +77,7 @@ function mapRow(
     sourceName: row.sourceName,
     publishedAt: row.publishedAt?.toISOString() ?? null,
     createdAt: row.createdAt.toISOString(),
+    updatedAt: row.updatedAt.toISOString(),
   };
 }
 

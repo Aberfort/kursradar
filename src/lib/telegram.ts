@@ -324,7 +324,23 @@ export function getTelegramBot(): Bot | null {
   return cachedBot;
 }
 
-export async function sendTelegramMessage(chatId: string, text: string): Promise<boolean> {
+export function escapeTelegramHtml(input: string): string {
+  return input
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+export async function sendTelegramMessage(
+  chatId: string,
+  text: string,
+  options?: {
+    parseMode?: 'HTML';
+    disableWebPagePreview?: boolean;
+    button?: { text: string; url: string };
+  }
+): Promise<boolean> {
   const token = process.env.TELEGRAM_BOT_TOKEN;
   if (!token || !chatId) return false;
 
@@ -335,12 +351,65 @@ export async function sendTelegramMessage(chatId: string, text: string): Promise
       body: JSON.stringify({
         chat_id: chatId,
         text,
+        ...(options?.parseMode ? { parse_mode: options.parseMode } : {}),
+        ...(options?.disableWebPagePreview != null
+          ? { link_preview_options: { is_disabled: options.disableWebPagePreview } }
+          : {}),
+        ...(options?.button
+          ? {
+              reply_markup: {
+                inline_keyboard: [[{ text: options.button.text, url: options.button.url }]],
+              },
+            }
+          : {}),
       }),
-      signal: AbortSignal.timeout(5000),
+      signal: AbortSignal.timeout(8000),
     });
     return res.ok;
   } catch (err) {
     console.error('[Telegram Send Error]', err);
+    return false;
+  }
+}
+
+export async function sendTelegramPhoto(
+  chatId: string,
+  photoUrl: string,
+  caption: string,
+  options?: {
+    parseMode?: 'HTML';
+    button?: { text: string; url: string };
+  }
+): Promise<boolean> {
+  const token = process.env.TELEGRAM_BOT_TOKEN;
+  if (!token || !chatId || !photoUrl) return false;
+
+  try {
+    const res = await fetch(`https://api.telegram.org/bot${token}/sendPhoto`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        chat_id: chatId,
+        photo: photoUrl,
+        caption,
+        ...(options?.parseMode ? { parse_mode: options.parseMode } : {}),
+        ...(options?.button
+          ? {
+              reply_markup: {
+                inline_keyboard: [[{ text: options.button.text, url: options.button.url }]],
+              },
+            }
+          : {}),
+      }),
+      signal: AbortSignal.timeout(12000),
+    });
+    if (!res.ok) {
+      const errText = await res.text().catch(() => '');
+      console.error('[Telegram Photo HTTP Error]', res.status, errText);
+    }
+    return res.ok;
+  } catch (err) {
+    console.error('[Telegram Photo Error]', err);
     return false;
   }
 }
@@ -351,7 +420,14 @@ export async function sendAdminAlert(text: string): Promise<void> {
   await sendTelegramMessage(chatId, text);
 }
 
-export async function sendChannelPost(text: string): Promise<{
+export async function sendChannelPost(
+  text: string,
+  options?: {
+    parseMode?: 'HTML';
+    disableWebPagePreview?: boolean;
+    button?: { text: string; url: string };
+  }
+): Promise<{
   sent: boolean;
   reason?: string;
 }> {
@@ -362,10 +438,116 @@ export async function sendChannelPost(text: string): Promise<{
       reason: 'TELEGRAM_CHANNEL_ID не задано у змінних середовища Vercel',
     };
   }
-  const ok = await sendTelegramMessage(channelId, text);
+  const ok = await sendTelegramMessage(channelId, text, options);
   return ok
     ? { sent: true }
     : { sent: false, reason: 'Не вдалося опублікувати пост (перевірте права бота в каналі)' };
+}
+
+function extractArticleHighlights(content: string, maxBullets = 3): string[] {
+  const lines = content
+    .split('\n')
+    .map((l) => l.trim())
+    .filter(Boolean);
+
+  const explicitBullets = lines
+    .filter((l) => l.startsWith('- '))
+    .map((l) => l.replace(/^-\s+/, '').trim())
+    .filter((l) => l.length >= 20 && l.length <= 180);
+
+  if (explicitBullets.length >= 2) {
+    return explicitBullets.slice(0, maxBullets);
+  }
+
+  const paragraphs = lines.filter(
+    (l) => !l.startsWith('## ') && !l.startsWith('За матеріалами') && l.length >= 45
+  );
+  const bullets: string[] = [];
+  for (const p of paragraphs) {
+    const firstSentence = p.split(/(?<=[.!?])\s+/)[0]?.trim();
+    if (firstSentence && firstSentence.length >= 30 && firstSentence.length <= 190) {
+      bullets.push(firstSentence);
+    }
+    if (bullets.length >= maxBullets) break;
+  }
+  return bullets;
+}
+
+/**
+ * Публікує повноцінний медіа-пост статті у Telegram-канал із головною картинкою (sendPhoto),
+ * ключовими тезами та кнопкою переходу на повний текст (із надійним фолбеком на sendMessage).
+ */
+export async function sendChannelArticlePost(article: {
+  title: string;
+  excerpt: string;
+  content?: string;
+  slug: string;
+  highlights?: string[];
+  marketLine?: string | null;
+}): Promise<{ sent: boolean; withPhoto?: boolean; reason?: string }> {
+  const channelId = process.env.TELEGRAM_CHANNEL_ID?.trim();
+  if (!channelId) {
+    return {
+      sent: false,
+      reason: 'TELEGRAM_CHANNEL_ID не задано у змінних середовища Vercel',
+    };
+  }
+
+  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || 'https://kursradar.com.ua').replace(
+    /\/$/,
+    ''
+  );
+  const articleUrl = `${siteUrl}/news/${article.slug}`;
+  const coverPhotoUrl = `${siteUrl}/news-og/${article.slug}?v=${Date.now().toString(36).slice(-4)}`;
+
+  const bullets =
+    article.highlights && article.highlights.length > 0
+      ? article.highlights.slice(0, 3)
+      : article.content
+        ? extractArticleHighlights(article.content, 2)
+        : [];
+
+  const titleHtml = `<b>📰 ${escapeTelegramHtml(article.title.slice(0, 160))}</b>`;
+  const excerptHtml = escapeTelegramHtml(article.excerpt.slice(0, 280));
+  const bulletsHtml =
+    bullets.length > 0
+      ? bullets.map((b) => `• ${escapeTelegramHtml(b.slice(0, 150))}`).join('\n')
+      : '';
+  const marketHtml = article.marketLine
+    ? `💱 <i>${escapeTelegramHtml(article.marketLine.slice(0, 140))}</i>`
+    : '';
+  const footerHtml = `👉 <a href="${articleUrl}">Читати повністю на КурсРадар</a>`;
+
+  let captionParts = [titleHtml, '', excerptHtml];
+  if (bulletsHtml) captionParts.push('', bulletsHtml);
+  if (marketHtml) captionParts.push('', marketHtml);
+  captionParts.push('', footerHtml);
+
+  let caption = captionParts.join('\n');
+  if (caption.length > 990) {
+    caption = [titleHtml, '', excerptHtml, ...(marketHtml ? ['', marketHtml] : []), '', footerHtml]
+      .join('\n')
+      .slice(0, 1000);
+  }
+
+  const button = { text: '📖 Читати статтю повністю', url: articleUrl };
+
+  const photoSent = await sendTelegramPhoto(channelId, coverPhotoUrl, caption, {
+    parseMode: 'HTML',
+    button,
+  });
+  if (photoSent) {
+    return { sent: true, withPhoto: true };
+  }
+
+  const textFallback = await sendTelegramMessage(channelId, caption, {
+    parseMode: 'HTML',
+    disableWebPagePreview: false,
+    button,
+  });
+  return textFallback
+    ? { sent: true, withPhoto: false }
+    : { sent: false, reason: 'Не вдалося опублікувати статтю в Telegram-канал' };
 }
 
 export async function sendUserRateAlert(alert: TriggeredAlertDTO): Promise<boolean> {

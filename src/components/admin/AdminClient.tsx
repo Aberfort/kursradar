@@ -256,10 +256,17 @@ export function AdminClient({
       const res = await fetch('/api/cron/telegram-digest', { method: 'POST' });
       const json = (await res.json().catch(() => ({}))) as {
         sent?: boolean;
+        slot?: 'morning' | 'evening';
         reason?: string;
+        threads?: { sent?: boolean };
       };
       if (res.ok && json.sent) {
-        setToast({ tone: 'ok', text: 'Дайджест курсів опубліковано в Telegram-каналі.' });
+        const slotLabel = json.slot === 'evening' ? 'Вечірній' : 'Ранковий';
+        const threadsNote = json.threads?.sent ? ' + Threads' : '';
+        setToast({
+          tone: 'ok',
+          text: `${slotLabel} дайджест курсів опубліковано в Telegram-каналі${threadsNote}.`,
+        });
       } else {
         setToast({
           tone: 'warn',

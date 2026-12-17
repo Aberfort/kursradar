@@ -3,7 +3,9 @@ import { NextResponse } from 'next/server';
 import { getAdminSession } from '@/lib/auth';
 import { runAutoNewsPublish } from '@/lib/news/auto-publisher';
 
-export async function POST(request: Request) {
+export const maxDuration = 60;
+
+async function handleSyncNews(request: Request) {
   const authHeader = request.headers.get('authorization');
   const cronSecret = process.env.CRON_SECRET;
 
@@ -16,10 +18,17 @@ export async function POST(request: Request) {
 
   const url = new URL(request.url);
   const force = Boolean(adminSession) && url.searchParams.get('force') === '1';
+  const autoPublish = url.searchParams.get('moderate') !== '1';
+  const oidcToken = request.headers.get('x-vercel-oidc-token');
 
-  const result = await runAutoNewsPublish({ force });
+  const result = await runAutoNewsPublish({
+    force,
+    autoPublish,
+    oidcToken,
+  });
 
   if (result.published) {
+    revalidatePath('/');
     revalidatePath('/news');
     if (result.article?.slug) {
       revalidatePath(`/news/${result.article.slug}`);
@@ -28,4 +37,12 @@ export async function POST(request: Request) {
   }
 
   return NextResponse.json({ ok: true, ...result });
+}
+
+export async function GET(request: Request) {
+  return handleSyncNews(request);
+}
+
+export async function POST(request: Request) {
+  return handleSyncNews(request);
 }

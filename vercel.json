@@ -1,0 +1,29 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "schedules": {
+    "sync-rates": {
+      "schedule": "*/30 8-21 * * *",
+      "timezone": "Europe/Kyiv",
+      "path": "/api/cron/sync-rates",
+      "requestMethod": "GET"
+    },
+    "morning-digest": {
+      "schedule": "0 9 * * *",
+      "timezone": "Europe/Kyiv",
+      "path": "/api/cron/telegram-digest",
+      "requestMethod": "GET"
+    },
+    "evening-digest": {
+      "schedule": "30 18 * * *",
+      "timezone": "Europe/Kyiv",
+      "path": "/api/cron/telegram-digest",
+      "requestMethod": "GET"
+    },
+    "auto-news": {
+      "schedule": "15 10,16 * * *",
+      "timezone": "Europe/Kyiv",
+      "path": "/api/cron/sync-news",
+      "requestMethod": "GET"
+    }
+  }
+}

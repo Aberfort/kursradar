@@ -55,6 +55,17 @@ export function CitySeoInsights({
 
   const generatorCount = validPairs.filter((i) => i.branch.features.generator).length;
   const verifiedCount = validPairs.filter((i) => i.branch.isVerified).length;
+  const weekendCount = validPairs.filter(
+    (i) => i.branch.workingHours.sat !== 'closed' || i.branch.workingHours.sun !== 'closed'
+  ).length;
+  const avgSpread = avgSell - avgBuy;
+  const coveredDistrictNames = Array.from(
+    new Set(
+      validPairs
+        .map((i) => i.branch.districtNameUk)
+        .filter((name): name is string => Boolean(name))
+    )
+  ).slice(0, 5);
 
   const nbu = benchmarks.find(
     (b) => b.providerKey === 'nbu' && b.currencyCode === activeCurrency.code
@@ -122,10 +133,21 @@ export function CitySeoInsights({
           <strong className="text-emerald-700">{formatRate(bestSell)} ₴</strong>, а здати —
           до <strong className="text-slate-900">{formatRate(bestBuy)} ₴</strong>. Середній
           готівковий курс по вибірці складає {formatRate(avgBuy)} ₴ (купівля) та{' '}
-          {formatRate(avgSell)} ₴ (продаж).
+          {formatRate(avgSell)} ₴ (продаж), середній спред — {avgSpread.toFixed(2)} ₴.
           {nbu ? ` Офіційний орієнтир НБУ — ${formatRate(nbu.buyRate)} ₴.` : ''}{' '}
           {minWholesale
-            ? `Для сум від ${minWholesale} ${activeCurrency.code} доступні вигідніші оптові котирування.`
+            ? `Для сум від ${minWholesale} ${activeCurrency.code} доступні вигідніші оптові котирування. `
+            : ''}
+          {weekendCount > 0
+            ? `У вихідні дні працюють ${weekendCount} із ${validPairs.length} відділень`
+            : ''}
+          {weekendCount > 0 && generatorCount > 0
+            ? `, а ${generatorCount} оснащені генератором.`
+            : weekendCount > 0
+              ? '.'
+              : ''}
+          {!activeDistrict && coveredDistrictNames.length > 0
+            ? ` Покриття включає райони: ${coveredDistrictNames.join(', ')}.`
             : ''}
         </p>
       </div>

@@ -10,6 +10,7 @@ export interface CityMarketSummary {
   bestUsdBuy: number | null;
   bestUsdSell: number | null;
   bestUsdWholesaleSell: number | null;
+  bestEurBuy: number | null;
   bestEurSell: number | null;
   bestPlnSell: number | null;
   spread: number | null;
@@ -60,6 +61,9 @@ export async function getCityMarketSummaries(): Promise<{
       const bestUsdWholesaleSell = validWholesaleSells.length
         ? Math.min(...validWholesaleSells)
         : null;
+      const bestEurBuy = eurRates.length
+        ? Math.max(...eurRates.map((r) => r.buyRate))
+        : null;
       const bestEurSell = eurRates.length
         ? Math.min(...eurRates.map((r) => r.sellRate))
         : null;
@@ -72,6 +76,7 @@ export async function getCityMarketSummaries(): Promise<{
         bestUsdBuy,
         bestUsdSell,
         bestUsdWholesaleSell,
+        bestEurBuy,
         bestEurSell,
         bestPlnSell,
         spread:

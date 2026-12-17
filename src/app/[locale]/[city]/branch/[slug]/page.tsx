@@ -37,7 +37,7 @@ export async function generateMetadata({
 
   const usd = branch.rates.find((r) => r.currencyCode === 'USD');
 
-  const title = `${branch.networkName} (${branch.addressUk}, ${branch.cityNameUk}) — курс валют`;
+  const title = `${branch.networkName}, ${branch.addressUk} — ${branch.cityNameUk}`;
   const description = usd
     ? `Актуальний курс валют у ${branch.networkName} за адресою ${branch.addressUk}, ${branch.cityNameUk}: USD ${formatRate(usd.buyRate)} / ${formatRate(usd.sellRate)} ₴. Графік роботи, маршрут та індекс актуальності.`
     : `Курс валют, графік роботи та маршрут до відділення ${branch.networkName} (${branch.addressUk}).`;

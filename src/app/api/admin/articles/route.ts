@@ -7,8 +7,10 @@ import {
   getAllArticlesAdmin,
   moderateArticle,
 } from '@/lib/data/articles';
-import { sendChannelPost } from '@/lib/telegram';
-import { formatArticleThreadsPost, publishThreadsPostWithReply } from '@/lib/threads';
+import { sendChannelArticlePost } from '@/lib/telegram';
+import { formatArticleThreadsConversation, publishThreadsConversation } from '@/lib/threads';
+
+export const maxDuration = 60;
 
 const createSchema = z.object({
   title: z.string().trim().min(5).max(160),
@@ -28,17 +30,10 @@ const moderateSchema = z.object({
 async function postArticleToChannel(article: {
   title: string;
   excerpt: string;
+  content?: string;
   slug: string;
 }) {
-  return sendChannelPost(
-    [
-      `📰 ${article.title}`,
-      '',
-      article.excerpt,
-      '',
-      `👉 Читати повністю: https://kursradar.com.ua/news/${article.slug}`,
-    ].join('\n')
-  );
+  return sendChannelArticlePost(article);
 }
 
 export async function GET() {
@@ -79,7 +74,7 @@ export async function POST(request: Request) {
     if (parsed.data.publishNow) {
       const [tg, th] = await Promise.all([
         postArticleToChannel(article).catch(() => ({ sent: false })),
-        publishThreadsPostWithReply(formatArticleThreadsPost(article)).catch(() => ({
+        publishThreadsConversation(formatArticleThreadsConversation(article)).catch(() => ({
           sent: false,
         })),
       ]);
@@ -126,7 +121,7 @@ export async function PATCH(request: Request) {
       if (!target) {
         return NextResponse.json({ error: 'Статтю не знайдено' }, { status: 404 });
       }
-      const th = await publishThreadsPostWithReply(formatArticleThreadsPost(target));
+      const th = await publishThreadsConversation(formatArticleThreadsConversation(target));
       return NextResponse.json({ ok: true, threadsSent: th.sent, reason: th.reason });
     }
 
@@ -144,7 +139,7 @@ export async function PATCH(request: Request) {
       if (target) {
         const [tg, th] = await Promise.all([
           postArticleToChannel(target).catch(() => ({ sent: false })),
-          publishThreadsPostWithReply(formatArticleThreadsPost(target)).catch(() => ({
+          publishThreadsConversation(formatArticleThreadsConversation(target)).catch(() => ({
             sent: false,
           })),
         ]);

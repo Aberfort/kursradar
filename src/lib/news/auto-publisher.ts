@@ -2,9 +2,15 @@ import { and, desc, eq, gte, isNotNull } from 'drizzle-orm';
 import { getDb } from '@/db';
 import { articles } from '@/db/schema';
 import { createArticle, type ArticleCategory } from '@/lib/data/articles';
-import { getBenchmarks, getBranchesForCity } from '@/lib/data/repository';
-import { sendAdminAlert, sendChannelPost } from '@/lib/telegram';
-import { formatArticleThreadsPost, publishThreadsPostWithReply } from '@/lib/threads';
+import { getCityMarketSummaries } from '@/lib/data/city-summaries';
+import { getBenchmarks, recordSyncLog } from '@/lib/data/repository';
+import { getKyivClock } from '@/lib/digest';
+import { sendAdminAlert, sendChannelArticlePost } from '@/lib/telegram';
+import {
+  formatArticleThreadsConversation,
+  publishThreadsConversation,
+  type ThreadsPublishResult,
+} from '@/lib/threads';
 import { formatRate } from '@/lib/utils';
 
 interface RssFeedSource {
@@ -17,34 +23,18 @@ interface ParsedRssItem {
   title: string;
   link: string;
   description: string;
+  fullTextSnippet?: string;
   pubDate: Date;
 }
 
 const RSS_SOURCES: RssFeedSource[] = [
   { name: 'Finance.ua', url: 'https://news.finance.ua/ua/rss' },
   { name: 'Економічна правда', url: 'https://www.epravda.com.ua/rss/news/' },
-];
-
-const FX_KEYWORDS = [
-  'долар',
-  'євро',
-  'курс',
-  'нбу',
-  'валют',
-  'гривн',
-  'обмін',
-  'міжбанк',
-  'інфляц',
-  'обліков',
-  'резерв',
-  'готівк',
-  'приватбанк',
-  'monobank',
-  'нацбанк',
+  { name: 'Мінфін', url: 'https://minfin.com.ua/ua/rss/' },
 ];
 
 const MAX_AUTO_PER_24H = 2;
-const MIN_COOLDOWN_HOURS = 8;
+const MIN_COOLDOWN_HOURS = 7;
 
 function decodeEntities(str: string): string {
   return str
@@ -52,6 +42,12 @@ function decodeEntities(str: string): string {
     .replace(/&quot;/g, '"')
     .replace(/&apos;/g, "'")
     .replace(/&#39;/g, "'")
+    .replace(/&#039;/g, "'")
+    .replace(/&#8217;/g, '’')
+    .replace(/&#8211;/g, '–')
+    .replace(/&#8212;/g, '—')
+    .replace(/&#171;/g, '«')
+    .replace(/&#187;/g, '»')
     .replace(/&laquo;/g, '«')
     .replace(/&raquo;/g, '»')
     .replace(/&ndash;/g, '–')
@@ -78,6 +74,7 @@ function parseRssXml(xml: string, sourceName: string): ParsedRssItem[] {
     const title = extractTag(block, 'title');
     const link = extractTag(block, 'link');
     const description = extractTag(block, 'description');
+    const contentEncoded = extractTag(block, 'content:encoded') || extractTag(block, 'fulltext');
     const pubRaw = extractTag(block, 'pubDate');
     if (!title || !link) continue;
 
@@ -87,6 +84,7 @@ function parseRssXml(xml: string, sourceName: string): ParsedRssItem[] {
       title,
       link,
       description,
+      fullTextSnippet: contentEncoded.length > description.length ? contentEncoded : undefined,
       pubDate: Number.isNaN(pubDate.getTime()) ? new Date() : pubDate,
     });
   }
@@ -111,7 +109,7 @@ const STRONG_TITLE_FX_KEYWORDS = [
   'макрофін',
 ];
 
-const CURRENCY_MENTION_KEYWORDS = ['долар', 'євро', 'злотий'];
+const CURRENCY_MENTION_KEYWORDS = ['долар', 'євро', 'злотий', 'франк', 'фунт'];
 
 const MARKET_CONTEXT_KEYWORDS = [
   'україн',
@@ -137,6 +135,9 @@ const OFFTOPIC_TITLE_PATTERNS = [
   'netflix',
   'google оштраф',
   'apple оштраф',
+  'кримінал',
+  'хабар',
+  'дтп',
 ];
 
 function isRelevantFxNews(item: ParsedRssItem): boolean {
@@ -156,6 +157,68 @@ function isRelevantFxNews(item: ParsedRssItem): boolean {
   }
 
   return false;
+}
+
+const BOILERPLATE_PATTERNS = [
+  /читайте також/i,
+  /підписуйтесь на/i,
+  /підпишіться на/i,
+  /слідкуйте за нами/i,
+  /усі права захищен/i,
+  /використання матеріалів/i,
+  /реклама на сайті/i,
+  /cookie/i,
+  /telegram-канал/i,
+  /наш телеграм/i,
+];
+
+/**
+ * Завантажує повний текст першоджерела (абзаци статті), щоб формувати повноцінний матеріал,
+ * а не коротку RSS-замітку з 1–2 речень.
+ */
+async function fetchSourceArticleParagraphs(url: string): Promise<string[]> {
+  try {
+    const res = await fetch(url, {
+      headers: {
+        'User-Agent':
+          'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36',
+        Accept: 'text/html,application/xhtml+xml',
+      },
+      signal: AbortSignal.timeout(8500),
+      cache: 'no-store',
+    });
+    if (!res.ok) return [];
+    const html = await res.text();
+
+    // Прибираємо службові блоки
+    const stripped = html
+      .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+      .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+      .replace(/<noscript[\s\S]*?<\/noscript>/gi, ' ')
+      .replace(/<svg[\s\S]*?<\/svg>/gi, ' ')
+      .replace(/<(nav|footer|header|aside|form)\b[\s\S]*?<\/\1>/gi, ' ');
+
+    // Пріоритезуємо вміст <article>, якщо він є
+    const articleMatch = stripped.match(/<article\b[^>]*>([\s\S]*?)<\/article>/i);
+    const scope = articleMatch ? articleMatch[1] : stripped;
+
+    const paragraphs: string[] = [];
+    const seen = new Set<string>();
+    for (const pm of scope.matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/gi)) {
+      const clean = decodeEntities(pm[1]);
+      if (clean.length < 55 || clean.length > 900) continue;
+      if (BOILERPLATE_PATTERNS.some((re) => re.test(clean))) continue;
+      const key = clean.slice(0, 60).toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      paragraphs.push(clean);
+      if (paragraphs.length >= 12) break;
+    }
+
+    return paragraphs;
+  } catch {
+    return [];
+  }
 }
 
 function cleanHeadline(rawTitle: string): string {
@@ -178,13 +241,11 @@ function hasHighOverlap(a: string, b: string): boolean {
   const wb = significantWords(b);
   if (wa.length === 0 || wb.length === 0) return false;
 
-  // Перевірка спільного початку (перші 5 значущих слів)
   const headA = new Set(wa.slice(0, 5));
   const headB = wb.slice(0, 6);
   const headMatches = headB.filter((w) => headA.has(w)).length;
   if (headMatches >= Math.min(3, headA.size)) return true;
 
-  // Загальний Jaccard / перекриття коротшого тексту
   const setA = new Set(wa);
   const setB = new Set(wb);
   let common = 0;
@@ -195,192 +256,536 @@ function hasHighOverlap(a: string, b: string): boolean {
   return minLen > 0 && common / minLen >= 0.55;
 }
 
-function buildNonRedundantExcerpt(
-  title: string,
-  description: string,
-  market: Awaited<ReturnType<typeof getLiveMarketSnapshot>>
-): string {
-  const cleanDesc = description.replace(/\s+/g, ' ').trim();
-
-  // Якщо опис не повторює заголовок — використовуємо його
-  if (cleanDesc.length >= 45 && !hasHighOverlap(title, cleanDesc)) {
-    return cleanDesc.slice(0, 300);
-  }
-
-  // Якщо в описі кілька речень — беремо ті, що не дублюють заголовок
-  const sentences = cleanDesc
-    .split(/(?<=[.!?])\s+/)
-    .map((s) => s.trim())
-    .filter((s) => s.length >= 25);
-
-  const nonOverlapping = sentences.filter((s) => !hasHighOverlap(title, s));
-  if (nonOverlapping.length > 0) {
-    return nonOverlapping.join(' ').slice(0, 300);
-  }
-
-  // Фолбек: генеруємо окремий лід під кутом валютного ринку без тавтології
-  const rateHint =
-    market.cashUsdBuy && market.cashUsdSell
-      ? `Станом на зараз у Києві готівковий долар торгується по ${formatRate(market.cashUsdBuy)}/${formatRate(market.cashUsdSell)} ₴${market.nbuEur ? `, офіційний курс євро НБУ — ${formatRate(market.nbuEur)} ₴` : ''}.`
-      : 'Розбираємо вплив події на готівковий ринок валют та актуальні котирування в обмінниках України.';
-
-  return `Що ця новина означає для валютного ринку та курсу гривні. ${rateHint}`.slice(0, 300);
-}
-
-function detectCategory(item: ParsedRssItem): ArticleCategory {
-  const text = `${item.title} ${item.description}`.toLowerCase();
+function detectCategory(item: ParsedRssItem, bodyText: string): ArticleCategory {
+  const text = `${item.title} ${item.description} ${bodyText.slice(0, 400)}`.toLowerCase();
   if (text.includes('нбу') || text.includes('нацбанк') || text.includes('обліков')) {
     return 'nbu';
   }
-  if (text.includes('порад') || text.includes('як ') || text.includes('обмін')) {
+  if (text.includes('порад') || text.includes('як ') || text.includes('обмінник')) {
     return 'tips';
   }
   return 'market';
 }
 
-async function getLiveMarketSnapshot() {
-  const [benchmarks, kyivBranches] = await Promise.all([
+interface LiveMarketSnapshot {
+  nbuUsd: number | null;
+  nbuEur: number | null;
+  privatUsdBuy: number | null;
+  privatUsdSell: number | null;
+  monoUsdBuy: number | null;
+  monoUsdSell: number | null;
+  cashUsdBuy: number | null;
+  cashUsdSell: number | null;
+  cashEurBuy: number | null;
+  cashEurSell: number | null;
+  topCities: Array<{
+    nameUk: string;
+    slug: string;
+    usdBuy: number | null;
+    usdSell: number | null;
+    eurSell: number | null;
+  }>;
+  marketLine: string;
+}
+
+async function getLiveMarketSnapshot(): Promise<LiveMarketSnapshot> {
+  const [benchmarks, citySummaries] = await Promise.all([
     getBenchmarks().catch(() => []),
-    getBranchesForCity({ citySlug: 'kyiv' }).catch(() => []),
+    getCityMarketSummaries().catch(() => ({ cities: [], summaries: [], branchesByCity: {} })),
   ]);
 
   const nbuUsd = benchmarks.find((b) => b.providerKey === 'nbu' && b.currencyCode === 'USD');
   const nbuEur = benchmarks.find((b) => b.providerKey === 'nbu' && b.currencyCode === 'EUR');
+  const privatUsd = benchmarks.find(
+    (b) => b.providerKey === 'privatbank' && b.currencyCode === 'USD'
+  );
+  const monoUsd = benchmarks.find(
+    (b) => b.providerKey === 'monobank' && b.currencyCode === 'USD'
+  );
 
-  const usdRates = kyivBranches
-    .map((b) => b.rates.find((r) => r.currencyCode === 'USD'))
-    .filter((r): r is NonNullable<typeof r> => Boolean(r));
-  const eurRates = kyivBranches
-    .map((b) => b.rates.find((r) => r.currencyCode === 'EUR'))
-    .filter((r): r is NonNullable<typeof r> => Boolean(r));
+  const kyiv = citySummaries.summaries.find((s) => s.city.slug === 'kyiv');
+  const topCities = citySummaries.summaries.slice(0, 5).map((s) => ({
+    nameUk: s.city.nameUk,
+    slug: s.city.slug,
+    usdBuy: s.bestUsdBuy,
+    usdSell: s.bestUsdSell,
+    eurSell: s.bestEurSell,
+  }));
+
+  const cashUsdBuy = kyiv?.bestUsdBuy ?? null;
+  const cashUsdSell = kyiv?.bestUsdSell ?? null;
+  const cashEurBuy = kyiv?.bestEurBuy ?? null;
+  const cashEurSell = kyiv?.bestEurSell ?? null;
+
+  const marketLineParts: string[] = [];
+  if (nbuUsd) {
+    marketLineParts.push(
+      `НБУ: USD ${formatRate(nbuUsd.buyRate)} ₴${nbuEur ? ` • EUR ${formatRate(nbuEur.buyRate)} ₴` : ''}`
+    );
+  }
+  if (cashUsdBuy && cashUsdSell) {
+    marketLineParts.push(
+      `Готівка Київ: USD ${formatRate(cashUsdBuy)}/${formatRate(cashUsdSell)} ₴`
+    );
+  }
 
   return {
     nbuUsd: nbuUsd?.buyRate ?? null,
     nbuEur: nbuEur?.buyRate ?? null,
-    cashUsdBuy: usdRates.length ? Math.max(...usdRates.map((r) => r.buyRate)) : null,
-    cashUsdSell: usdRates.length ? Math.min(...usdRates.map((r) => r.sellRate)) : null,
-    cashEurSell: eurRates.length ? Math.min(...eurRates.map((r) => r.sellRate)) : null,
+    privatUsdBuy: privatUsd?.buyRate ?? null,
+    privatUsdSell: privatUsd?.sellRate ?? null,
+    monoUsdBuy: monoUsd?.buyRate ?? null,
+    monoUsdSell: monoUsd?.sellRate ?? null,
+    cashUsdBuy,
+    cashUsdSell,
+    cashEurBuy,
+    cashEurSell,
+    topCities,
+    marketLine:
+      marketLineParts.join(' | ') ||
+      'Моніторинг готівкових курсів у 20 містах України — kursradar.com.ua',
   };
 }
 
-async function rewriteWithGemini(
-  item: ParsedRssItem,
-  marketContext: string
-): Promise<{ title: string; excerpt: string; content: string } | null> {
-  const apiKey = process.env.GEMINI_API_KEY?.trim();
-  if (!apiKey) return null;
+interface GeneratedEditorialPackage {
+  title: string;
+  excerpt: string;
+  content: string;
+  telegramHighlights: string[];
+  threadsHook: string;
+  threadsInsight: string;
+  aiProvider: string | null;
+}
 
-  const prompt = [
-    'Ти — фінансовий редактор українського сервісу моніторингу обмінників КурсРадар (kursradar.com.ua).',
-    'Зроби якісний, унікальний український рерайт фінансової новини на основі фактів нижче (без вигадування цифр і без копіювання речень дослівно).',
-    'Поверни ТІЛЬКИ валідний JSON у форматі: {"title":"...","excerpt":"...","content":"..."}.',
-    'Вимоги:',
-    '- title: 45–100 символів, інформативний SEO-заголовок українською без клікбейт-хвостів на кшталт "— деталі".',
-    '- excerpt: 1–2 речення (120–240 символів) для анонсу. ЗАБОРОНЕНО починати excerpt тими самими словами, що й title, або повторювати заголовок — подай інший кут (наслідок, деталі або вплив на курс гривні).',
-    '- content: 3–4 абзаци, розділені порожнім рядком, з 1–2 підзаголовками формату "## Підзаголовок". ЗАБОРОНЕНО дублювати excerpt у першому абзаці content. Додай короткий контекст поточного готівкового ринку з наданих цифр, і в кінці рядок "За матеріалами ' +
-      item.sourceName +
-      '."',
-    '',
-    `Оригінальний заголовок: ${item.title}`,
-    `Короткий опис джерела: ${item.description}`,
-    `Актуальний ринковий контекст КурсРадар: ${marketContext}`,
-  ].join('\n');
-
+function parseEditorialJson(rawText: string, providerLabel: string): GeneratedEditorialPackage | null {
   try {
-    const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: prompt }] }],
-          generationConfig: { responseMimeType: 'application/json', temperature: 0.5 },
-        }),
-        signal: AbortSignal.timeout(15000),
-      }
-    );
-    if (!res.ok) return null;
-    const json = (await res.json()) as {
-      candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
-    };
-    const rawText = json.candidates?.[0]?.content?.parts?.[0]?.text;
-    if (!rawText) return null;
-    const parsed = JSON.parse(rawText) as {
+    const cleaned = rawText
+      .trim()
+      .replace(/^```(?:json)?\s*/i, '')
+      .replace(/\s*```$/i, '')
+      .trim();
+    const parsed = JSON.parse(cleaned) as {
       title?: string;
       excerpt?: string;
       content?: string;
+      telegramHighlights?: string[];
+      threadsHook?: string;
+      threadsInsight?: string;
     };
-    if (!parsed.title || !parsed.excerpt || !parsed.content) return null;
+
+    if (
+      !parsed.title ||
+      !parsed.excerpt ||
+      !parsed.content ||
+      parsed.content.trim().length < 700
+    ) {
+      return null;
+    }
+
     return {
       title: parsed.title.trim().slice(0, 155),
-      excerpt: parsed.excerpt.trim().slice(0, 340),
+      excerpt: parsed.excerpt.trim().slice(0, 330),
       content: parsed.content.trim(),
+      telegramHighlights: Array.isArray(parsed.telegramHighlights)
+        ? parsed.telegramHighlights
+            .map((s) => String(s).trim())
+            .filter((s) => s.length >= 20)
+            .slice(0, 3)
+        : [],
+      threadsHook: (parsed.threadsHook ?? '').trim().slice(0, 480),
+      threadsInsight: (parsed.threadsInsight ?? '').trim().slice(0, 480),
+      aiProvider: providerLabel,
     };
   } catch {
     return null;
   }
 }
 
-function buildEditorialDigest(
+function buildAiEditorialPrompt(
   item: ParsedRssItem,
-  market: Awaited<ReturnType<typeof getLiveMarketSnapshot>>
-): { title: string; excerpt: string; content: string } {
-  const title = cleanHeadline(item.title).slice(0, 155);
-  const cleanSummary =
-    item.description.length >= 40
-      ? item.description.replace(/\s+/g, ' ').trim()
-      : '';
-  const excerpt = buildNonRedundantExcerpt(title, item.description, market);
+  sourceParagraphs: string[],
+  market: LiveMarketSnapshot
+): string {
+  const fullFacts =
+    sourceParagraphs.length > 0
+      ? sourceParagraphs.join('\n\n').slice(0, 4200)
+      : [item.description, item.fullTextSnippet].filter(Boolean).join('\n\n').slice(0, 2500);
 
-  const marketLines: string[] = [];
+  const citySummary = market.topCities
+    .filter((c) => c.usdBuy && c.usdSell)
+    .map((c) => `${c.nameUk}: ${formatRate(c.usdBuy!)}/${formatRate(c.usdSell!)} ₴`)
+    .join('; ');
+
+  const marketFacts = [
+    market.nbuUsd ? `Офіційний курс НБУ: USD ${formatRate(market.nbuUsd)} ₴` : null,
+    market.nbuEur ? `EUR НБУ: ${formatRate(market.nbuEur)} ₴` : null,
+    market.privatUsdBuy && market.privatUsdSell
+      ? `ПриватБанк готівка USD: ${formatRate(market.privatUsdBuy)}/${formatRate(market.privatUsdSell)} ₴`
+      : null,
+    market.monoUsdBuy && market.monoUsdSell
+      ? `Monobank картки USD: ${formatRate(market.monoUsdBuy)}/${formatRate(market.monoUsdSell)} ₴`
+      : null,
+    citySummary ? `Готівкові обмінники зараз (USD купівля/продаж): ${citySummary}` : null,
+    market.cashEurBuy && market.cashEurSell
+      ? `Готівковий EUR Київ: ${formatRate(market.cashEurBuy)}/${formatRate(market.cashEurSell)} ₴`
+      : null,
+  ]
+    .filter(Boolean)
+    .join('. ');
+
+  return [
+    'Ти — головний фінансовий аналітик та редактор українського медіа-сервісу КурсРадар (kursradar.com.ua).',
+    'Напиши ПОВНОЦІННУ, глибоку, авторську аналітичну статтю українською мовою на основі фактів першоджерела та актуальних цифр валютного ринку.',
+    'Поверни ТІЛЬКИ валідний JSON без markdown-обгорток у форматі:',
+    '{"title":"...","excerpt":"...","content":"...","telegramHighlights":["...","..."],"threadsHook":"...","threadsInsight":"..."}',
+    '',
+    'Суворі вимоги до якості:',
+    '1. title (55–105 символів): сильний журналістський SEO-заголовок українською без клікбейту ("— деталі", "ШОК"). Не вигадуй цифр, яких немає у фактах.',
+    '2. excerpt (140–250 символів, 2 речення): самостійний лід-анонс. ЗАБОРОНЕНО починати тими ж словами, що й title, або переказувати заголовок — розкрий головний наслідок для гривні чи гаманця.',
+    '3. content (мінімум 1800–3200 символів, 5–7 повноцінних абзаців, розділених подвійним переносом \\n\\n):',
+    '   - Перший абзац одразу вводить у контекст події та ключові цифри (НЕ повторюючи дослівно excerpt).',
+    '   - Далі 2–3 змістовні підзаголовки формату "## Підзаголовок" (наприклад, розбір причин і фактів із джерела, аналіз реакції готівкового ринку України з реальними цифрами НБУ й обмінників Києва/Львова/регіонів, та блок "## Що це означає для українців" зі списком із 3 практичних порад формату "- ...").',
+    `   - Останній рядок статті: "За матеріалами ${item.sourceName}."`,
+    '4. telegramHighlights: масив із 2–3 коротких конкретних тез (по 45–125 символів кожна) для посту в Telegram-каналі.',
+    '5. threadsHook (220–420 символів): перший пост для розмови у Threads! Напиши живою, людяною мовою як фінансовий оглядач у Threads (гострий факт/цифра, не сухий пресреліз, БЕЗ жодних URL-посилань), заверши фразою-містком на кшталт "Розклали коротко в гілці, що це означає для курсу гривні 👇🧵".',
+    '6. threadsInsight (220–430 символів): другий пост у гілці Threads (reply). Коротко 2 інсайти + поточний живий курс готівкового долара з контексту + відкрите дискусійне запитання до читачів у кінці (щоб люди відповідали в коментарях 👇). БЕЗ URL-посилань.',
+    '',
+    `Заголовок джерела (${item.sourceName}): ${item.title}`,
+    `Опис RSS: ${item.description}`,
+    `Повний фактаж зі сторінки джерела:\n${fullFacts}`,
+    `Живі котирування КурсРадар просто зараз:\n${marketFacts}`,
+  ].join('\n');
+}
+
+async function generateEditorialWithAi(
+  item: ParsedRssItem,
+  sourceParagraphs: string[],
+  market: LiveMarketSnapshot,
+  oidcToken?: string | null
+): Promise<GeneratedEditorialPackage | null> {
+  const prompt = buildAiEditorialPrompt(item, sourceParagraphs, market);
+
+  // 1. Vercel AI Gateway (OIDC на проді Vercel або AI_GATEWAY_API_KEY)
+  const gatewayToken =
+    process.env.AI_GATEWAY_API_KEY?.trim() ||
+    oidcToken?.trim() ||
+    process.env.VERCEL_OIDC_TOKEN?.trim();
+
+  if (gatewayToken) {
+    try {
+      const model = process.env.AI_GATEWAY_MODEL?.trim() || 'google/gemini-2.5-flash';
+      const res = await fetch('https://ai-gateway.vercel.sh/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${gatewayToken}`,
+        },
+        body: JSON.stringify({
+          model,
+          temperature: 0.45,
+          response_format: { type: 'json_object' },
+          messages: [{ role: 'user', content: prompt }],
+        }),
+        signal: AbortSignal.timeout(22_000),
+      });
+      if (res.ok) {
+        const json = (await res.json()) as {
+          choices?: Array<{ message?: { content?: string } }>;
+        };
+        const raw = json.choices?.[0]?.message?.content;
+        if (raw) {
+          const parsed = parseEditorialJson(raw, `Vercel AI Gateway (${model})`);
+          if (parsed) return parsed;
+        }
+      }
+    } catch {
+      // Переходимо до наступного провайдера
+    }
+  }
+
+  // 2. Прямий Google Gemini API (якщо задано GEMINI_API_KEY)
+  const geminiKey = process.env.GEMINI_API_KEY?.trim();
+  if (geminiKey) {
+    try {
+      const res = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${geminiKey}`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: prompt }] }],
+            generationConfig: { responseMimeType: 'application/json', temperature: 0.45 },
+          }),
+          signal: AbortSignal.timeout(22_000),
+        }
+      );
+      if (res.ok) {
+        const json = (await res.json()) as {
+          candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+        };
+        const raw = json.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (raw) {
+          const parsed = parseEditorialJson(raw, 'Gemini 2.5 Flash');
+          if (parsed) return parsed;
+        }
+      }
+    } catch {
+      // Переходимо до наступного провайдера
+    }
+  }
+
+  // 3. OpenAI API (якщо задано OPENAI_API_KEY)
+  const openaiKey = process.env.OPENAI_API_KEY?.trim();
+  if (openaiKey) {
+    try {
+      const res = await fetch('https://api.openai.com/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${openaiKey}`,
+        },
+        body: JSON.stringify({
+          model: 'gpt-4o-mini',
+          temperature: 0.45,
+          response_format: { type: 'json_object' },
+          messages: [{ role: 'user', content: prompt }],
+        }),
+        signal: AbortSignal.timeout(22_000),
+      });
+      if (res.ok) {
+        const json = (await res.json()) as {
+          choices?: Array<{ message?: { content?: string } }>;
+        };
+        const raw = json.choices?.[0]?.message?.content;
+        if (raw) {
+          const parsed = parseEditorialJson(raw, 'OpenAI gpt-4o-mini');
+          if (parsed) return parsed;
+        }
+      }
+    } catch {
+      // Фолбек на повноцінний редакційний конструктор
+    }
+  }
+
+  return null;
+}
+
+function buildNonRedundantExcerpt(
+  title: string,
+  description: string,
+  paragraphs: string[],
+  market: LiveMarketSnapshot
+): string {
+  const cleanDesc = description.replace(/\s+/g, ' ').trim();
+  if (cleanDesc.length >= 60 && !hasHighOverlap(title, cleanDesc)) {
+    return cleanDesc.slice(0, 280);
+  }
+
+  const candidateParagraph = paragraphs.find(
+    (p) => p.length >= 70 && !hasHighOverlap(title, p)
+  );
+  if (candidateParagraph) {
+    const twoSentences = candidateParagraph
+      .split(/(?<=[.!?])\s+/)
+      .slice(0, 2)
+      .join(' ')
+      .trim();
+    if (twoSentences.length >= 60) {
+      return twoSentences.slice(0, 280);
+    }
+  }
+
+  const rateHint =
+    market.cashUsdBuy && market.cashUsdSell
+      ? `На готівковому ринку Києва долар зараз котирується по ${formatRate(market.cashUsdBuy)}/${formatRate(market.cashUsdSell)} ₴${market.nbuUsd ? ` при офіційному курсі НБУ ${formatRate(market.nbuUsd)} ₴` : ''}.`
+      : 'Аналізуємо ключові цифри події та поточну реакцію готівкових обмінників у регіонах України.';
+
+  return `Розбираємо деталі події та її вплив на валютний ринок України. ${rateHint}`.slice(
+    0,
+    280
+  );
+}
+
+/**
+ * Повноцінний багатосекційний редакційний матеріал на основі витягнутих абзаців джерела
+ * та живих котирувань НБУ, банків і обмінників 5 найбільших міст України.
+ */
+function buildFullStructuredArticle(
+  item: ParsedRssItem,
+  sourceParagraphs: string[],
+  market: LiveMarketSnapshot,
+  category: ArticleCategory
+): GeneratedEditorialPackage {
+  const title = cleanHeadline(item.title).slice(0, 155);
+  const excerpt = buildNonRedundantExcerpt(title, item.description, sourceParagraphs, market);
+
+  // Відбираємо змістовні абзаци з повного тексту джерела, які не дублюють лід
+  const bodyParagraphs = sourceParagraphs.filter(
+    (p) => !hasHighOverlap(excerpt, p) && !hasHighOverlap(title, p)
+  );
+  const cleanDesc = item.description.replace(/\s+/g, ' ').trim();
+  if (
+    bodyParagraphs.length === 0 &&
+    cleanDesc.length >= 45 &&
+    cleanDesc.toLowerCase() !== excerpt.toLowerCase()
+  ) {
+    bodyParagraphs.push(cleanDesc);
+  }
+
+  const spreadKop =
+    market.cashUsdBuy && market.cashUsdSell
+      ? Math.round((market.cashUsdSell - market.cashUsdBuy) * 100)
+      : null;
+  const nbuGapKop =
+    market.nbuUsd && market.cashUsdSell
+      ? Math.round((market.cashUsdSell - market.nbuUsd) * 100)
+      : null;
+
+  const sections: string[] = [];
+
+  // Секція 1: Розгорнутий виклад фактів події
+  if (bodyParagraphs.length > 0) {
+    sections.push(bodyParagraphs[0]);
+    if (bodyParagraphs.length > 1) {
+      sections.push('## Ключові деталі та контекст події');
+      sections.push(...bodyParagraphs.slice(1, 5));
+    }
+  } else {
+    sections.push(
+      `Нові сигнали на фінансовому ринку України («${title}») формують очікування учасників готівкового та безготівкового сегментів. Для приватних клієнтів і бізнесу головним індикатором залишається співвідношення між офіційним курсом регулятора та реальними цінниками легальних обмінних пунктів.`
+    );
+  }
+
+  // Секція 2: Глибокий зріз готівкового ринку України з реальними цифрами по містах
+  sections.push('## Ситуація на готівковому валютному ринку України');
+
+  const benchmarkSentences: string[] = [];
   if (market.nbuUsd) {
-    marketLines.push(
-      `Офіційний курс НБУ сьогодні: USD — ${formatRate(market.nbuUsd)} ₴${market.nbuEur ? `, EUR — ${formatRate(market.nbuEur)} ₴` : ''}.`
+    benchmarkSentences.push(
+      `За актуальними даними моніторингу КурсРадар, офіційний курс Національного банку України встановлено на рівні ${formatRate(market.nbuUsd)} ₴ за долар США${market.nbuEur ? ` та ${formatRate(market.nbuEur)} ₴ за євро` : ''}.`
+    );
+  }
+  if (market.privatUsdBuy && market.privatUsdSell) {
+    benchmarkSentences.push(
+      `У банківському сегменті готівкові каси ПриватБанку працюють у діапазоні ${formatRate(market.privatUsdBuy)} / ${formatRate(market.privatUsdSell)} ₴ за USD${market.monoUsdBuy && market.monoUsdSell ? `, тоді як карткові операції Monobank проходять по ${formatRate(market.monoUsdBuy)} / ${formatRate(market.monoUsdSell)} ₴` : ''}.`
     );
   }
   if (market.cashUsdBuy && market.cashUsdSell) {
-    marketLines.push(
-      `Найкращі пропозиції в готівкових обмінниках Києва на цей момент: купівля долара до ${formatRate(market.cashUsdBuy)} ₴, продаж — від ${formatRate(market.cashUsdSell)} ₴${market.cashEurSell ? ` (євро — від ${formatRate(market.cashEurSell)} ₴)` : ''}.`
+    benchmarkSentences.push(
+      `У ліцензованих небанківських пунктах обміну столиці найкращий курс купівлі долара сягає ${formatRate(market.cashUsdBuy)} ₴, а мінімальний курс продажу стартує від ${formatRate(market.cashUsdSell)} ₴${spreadKop !== null && spreadKop > 0 ? ` (робочий спред становить близько ${spreadKop} коп.)` : ''}${nbuGapKop !== null ? `, що відрізняється від офіційного орієнтиру НБУ на ${nbuGapKop >= 0 ? `+${nbuGapKop}` : nbuGapKop} коп.` : ''}.`
+    );
+  }
+  if (benchmarkSentences.length > 0) {
+    sections.push(benchmarkSentences.join(' '));
+  }
+
+  const regionalBullets = market.topCities
+    .filter((c) => c.usdBuy && c.usdSell)
+    .map(
+      (c) =>
+        `- ${c.nameUk}: готівковий USD ${formatRate(c.usdBuy!)} / ${formatRate(c.usdSell!)} ₴${c.eurSell ? ` (продаж EUR — від ${formatRate(c.eurSell)} ₴)` : ''}`
+    );
+  if (regionalBullets.length >= 2) {
+    sections.push(
+      'Поточна картина котирувань у найбільших містах України за даними легальних мереж ПОВ:',
+      regionalBullets.join('\n')
     );
   }
 
-  const contentParts: string[] = [];
+  // Секція 3: Практичні рекомендації залежно від рубрики
+  sections.push('## Що це означає на практиці при обміні валюти');
+  const practicalTips =
+    category === 'nbu'
+      ? [
+          '- Рішення та інтервенції НБУ передусім відіграють на міжбанку, а готівкові обмінники реагують зі зміщенням у кілька годин — уникайте імпульсивних угод на піку інформаційного шуму.',
+          '- Порівнюйте спред між купівлею та продажем: вузький спред (15–35 коп. на доларі) свідчить про спокійну ліквідність у місті, а різке розширення понад 60 коп. — про ситуативну волатильність.',
+          '- Для сум від $500–$1000 перевіряйте оптові тарифи на карті КурсРадар та надсилайте запит на фіксацію курсу перед візитом до каси.',
+        ]
+      : [
+          '- Зіставляйте готівковий курс не лише з касами великих банків, а й між кількома сусідніми мережами у вашому районі — різниця на $1000 часто становить 150–400 грн.',
+          '- Звертайте увагу на індекс актуальності котирування та позначку перевірки в реєстрі ПОВ НБУ на сторінці відділення.',
+          '- При обміні великих сум користуйтеся оптовим калькулятором і попередньо бронюйте курс, щоб зафіксувати наявність потрібних купюр у касі.',
+        ];
+  sections.push(practicalTips.join('\n'));
+  sections.push(`За матеріалами ${item.sourceName}.`);
 
-  // Додаємо детальний опис першоджерела в тіло статті, лише якщо він не дублює excerpt
-  if (cleanSummary && cleanSummary.toLowerCase() !== excerpt.toLowerCase()) {
-    contentParts.push('## Суть події', cleanSummary);
+  const highlights: string[] = [];
+  if (bodyParagraphs[0]) {
+    const firstSent = bodyParagraphs[0].split(/(?<=[.!?])\s+/)[0]?.trim();
+    if (firstSent && firstSent.length >= 30) highlights.push(firstSent.slice(0, 140));
+  }
+  if (market.cashUsdBuy && market.cashUsdSell) {
+    highlights.push(
+      `Готівковий USD у Києві зараз: ${formatRate(market.cashUsdBuy)} / ${formatRate(market.cashUsdSell)} ₴${spreadKop ? ` (спред ~${spreadKop} коп.)` : ''}`
+    );
+  }
+  if (market.nbuUsd) {
+    highlights.push(
+      `Офіційний курс НБУ: USD ${formatRate(market.nbuUsd)} ₴${market.nbuEur ? `, EUR ${formatRate(market.nbuEur)} ₴` : ''}`
+    );
   }
 
-  contentParts.push(
-    '## Контекст готівкового ринку України',
-    marketLines.length > 0
-      ? marketLines.join(' ')
-      : 'Актуальні роздрібні та оптові курси в обмінниках 20 міст України оновлюються на КурсРадар кожні 30 хвилин.',
-    '## На що звернути увагу при обміні',
-    '- Порівнюйте роздрібний та оптовий курс (від $500–$1000 спред зазвичай на 5–15 коп. вигідніший).\n- Перевіряйте час останньої перевірки курсу каси перед візитом.\n- Перед поїздкою надішліть запит на підтвердження курсу та наявності готівки на сторінці обраного відділення (остаточний курс на касі може відрізнятися до моменту підтвердження).',
-    `За матеріалами ${item.sourceName}.`
-  );
+  const threadsHook = [
+    `💬 ${title}`,
+    '',
+    excerpt,
+    '',
+    'Зібрали ключові деталі та подивилися, як реагує готівковий курс в обмінниках 👇🧵',
+  ].join('\n');
+
+  const threadsInsight = [
+    'Що зараз по цифрах на готівковому ринку:',
+    ...(highlights.slice(0, 2).map((h) => `• ${h}`)),
+    '',
+    'Як думаєте, куди рушить готівкова гривня найближчими днями — триматиметься коридору чи буде рух? Діліться думками 👇',
+  ].join('\n');
 
   return {
     title,
     excerpt,
-    content: contentParts.join('\n\n'),
+    content: sections.join('\n\n'),
+    telegramHighlights: highlights.slice(0, 3),
+    threadsHook,
+    threadsInsight,
+    aiProvider: null,
   };
 }
 
 export interface AutoNewsSyncResult {
   published: boolean;
+  skipped?: boolean;
   reason: string;
-  article?: { id: number; slug: string; title: string; rewrittenWithAi: boolean };
+  telegram?: { sent: boolean; withPhoto?: boolean; reason?: string };
+  threads?: ThreadsPublishResult;
+  article?: {
+    id: number;
+    slug: string;
+    title: string;
+    rewrittenWithAi: boolean;
+    aiProvider: string | null;
+    contentLength: number;
+  };
 }
 
 export async function runAutoNewsPublish(options?: {
   force?: boolean;
   autoPublish?: boolean;
+  oidcToken?: string | null;
 }): Promise<AutoNewsSyncResult> {
   const db = getDb();
   if (!db) {
     return { published: false, reason: 'База даних недоступна' };
+  }
+
+  const clock = getKyivClock();
+
+  // Нічний запобіжник для автоматичних запусків: публікуємо статті лише в денний час (08:30 – 21:30 за Києвом)
+  if (!options?.force && (clock.totalMinutes < 8 * 60 + 30 || clock.totalMinutes > 21 * 60 + 30)) {
+    return {
+      published: false,
+      skipped: true,
+      reason: `Нічне вікно тиші (${clock.timeLabel} за Києвом; автопублікація статей активна з 08:30 до 21:30)`,
+    };
   }
 
   // 1. Антиспам-перевірка частоти публікацій (якщо не примусовий запуск з адмінки)
@@ -389,12 +794,19 @@ export async function runAutoNewsPublish(options?: {
     const recentAuto = await db
       .select({ id: articles.id, createdAt: articles.createdAt })
       .from(articles)
-      .where(and(isNotNull(articles.sourceUrl), gte(articles.createdAt, dayAgo)))
+      .where(
+        and(
+          isNotNull(articles.sourceUrl),
+          eq(articles.status, 'published'),
+          gte(articles.createdAt, dayAgo)
+        )
+      )
       .orderBy(desc(articles.createdAt));
 
     if (recentAuto.length >= MAX_AUTO_PER_24H) {
       return {
         published: false,
+        skipped: true,
         reason: `Досягнуто денний ліміт автопублікацій (${MAX_AUTO_PER_24H}/добу)`,
       };
     }
@@ -405,6 +817,7 @@ export async function runAutoNewsPublish(options?: {
       if (hoursSinceLast < MIN_COOLDOWN_HOURS) {
         return {
           published: false,
+          skipped: true,
           reason: `Інтервал між автопублікаціями — щонайменше ${MIN_COOLDOWN_HOURS} год (минуло ${hoursSinceLast.toFixed(1)} год)`,
         };
       }
@@ -416,7 +829,7 @@ export async function runAutoNewsPublish(options?: {
     RSS_SOURCES.map(async (src) => {
       const res = await fetch(src.url, {
         headers: { 'User-Agent': 'Mozilla/5.0 (compatible; KursRadarBot/1.0)' },
-        signal: AbortSignal.timeout(10000),
+        signal: AbortSignal.timeout(10_000),
         cache: 'no-store',
       });
       if (!res.ok) throw new Error(`${src.name} HTTP ${res.status}`);
@@ -434,7 +847,7 @@ export async function runAutoNewsPublish(options?: {
     return { published: false, reason: 'Не знайдено свіжих валютних новин у RSS' };
   }
 
-  // 3. Відсіюємо вже опубліковані за sourceUrl
+  // 3. Відсіюємо вже опрацьовані за sourceUrl
   const existingUrls = new Set(
     (
       await db
@@ -451,20 +864,31 @@ export async function runAutoNewsPublish(options?: {
     return { published: false, reason: 'Усі релевантні новини з RSS вже опубліковано' };
   }
 
-  // 4. Формуємо текст (AI-рерайт через Gemini, якщо задано GEMINI_API_KEY, інакше редакційний дайджест із живими курсами)
-  const market = await getLiveMarketSnapshot();
-  const marketContext = `НБУ USD: ${market.nbuUsd ? formatRate(market.nbuUsd) : '—'} ₴, готівка Київ USD: ${market.cashUsdBuy ? formatRate(market.cashUsdBuy) : '—'}/${market.cashUsdSell ? formatRate(market.cashUsdSell) : '—'} ₴`;
+  // 4. Завантажуємо повні абзаци першоджерела + живий зріз ринку паралельно
+  const [sourceParagraphs, market] = await Promise.all([
+    fetchSourceArticleParagraphs(fresh.link),
+    getLiveMarketSnapshot(),
+  ]);
 
-  const aiDraft = await rewriteWithGemini(fresh, marketContext);
-  const draft = aiDraft ?? buildEditorialDigest(fresh, market);
+  const category = detectCategory(fresh, sourceParagraphs.join(' '));
 
-  const shouldPublishImmediately = Boolean(options?.autoPublish);
+  // 5. Авторська генерація повноцінної статті (Vercel AI Gateway / Gemini / OpenAI -> структурований аналітичний огляд)
+  const aiPkg = await generateEditorialWithAi(
+    fresh,
+    sourceParagraphs,
+    market,
+    options?.oidcToken
+  );
+  const pkg = aiPkg ?? buildFullStructuredArticle(fresh, sourceParagraphs, market, category);
+
+  // Автопостинг увімкнено за замовчуванням (вимкнути можна лише явно передавши autoPublish: false)
+  const shouldPublishImmediately = options?.autoPublish !== false;
 
   const created = await createArticle({
-    title: draft.title,
-    excerpt: draft.excerpt,
-    content: draft.content,
-    category: detectCategory(fresh),
+    title: pkg.title,
+    excerpt: pkg.excerpt,
+    content: pkg.content,
+    category,
     citySlug: null,
     authorType: 'admin',
     authorName: 'Редакція КурсРадар',
@@ -473,25 +897,55 @@ export async function runAutoNewsPublish(options?: {
     sourceName: fresh.sourceName,
   });
 
+  let tgOutcome: { sent: boolean; withPhoto?: boolean; reason?: string } | undefined;
+  let threadsOutcome: ThreadsPublishResult | undefined;
+
   if (shouldPublishImmediately) {
-    // Авторепост нової статті у Telegram-канал та Threads (якщо налаштовано)
-    await Promise.allSettled([
-      sendChannelPost(
-        [
-          `📰 ${created.title}`,
-          '',
-          created.excerpt,
-          '',
-          `👉 Читати повністю: https://kursradar.com.ua/news/${created.slug}`,
-        ].join('\n')
+    // Паралельна публікація: у Telegram-канал (із головною картинкою) + у Threads (гілка-розмова з 3 постів)
+    const [tgRes, thRes] = await Promise.all([
+      sendChannelArticlePost({
+        title: created.title,
+        excerpt: created.excerpt,
+        content: created.content,
+        slug: created.slug,
+        highlights: pkg.telegramHighlights,
+        marketLine: market.marketLine,
+      }).catch((err) => ({
+        sent: false,
+        reason: err instanceof Error ? err.message : 'Telegram error',
+      })),
+      publishThreadsConversation(
+        formatArticleThreadsConversation({
+          title: created.title,
+          excerpt: created.excerpt,
+          content: created.content,
+          slug: created.slug,
+          hookPost: pkg.threadsHook,
+          insightReply: pkg.threadsInsight,
+          marketLine: market.marketLine,
+        })
+      ).catch(
+        (err): ThreadsPublishResult => ({
+          sent: false,
+          reason: err instanceof Error ? err.message : 'Threads error',
+        })
       ),
-      publishThreadsPostWithReply(formatArticleThreadsPost(created)),
     ]);
+
+    tgOutcome = tgRes;
+    threadsOutcome = thRes;
+
+    await recordSyncLog({
+      adapterKey: 'auto_news',
+      status: tgRes.sent || thRes.sent ? 'success' : 'partial',
+      updatedCount: 1,
+      quarantinedCount: 0,
+      message: `Опубліковано «${created.title.slice(0, 70)}» (${pkg.aiProvider ?? 'редакційний огляд'}, ${created.content.length} симв. | TG: ${tgRes.sent ? 'ok' : 'fail'} | Threads: ${thRes.sent ? `${thRes.postIds?.length ?? 1} постів` : 'fail'})`,
+    }).catch(() => null);
   } else {
-    // Надсилаємо сповіщення адміну для перевірки перед публікацією
     await sendAdminAlert(
       [
-        '📰 Нова RSS-новина на модерацію',
+        '📰 Нова стаття на модерацію',
         `Заголовок: ${created.title}`,
         `Джерело: ${fresh.sourceName} (${fresh.link})`,
         'Перевірити та опублікувати: https://kursradar.com.ua/admin',
@@ -502,15 +956,31 @@ export async function runAutoNewsPublish(options?: {
   return {
     published: shouldPublishImmediately,
     reason: shouldPublishImmediately
-      ? aiDraft
-        ? 'Опубліковано з AI-рерайтом (Gemini)'
-        : 'Опубліковано редакційний дайджест із живим курсом'
-      : 'Додано на модерацію в адмінку (потрібне підтвердження перед публікацією)',
+      ? pkg.aiProvider
+        ? `Опубліковано повноцінну статтю (${pkg.aiProvider})`
+        : 'Опубліковано розгорнутий аналітичний матеріал із живим курсом'
+      : 'Додано на модерацію в адмінку',
+    telegram: tgOutcome,
+    threads: threadsOutcome,
     article: {
       id: created.id,
       slug: created.slug,
       title: created.title,
-      rewrittenWithAi: Boolean(aiDraft),
+      rewrittenWithAi: Boolean(pkg.aiProvider),
+      aiProvider: pkg.aiProvider,
+      contentLength: created.content.length,
     },
   };
+}
+
+/**
+ * Страхувальний виклик із 30-хвилинного крона sync-rates у денний час (10:30–19:30 за Києвом):
+ * якщо окремий тригер автостатей не спрацював, автоматично публікує свіжу статтю з урахуванням лімітів.
+ */
+export async function runAutoNewsCatchUpIfDue(oidcToken?: string | null): Promise<AutoNewsSyncResult | null> {
+  const clock = getKyivClock();
+  if (clock.totalMinutes < 10 * 60 + 30 || clock.totalMinutes > 19 * 60 + 30) {
+    return null;
+  }
+  return runAutoNewsPublish({ force: false, autoPublish: true, oidcToken });
 }

@@ -30,7 +30,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   ]);
 
   const latestArticleDate = latestDate(
-    publishedArticles.map((a) => a.publishedAt ?? a.createdAt)
+    publishedArticles.map((a) => a.updatedAt ?? a.publishedAt ?? a.createdAt)
   );
 
   const cityData = await Promise.all(
@@ -43,20 +43,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     })
   );
 
-  const globalLatestRate = latestDate(
-    cityData.flatMap((cd) => cd.branches.flatMap((b) => b.rates.map((r) => r.updatedAt)))
-  );
-
+  // Google рекомендує вказувати lastmod лише коли дата відображає реальну зміну контенту.
+  // Для новин беремо фактичний updatedAt/publishedAt; для динамічних сторінок курсів lastmod не підставляємо,
+  // щоб уникнути однакових часових міток після кожного 30-хвилинного циклу крона.
   const entries: MetadataRoute.Sitemap = [
-    { url: `${siteUrl}/`, ...(globalLatestRate ? { lastModified: globalLatestRate } : {}) },
-    { url: `${siteUrl}/cities`, ...(globalLatestRate ? { lastModified: globalLatestRate } : {}) },
-    {
-      url: `${siteUrl}/converter`,
-      ...(globalLatestRate ? { lastModified: globalLatestRate } : {}),
-    },
+    { url: `${siteUrl}/` },
+    { url: `${siteUrl}/cities` },
+    { url: `${siteUrl}/converter` },
     ...CONVERTER_PAIRS.map((pair) => ({
       url: `${siteUrl}/converter/${pair.slug}`,
-      ...(globalLatestRate ? { lastModified: globalLatestRate } : {}),
     })),
     {
       url: `${siteUrl}/news`,
@@ -64,9 +59,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     },
     ...publishedArticles.map((art) => ({
       url: `${siteUrl}/news/${art.slug}`,
-      lastModified: new Date(art.publishedAt ?? art.createdAt),
+      lastModified: new Date(art.updatedAt ?? art.publishedAt ?? art.createdAt),
     })),
-    // Статичні сторінки без штучного lastmod
     { url: `${siteUrl}/informer` },
     { url: `${siteUrl}/about` },
     { url: `${siteUrl}/terms` },
@@ -75,17 +69,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   for (const { city, districts, branches } of cityData) {
     for (const currency of currencies) {
-      const cityCurrencyRates = branches
-        .map((b) => b.rates.find((r) => r.currencyCode === currency.code))
-        .filter((r): r is NonNullable<typeof r> => Boolean(r));
-      const cityCurrencyLastMod = latestDate(cityCurrencyRates.map((r) => r.updatedAt));
-
       entries.push({
         url: `${siteUrl}/${city.slug}/${currency.code.toLowerCase()}`,
-        ...(cityCurrencyLastMod ? { lastModified: cityCurrencyLastMod } : {}),
       });
 
       // Індексуємо район лише якщо в ньому є >= 3 активні відділення з курсом цієї валюти
+      // (відповідає логіці noindex для тонких районів у [district]/page.tsx)
       for (const d of districts) {
         const districtRates = branches
           .filter((b) => b.districtSlug === d.slug)
@@ -93,20 +82,16 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
           .filter((r): r is NonNullable<typeof r> => Boolean(r));
 
         if (districtRates.length >= 3) {
-          const distLastMod = latestDate(districtRates.map((r) => r.updatedAt));
           entries.push({
             url: `${siteUrl}/${city.slug}/${currency.code.toLowerCase()}/${d.slug}`,
-            ...(distLastMod ? { lastModified: distLastMod } : {}),
           });
         }
       }
     }
 
     for (const b of branches) {
-      const branchLastMod = latestDate(b.rates.map((r) => r.updatedAt));
       entries.push({
         url: `${siteUrl}/${city.slug}/branch/${b.slug}`,
-        ...(branchLastMod ? { lastModified: branchLastMod } : {}),
       });
     }
   }

@@ -1,35 +1,32 @@
-name: Auto-Publish Currency News (2x Daily)
+name: Auto-Publish Currency Articles (2x Daily Backup)
 
 on:
   schedule:
-    # 09:30 та 16:30 за Києвом (06:30 та 13:30 UTC) — спокійна, неспамна активність
-    - cron: '30 6,13 * * *'
+    # 08:18 та 14:18 UTC (10:18 та 16:18 за Києвом взимку) — поза піковими :00/:30
+    - cron: '18 8,14 * * *'
   workflow_dispatch:
 
 jobs:
-  sync-news:
+  auto-news:
     runs-on: ubuntu-latest
     steps:
-      - name: Trigger Next.js Auto-News Endpoint
+      - name: Trigger Next.js Auto-News Publisher
+        env:
+          RAW_SITE_URL: ${{ secrets.SITE_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
         run: |
-          response=$(curl -s -w "\nHTTP_STATUS:%{http_code}" -X POST \
-            -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
-            "${{ secrets.SITE_URL }}/api/cron/sync-news")
-          echo "$response"
-          status=$(echo "$response" | grep "HTTP_STATUS:" | cut -d':' -f2)
-          if [ "$status" -ne 200 ]; then
-            echo "News sync failed with HTTP $status"
-            exit 1
+          if [ -z "$CRON_SECRET" ]; then
+            echo "CRON_SECRET is not set in GitHub repository secrets."
+            exit 0
           fi
-
-      - name: Publish Daily Rates Digest to Telegram Channel
-        run: |
-          response=$(curl -s -w "\nHTTP_STATUS:%{http_code}" -X POST \
-            -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
-            "${{ secrets.SITE_URL }}/api/cron/telegram-digest")
+          SITE="${RAW_SITE_URL:-https://kursradar.com.ua}"
+          SITE="${SITE%/}"
+          response=$(curl -sSL --max-time 60 -w "\nHTTP_STATUS:%{http_code}" -X POST \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            "$SITE/api/cron/sync-news")
           echo "$response"
-          status=$(echo "$response" | grep "HTTP_STATUS:" | cut -d':' -f2)
-          if [ "$status" -ne 200 ]; then
-            echo "Telegram digest failed with HTTP $status"
+          status=$(echo "$response" | grep "HTTP_STATUS:" | tail -n1 | cut -d':' -f2)
+          if [ "$status" != "200" ]; then
+            echo "News sync failed with HTTP $status"
             exit 1
           fi

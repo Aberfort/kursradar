@@ -79,10 +79,20 @@ export function AdminArticlesPanel({
       const res = await fetch('/api/cron/sync-news?force=1', { method: 'POST' });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || 'Помилка автозбору новин');
+      const channels = [
+        data.telegram?.sent
+          ? data.telegram.withPhoto
+            ? 'Telegram з фото'
+            : 'Telegram'
+          : null,
+        data.threads?.sent
+          ? `Threads (${data.threads.postIds?.length ?? 2} пости в гілці)`
+          : null,
+      ].filter(Boolean);
       setNotice({
         ok: Boolean(data.published),
         text: data.published
-          ? `Опубліковано: «${data.article?.title}» (${data.reason})`
+          ? `Опубліковано: «${data.article?.title}»${channels.length ? ` → ${channels.join(' + ')}` : ''} (${data.reason})`
           : data.reason || 'Свіжих новин не знайдено',
       });
       await refreshList();
@@ -245,7 +255,7 @@ export function AdminArticlesPanel({
             <RefreshCw
               className={`h-3.5 w-3.5 ${busy === 'auto-news' ? 'animate-spin' : ''}`}
             />
-            {busy === 'auto-news' ? 'Пошук новини...' : 'Підтягнути новину з RSS'}
+            {busy === 'auto-news' ? 'Генерація та публікація...' : 'Автопублікація статті (RSS → Сайт + TG + Threads)'}
           </button>
         </div>
       </div>

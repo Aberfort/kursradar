@@ -35,19 +35,32 @@ export function CityPageShell({
     process.env.NEXT_PUBLIC_SITE_URL || 'https://kursradar.com.ua'
   ).replace(/\/$/, '');
 
+  const isDefaultUsd = activeCurrency.code === 'USD';
+  const currencySlug = activeCurrency.code.toLowerCase();
+
   const breadcrumbItems = [
     { name: 'Головна', url: `${siteUrl}/` },
-    { name: city.nameUk, url: `${siteUrl}/${city.slug}` },
-    {
-      name: `Курс ${activeCurrency.nameGenitiveUk} (${activeCurrency.code})`,
-      url: `${siteUrl}/${city.slug}/${activeCurrency.code.toLowerCase()}`,
-    },
+    { name: 'Міста', url: `${siteUrl}/cities` },
+    ...(isDefaultUsd
+      ? [
+          {
+            name: `${city.nameUk} (${activeCurrency.code})`,
+            url: `${siteUrl}/${city.slug}/usd`,
+          },
+        ]
+      : [
+          { name: city.nameUk, url: `${siteUrl}/${city.slug}/usd` },
+          {
+            name: `Курс ${activeCurrency.nameGenitiveUk} (${activeCurrency.code})`,
+            url: `${siteUrl}/${city.slug}/${currencySlug}`,
+          },
+        ]),
   ];
 
   if (activeDistrict) {
     breadcrumbItems.push({
       name: activeDistrict.nameUk,
-      url: `${siteUrl}/${city.slug}/${activeCurrency.code.toLowerCase()}/${activeDistrict.slug}`,
+      url: `${siteUrl}/${city.slug}/${currencySlug}/${activeDistrict.slug}`,
     });
   }
 
@@ -75,16 +88,31 @@ export function CityPageShell({
           Головна
         </Link>
         <ChevronRight className="h-3.5 w-3.5 text-slate-400" />
-        <Link href={`/${city.slug}`} className="hover:text-emerald-700">
-          {city.nameUk}
+        <Link href="/cities" className="hover:text-emerald-700">
+          Міста
         </Link>
         <ChevronRight className="h-3.5 w-3.5 text-slate-400" />
-        <Link
-          href={`/${city.slug}/${activeCurrency.code.toLowerCase()}`}
-          className={activeDistrict ? 'hover:text-emerald-700' : 'font-medium text-slate-800'}
-        >
-          {activeCurrency.code}
-        </Link>
+        {isDefaultUsd ? (
+          <Link
+            href={`/${city.slug}/usd`}
+            className={activeDistrict ? 'hover:text-emerald-700' : 'font-medium text-slate-800'}
+          >
+            {city.nameUk} ({activeCurrency.code})
+          </Link>
+        ) : (
+          <>
+            <Link href={`/${city.slug}/usd`} className="hover:text-emerald-700">
+              {city.nameUk}
+            </Link>
+            <ChevronRight className="h-3.5 w-3.5 text-slate-400" />
+            <Link
+              href={`/${city.slug}/${currencySlug}`}
+              className={activeDistrict ? 'hover:text-emerald-700' : 'font-medium text-slate-800'}
+            >
+              {activeCurrency.code}
+            </Link>
+          </>
+        )}
         {activeDistrict && (
           <>
             <ChevronRight className="h-3.5 w-3.5 text-slate-400" />

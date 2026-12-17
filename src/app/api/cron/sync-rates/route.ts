@@ -2,11 +2,15 @@ import { revalidatePath } from 'next/cache';
 import { NextResponse } from 'next/server';
 import { getAdminSession } from '@/lib/auth';
 import { evaluateAndTriggerRateAlerts, recordRateHistorySnapshots } from '@/lib/data/repository';
+import { runDigestCatchUpIfMissed } from '@/lib/digest';
+import { runAutoNewsCatchUpIfDue } from '@/lib/news/auto-publisher';
 import { runAllSyncAdapters } from '@/lib/scrapers/registry';
 import { syncNbuRegistryIfStale } from '@/lib/scrapers/nbu-registry';
 import { sendUserRateAlert } from '@/lib/telegram';
 
-export async function POST(request: Request) {
+export const maxDuration = 60;
+
+async function handleSyncRates(request: Request) {
   const authHeader = request.headers.get('authorization');
   const cronSecret = process.env.CRON_SECRET;
 
@@ -32,6 +36,17 @@ export async function POST(request: Request) {
     if (ok) alertsSent++;
   }
 
+  // Самовідновлюваний catch-up для ранкового/вечірнього дайджесту та автостатей (лише для автоматичних крон-викликів)
+  let digestCatchUp: Awaited<ReturnType<typeof runDigestCatchUpIfMissed>> = null;
+  let autoNewsCatchUp: Awaited<ReturnType<typeof runAutoNewsCatchUpIfDue>> = null;
+  if (isCronAuthorized) {
+    const oidcToken = request.headers.get('x-vercel-oidc-token');
+    [digestCatchUp, autoNewsCatchUp] = await Promise.all([
+      runDigestCatchUpIfMissed().catch(() => null),
+      runAutoNewsCatchUpIfDue(oidcToken).catch(() => null),
+    ]);
+  }
+
   revalidatePath('/', 'layout');
 
   return NextResponse.json({
@@ -42,5 +57,15 @@ export async function POST(request: Request) {
     alertsMatched: triggeredAlerts.length,
     alertsSent,
     historySnapshots: history.inserted,
+    digestCatchUp,
+    autoNewsCatchUp,
   });
+}
+
+export async function GET(request: Request) {
+  return handleSyncRates(request);
+}
+
+export async function POST(request: Request) {
+  return handleSyncRates(request);
 }
