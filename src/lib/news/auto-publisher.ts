@@ -30,7 +30,6 @@ interface ParsedRssItem {
 const RSS_SOURCES: RssFeedSource[] = [
   { name: 'Finance.ua', url: 'https://news.finance.ua/ua/rss' },
   { name: 'Економічна правда', url: 'https://www.epravda.com.ua/rss/news/' },
-  { name: 'Мінфін', url: 'https://minfin.com.ua/ua/rss/' },
 ];
 
 const MAX_AUTO_PER_24H = 2;
@@ -58,6 +57,7 @@ function decodeEntities(str: string): string {
     .replace(/&gt;/g, '>')
     .replace(/<[^>]+>/g, ' ')
     .replace(/\s+/g, ' ')
+    .replace(/\s+([.,;:!?])/g, '$1')
     .trim();
 }
 
@@ -170,13 +170,152 @@ const BOILERPLATE_PATTERNS = [
   /cookie/i,
   /telegram-канал/i,
   /наш телеграм/i,
+  /^нагадаємо[,:]?\s*$/i,
+  /^партнерська\s/i,
 ];
 
+function isCleanProseParagraph(text: string): boolean {
+  if (text.length < 45 || text.length > 1400) return false;
+  if (BOILERPLATE_PATTERNS.some((re) => re.test(text))) return false;
+  // Відсіюємо заголовки-посилання із сайдбарів, які не закінчуються крапкою/розділовим знаком речення
+  if (!/[.!?»"')]$/.test(text) && text.length < 110) return false;
+  return true;
+}
+
 /**
- * Завантажує повний текст першоджерела (абзаци статті), щоб формувати повноцінний матеріал,
- * а не коротку RSS-замітку з 1–2 речень.
+ * 1) Витягує чистий текст статті з EditorJS JSON у __NEXT_DATA__ (Finance.ua тощо).
  */
-async function fetchSourceArticleParagraphs(url: string): Promise<string[]> {
+function extractFromNextData(html: string): string[] {
+  const match = html.match(/<script\s+id=["']__NEXT_DATA__["'][^>]*>([\s\S]*?)<\/script>/i);
+  if (!match) return [];
+
+  try {
+    const data = JSON.parse(match[1]) as {
+      props?: {
+        pageProps?: {
+          content?: { Body?: string; body?: string };
+          dehydratedState?: {
+            queries?: Array<{
+              state?: { data?: { pages?: Array<{ data?: { Body?: string } }> } };
+            }>;
+          };
+        };
+      };
+    };
+
+    const rawBody =
+      data.props?.pageProps?.content?.Body ||
+      data.props?.pageProps?.content?.body ||
+      data.props?.pageProps?.dehydratedState?.queries?.[0]?.state?.data?.pages?.[0]?.data?.Body;
+
+    if (!rawBody || typeof rawBody !== 'string') return [];
+
+    const editorObj = JSON.parse(rawBody) as {
+      blocks?: Array<{
+        type?: string;
+        data?: { text?: string; items?: Array<string | { content?: string }> };
+      }>;
+    };
+
+    if (!Array.isArray(editorObj.blocks)) return [];
+
+    const paragraphs: string[] = [];
+    for (const block of editorObj.blocks) {
+      if (block.type === 'paragraph' || block.type === 'quote') {
+        const clean = decodeEntities(block.data?.text ?? '');
+        if (clean.length >= 30 && !BOILERPLATE_PATTERNS.some((re) => re.test(clean))) {
+          paragraphs.push(clean);
+        }
+      } else if (block.type === 'list' && Array.isArray(block.data?.items)) {
+        const items = block.data.items
+          .map((it) => decodeEntities(typeof it === 'string' ? it : (it?.content ?? '')))
+          .filter((t) => t.length >= 15);
+        if (items.length > 0) {
+          paragraphs.push(items.map((it) => `- ${it}`).join('\n'));
+        }
+      }
+    }
+    return paragraphs.slice(0, 14);
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * 2) Витягує articleBody із JSON-LD NewsArticle / Article, якщо джерело його надає.
+ */
+function extractFromJsonLd(html: string): string[] {
+  const matches = html.matchAll(
+    /<script[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi
+  );
+  for (const m of matches) {
+    try {
+      const obj = JSON.parse(m[1]) as { articleBody?: string };
+      if (typeof obj.articleBody === 'string' && obj.articleBody.length >= 120) {
+        const parts = obj.articleBody
+          .split(/\n+/)
+          .map((s) => decodeEntities(s))
+          .filter(isCleanProseParagraph);
+        if (parts.length > 0) return parts.slice(0, 14);
+      }
+    } catch {
+      // ignore invalid JSON-LD
+    }
+  }
+  return [];
+}
+
+/**
+ * 3) Витягує абзаци з конкретного контейнера тіла новини (Економічна правда `post_news_text` тощо),
+ * відрізаючи сусідні блоки «Читайте також» / теги / інші новини.
+ */
+function extractFromArticleContainer(html: string): string[] {
+  const stripped = html
+    .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+    .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+    .replace(/<noscript[\s\S]*?<\/noscript>/gi, ' ')
+    .replace(/<svg[\s\S]*?<\/svg>/gi, ' ')
+    .replace(/<(nav|footer|header|aside|form)\b[\s\S]*?<\/\1>/gi, ' ');
+
+  // Пріоритет: відомі контейнери тексту новини (Epravda: post_news_text)
+  let scope = '';
+  const containerStart = stripped.search(
+    /class=["'][^"']*\b(post_news_text|post__text|post_text|article__text|article__body|article-content|news-content|entry-content)\b[^"']*["']/i
+  );
+  if (containerStart !== -1) {
+    const afterStart = stripped.slice(containerStart);
+    const stopIdx = afterStart.search(
+      /class=["'][^"']*\b(post_news_tags|section_other_news|post_news_service|related|comments|share)\b[^"']*["']/i
+    );
+    scope = stopIdx > 100 ? afterStart.slice(0, stopIdx) : afterStart.slice(0, 18_000);
+  } else {
+    const articleMatch = stripped.match(/<article\b[^>]*>([\s\S]*?)<\/article>/i);
+    scope = articleMatch ? articleMatch[1] : stripped;
+  }
+
+  // Видаляємо картки-посилання <a ...><p>...</p></a>, щоб заголовки сусідніх новин ніколи не потрапляли в текст
+  const withoutLinkCards = scope.replace(/<a\b[^>]*>\s*<p\b[\s\S]*?<\/p>\s*<\/a>/gi, ' ');
+
+  const paragraphs: string[] = [];
+  const seen = new Set<string>();
+  for (const pm of withoutLinkCards.matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/gi)) {
+    const clean = decodeEntities(pm[1]);
+    if (!isCleanProseParagraph(clean)) continue;
+    const key = clean.slice(0, 60).toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    paragraphs.push(clean);
+    if (paragraphs.length >= 14) break;
+  }
+
+  return paragraphs;
+}
+
+/**
+ * Завантажує повний текст першоджерела (спочатку зі структурованих даних __NEXT_DATA__ / JSON-LD,
+ * потім із контейнера тіла статті), щоб формувати повноцінний матеріал без сміття із сайдбарів.
+ */
+export async function fetchSourceArticleParagraphs(url: string): Promise<string[]> {
   try {
     const res = await fetch(url, {
       headers: {
@@ -190,32 +329,13 @@ async function fetchSourceArticleParagraphs(url: string): Promise<string[]> {
     if (!res.ok) return [];
     const html = await res.text();
 
-    // Прибираємо службові блоки
-    const stripped = html
-      .replace(/<script[\s\S]*?<\/script>/gi, ' ')
-      .replace(/<style[\s\S]*?<\/style>/gi, ' ')
-      .replace(/<noscript[\s\S]*?<\/noscript>/gi, ' ')
-      .replace(/<svg[\s\S]*?<\/svg>/gi, ' ')
-      .replace(/<(nav|footer|header|aside|form)\b[\s\S]*?<\/\1>/gi, ' ');
+    const fromNext = extractFromNextData(html);
+    if (fromNext.length > 0) return fromNext;
 
-    // Пріоритезуємо вміст <article>, якщо він є
-    const articleMatch = stripped.match(/<article\b[^>]*>([\s\S]*?)<\/article>/i);
-    const scope = articleMatch ? articleMatch[1] : stripped;
+    const fromLd = extractFromJsonLd(html);
+    if (fromLd.length > 0) return fromLd;
 
-    const paragraphs: string[] = [];
-    const seen = new Set<string>();
-    for (const pm of scope.matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/gi)) {
-      const clean = decodeEntities(pm[1]);
-      if (clean.length < 55 || clean.length > 900) continue;
-      if (BOILERPLATE_PATTERNS.some((re) => re.test(clean))) continue;
-      const key = clean.slice(0, 60).toLowerCase();
-      if (seen.has(key)) continue;
-      seen.add(key);
-      paragraphs.push(clean);
-      if (paragraphs.length >= 12) break;
-    }
-
-    return paragraphs;
+    return extractFromArticleContainer(html);
   } catch {
     return [];
   }
@@ -643,12 +763,12 @@ function buildFullStructuredArticle(
 
   const sections: string[] = [];
 
-  // Секція 1: Розгорнутий виклад фактів події
+  // Секція 1: Розгорнутий виклад фактів події (виводимо ВСІ витягнуті абзаци, не обрізаючи на 5)
   if (bodyParagraphs.length > 0) {
     sections.push(bodyParagraphs[0]);
     if (bodyParagraphs.length > 1) {
       sections.push('## Ключові деталі та контекст події');
-      sections.push(...bodyParagraphs.slice(1, 5));
+      sections.push(...bodyParagraphs.slice(1, 12));
     }
   } else {
     sections.push(
