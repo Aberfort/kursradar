@@ -117,19 +117,24 @@ export async function GET(
             <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
               <div
                 style={{
-                  width: 50,
-                  height: 50,
-                  borderRadius: 14,
-                  backgroundColor: theme.accent,
+                  width: 54,
+                  height: 54,
+                  borderRadius: 15,
+                  backgroundColor: '#13241E',
+                  border: `1.5px solid ${theme.badgeBorder}`,
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  color: '#0E1A16',
-                  fontSize: 26,
-                  fontWeight: 900,
                 }}
               >
-                ₴
+                <svg width="42" height="42" viewBox="0 0 40 40" fill="none">
+                  <circle cx="20" cy="20" r="14" stroke={theme.accent} strokeOpacity="0.32" strokeWidth="1.8" />
+                  <circle cx="20" cy="20" r="8.5" stroke={theme.accent} strokeOpacity="0.6" strokeWidth="1.8" />
+                  <path d="M20 6V11.5M20 28.5V34M6 20H11.5M28.5 20H34" stroke={theme.accent} strokeOpacity="0.45" strokeWidth="1.6" strokeLinecap="round" />
+                  <path d="M20 20L29.5 10.5" stroke={theme.accent} strokeWidth="2.4" strokeLinecap="round" />
+                  <circle cx="20" cy="20" r="3.2" fill={theme.accent} />
+                  <circle cx="29.5" cy="10.5" r="2.4" fill="#FFFFFF" />
+                </svg>
               </div>
               <div style={{ display: 'flex', flexDirection: 'column' }}>
                 <span style={{ fontSize: 25, fontWeight: 800 }}>КурсРадар Аналітика</span>
@@ -193,10 +198,10 @@ export async function GET(
                       ? formatRate(nbuUsd.buyRate)
                       : '41.50 / 41.85'}
                 </span>
-                <span style={{ fontSize: 24, color: theme.accent, fontWeight: 800 }}>₴</span>
+                <span style={{ fontSize: 22, color: theme.accent, fontWeight: 800 }}>грн</span>
               </div>
               <span style={{ fontSize: 16, color: '#9BA8A2', marginTop: 10 }}>
-                {nbuUsd ? `Офіційний курс НБУ: ${formatRate(nbuUsd.buyRate)} ₴` : 'Ліцензовані обмінники України'}
+                {nbuUsd ? `Офіційний курс НБУ: ${formatRate(nbuUsd.buyRate)} грн` : 'Ліцензовані обмінники України'}
               </span>
             </div>
 
@@ -236,10 +241,10 @@ export async function GET(
                       ? formatRate(nbuEur.buyRate)
                       : '45.10 / 45.55'}
                 </span>
-                <span style={{ fontSize: 24, color: theme.accent, fontWeight: 800 }}>₴</span>
+                <span style={{ fontSize: 22, color: theme.accent, fontWeight: 800 }}>грн</span>
               </div>
               <span style={{ fontSize: 16, color: '#9BA8A2', marginTop: 10 }}>
-                {nbuEur ? `Офіційний курс НБУ: ${formatRate(nbuEur.buyRate)} ₴` : 'Роздрібні та оптові котирування'}
+                {nbuEur ? `Офіційний курс НБУ: ${formatRate(nbuEur.buyRate)} грн` : 'Роздрібні та оптові котирування'}
               </span>
             </div>
 
@@ -343,19 +348,24 @@ export async function GET(
           <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
             <div
               style={{
-                width: 52,
-                height: 52,
-                borderRadius: 14,
-                backgroundColor: theme.accent,
+                width: 56,
+                height: 56,
+                borderRadius: 15,
+                backgroundColor: '#13241E',
+                border: `1.5px solid ${theme.badgeBorder}`,
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                color: '#0E1A16',
-                fontSize: 26,
-                fontWeight: 900,
               }}
             >
-              ₴
+              <svg width="44" height="44" viewBox="0 0 40 40" fill="none">
+                <circle cx="20" cy="20" r="14" stroke={theme.accent} strokeOpacity="0.32" strokeWidth="1.8" />
+                <circle cx="20" cy="20" r="8.5" stroke={theme.accent} strokeOpacity="0.6" strokeWidth="1.8" />
+                <path d="M20 6V11.5M20 28.5V34M6 20H11.5M28.5 20H34" stroke={theme.accent} strokeOpacity="0.45" strokeWidth="1.6" strokeLinecap="round" />
+                <path d="M20 20L29.5 10.5" stroke={theme.accent} strokeWidth="2.4" strokeLinecap="round" />
+                <circle cx="20" cy="20" r="3.2" fill={theme.accent} />
+                <circle cx="29.5" cy="10.5" r="2.4" fill="#FFFFFF" />
+              </svg>
             </div>
             <div style={{ display: 'flex', flexDirection: 'column' }}>
               <span style={{ fontSize: 27, fontWeight: 800, letterSpacing: '-0.02em' }}>
@@ -413,7 +423,7 @@ export async function GET(
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                 <span style={{ color: '#9BA8A2', fontWeight: 600 }}>Готівка USD:</span>
                 <span style={{ color: theme.accent, fontWeight: 800 }}>
-                  {formatRate(cashUsdBuy)} / {formatRate(cashUsdSell)} ₴
+                  {formatRate(cashUsdBuy)} / {formatRate(cashUsdSell)} грн
                 </span>
               </div>
             )}

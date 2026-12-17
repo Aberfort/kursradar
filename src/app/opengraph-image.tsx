@@ -24,19 +24,24 @@ export default function OpenGraphImage() {
         <div style={{ display: 'flex', alignItems: 'center', gap: 18 }}>
           <div
             style={{
-              width: 56,
-              height: 56,
+              width: 60,
+              height: 60,
               borderRadius: 16,
-              backgroundColor: '#C8F169',
+              backgroundColor: '#13241E',
+              border: '1.5px solid rgba(200, 241, 105, 0.36)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              color: '#0E1A16',
-              fontSize: 28,
-              fontWeight: 900,
             }}
           >
-            ₴
+            <svg width="46" height="46" viewBox="0 0 40 40" fill="none">
+              <circle cx="20" cy="20" r="14" stroke="#C8F169" strokeOpacity="0.32" strokeWidth="1.8" />
+              <circle cx="20" cy="20" r="8.5" stroke="#C8F169" strokeOpacity="0.6" strokeWidth="1.8" />
+              <path d="M20 6V11.5M20 28.5V34M6 20H11.5M28.5 20H34" stroke="#C8F169" strokeOpacity="0.45" strokeWidth="1.6" strokeLinecap="round" />
+              <path d="M20 20L29.5 10.5" stroke="#C8F169" strokeWidth="2.4" strokeLinecap="round" />
+              <circle cx="20" cy="20" r="3.2" fill="#C8F169" />
+              <circle cx="29.5" cy="10.5" r="2.4" fill="#FFFFFF" />
+            </svg>
           </div>
           <div style={{ display: 'flex', flexDirection: 'column' }}>
             <span style={{ fontSize: 30, fontWeight: 800, letterSpacing: '-0.02em' }}>
