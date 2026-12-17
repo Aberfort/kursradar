@@ -109,6 +109,7 @@ export interface BranchWithRatesDTO {
   trustScore: number;
   isVerified: boolean;
   isPinned: boolean;
+  isPartner?: boolean;
   distanceMeters: number | null;
   rates: RateDTO[];
 }
@@ -522,6 +523,7 @@ export async function getBranchesForCity(params: {
       features: branches.features,
       trustScore: branches.trustScore,
       isVerified: branches.isVerified,
+      isPartner: networks.isPartner,
       isPinned: sql<boolean>`(${branches.isPinned} OR (${networks.partnerTier} = 'pro' AND (${networks.planUntil} IS NULL OR ${networks.planUntil} > now())))`,
       distanceMeters: distanceSql,
     })
@@ -596,6 +598,7 @@ export async function getBranchBySlug(slug: string): Promise<BranchWithRatesDTO 
       features: branches.features,
       trustScore: branches.trustScore,
       isVerified: branches.isVerified,
+      isPartner: networks.isPartner,
       isPinned: sql<boolean>`(${branches.isPinned} OR (${networks.partnerTier} = 'pro' AND (${networks.planUntil} IS NULL OR ${networks.planUntil} > now())))`,
     })
     .from(branches)

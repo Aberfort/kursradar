@@ -65,6 +65,32 @@ export default async function InformerPage({
 
       <InformerBuilder cities={cities} siteUrl={siteUrl} />
 
+      {/* Partner Barter Offer */}
+      <section className="rounded-3xl border border-[#C8F169]/40 bg-[#0E1A16] p-6 text-[#F6F5F0] sm:p-8">
+        <div className="flex flex-wrap items-center justify-between gap-6">
+          <div className="max-w-2xl">
+            <span className="font-mono text-[11px] font-bold uppercase tracking-widest text-[#C8F169]">
+              Партнерська програма за розміщення віджета
+            </span>
+            <h2 className="mt-1.5 text-xl font-extrabold text-white sm:text-2xl">
+              Безкоштовний статус «Партнер» на 3 місяці для вашого обмінника
+            </h2>
+            <p className="mt-2 text-sm leading-relaxed text-[#B4C1BB]">
+              Встановіть наш віджет курсів або компактну HTML-кнопку на своєму сайті (у футері
+              чи на головній) і надішліть посилання нам — ми безкоштовно підключимо прямі
+              запити клієнтів у Telegram-касир, миттєве оновлення курсів та позначку
+              «Партнер» у каталозі.
+            </p>
+          </div>
+          <a
+            href="mailto:kursradar.ua@gmail.com?subject=%D0%92%D1%81%D1%82%D0%B0%D0%BD%D0%BE%D0%B2%D0%B8%D0%BB%D0%B8%20%D1%96%D0%BD%D1%84%D0%BE%D1%80%D0%BC%D0%B5%D1%80%20%D0%9A%D1%83%D1%80%D1%81%D0%A0%D0%B0%D0%B4%D0%B0%D1%80%20%E2%80%94%20%D0%BF%D1%96%D0%B4%D0%BA%D0%BB%D1%8E%D1%87%D0%B5%D0%BD%D0%BD%D1%8F%20%D0%BF%D0%B0%D1%80%D1%82%D0%BD%D0%B5%D1%80%D0%B0"
+            className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-[#C8F169] px-5 py-3 text-xs font-extrabold text-[#0E1A16] transition hover:bg-[#d8fa88]"
+          >
+            Надіслати посилання на перевірку →
+          </a>
+        </div>
+      </section>
+
       {/* Trust Badge for Verified Partners */}
       <section className="rounded-3xl border border-[#E4E2D9] bg-white p-6 sm:p-8">
         <div className="grid items-center gap-6 lg:grid-cols-12">
@@ -73,15 +99,15 @@ export default async function InformerPage({
               Для ліцензованих мереж (НФУ)
             </span>
             <h2 className="mt-1 text-xl font-extrabold text-[#0E1A16]">
-              Бейдж довіри «Перевірено КурсРадар»
+              Бейдж актуальності «Перевірено КурсРадар»
             </h2>
             <p className="mt-2 text-sm leading-relaxed text-[#5A6560]">
-              Розмістіть компактний бейдж із вашим актуальним індексом довіри на власному
-              сайті. Замініть <code className="font-mono text-xs">kyt-kyiv-yaroslavska-47</code>{' '}
+              Розмістіть компактний бейдж із вашим актуальним індексом на власному сайті.
+              Замініть <code className="font-mono text-xs">kyt-kyiv-yaroslavska-47</code>{' '}
               на slug вашого відділення з URL його сторінки на КурсРадар.
             </p>
             <pre className="mt-3 overflow-x-auto rounded-2xl border border-[#E4E2D9] bg-[#F6F5F0] p-3.5 font-mono text-xs text-[#0E1A16]">
-              <code>{`<iframe src="${siteUrl}/embed/badge?branch=kyt-kyiv-yaroslavska-47&theme=dark" width="280" height="80" style="border:0;overflow:hidden;border-radius:16px;" loading="lazy" title="Перевірено КурсРадар"></iframe>`}</code>
+              <code>{`<iframe src="${siteUrl}/embed/badge?branch=kyt-kyiv-yaroslavska-47&theme=dark" width="280" height="80" style="border:0;overflow:hidden;border-radius:16px;" loading="lazy" title="Перевірено КурсРадар"></iframe>\n<div style="font-family:sans-serif;font-size:11px;margin-top:4px;"><a href="${siteUrl}/" target="_blank" rel="noopener">Актуальний курс на КурсРадар</a></div>`}</code>
             </pre>
           </div>
           <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-[#D8D5C9] bg-[#F6F5F0] p-5 lg:col-span-5">

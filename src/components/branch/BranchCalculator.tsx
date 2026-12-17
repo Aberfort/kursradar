@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { Calculator, Sparkles } from 'lucide-react';
+import { BellRing, Calculator, PhoneCall, Sparkles } from 'lucide-react';
 import type { CurrencyCode } from '@/db/seed-data';
 import type { RateDTO } from '@/lib/data/repository';
 import { formatRate, formatUah } from '@/lib/utils';
@@ -11,16 +11,22 @@ interface BranchCalculatorProps {
   rates: RateDTO[];
   branchId?: number;
   phone?: string | null;
+  isPartner?: boolean;
 }
 
 const PRESETS = [100, 500, 1000, 3000];
 
-export function BranchCalculator({ rates, branchId, phone }: BranchCalculatorProps) {
+export function BranchCalculator({
+  rates,
+  branchId,
+  phone,
+  isPartner = false,
+}: BranchCalculatorProps) {
   const [currency, setCurrency] = useState<CurrencyCode>(
     rates[0]?.currencyCode ?? 'USD'
   );
   const [operation, setOperation] = useState<'buy' | 'sell'>('buy');
-  const [amountStr, setAmountStr] = useState('500');
+  const [amountStr, setAmountStr] = useState('100');
 
   const amount = useMemo(() => {
     const n = Number(amountStr.replace(',', '.'));
@@ -145,7 +151,7 @@ export function BranchCalculator({ rates, branchId, phone }: BranchCalculatorPro
         </div>
       </div>
 
-      {branchId != null && (
+      {branchId != null && isPartner ? (
         <BookingPanel
           branchId={branchId}
           currencyCode={currency}
@@ -155,6 +161,33 @@ export function BranchCalculator({ rates, branchId, phone }: BranchCalculatorPro
           totalUah={totalUah}
           phone={phone}
         />
+      ) : (
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-4">
+          <p className="max-w-md text-xs leading-relaxed text-[#9BA8A2]">
+            Перед візитом уточніть наявність готівки та остаточний курс безпосередньо у
+            відділенні.
+          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            {phone && (
+              <a
+                href={`tel:${phone}`}
+                className="inline-flex items-center gap-2 rounded-xl bg-[#C8F169] px-4 py-2 text-xs font-extrabold text-[#0E1A16] transition hover:bg-[#d8fa88]"
+              >
+                <PhoneCall className="h-3.5 w-3.5" />
+                Зателефонувати в касу
+              </a>
+            )}
+            <a
+              href="https://t.me/kursradar_ua_bot"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/8 px-3.5 py-2 text-xs font-bold text-[#F6F5F0] transition hover:border-[#C8F169] hover:text-[#C8F169]"
+            >
+              <BellRing className="h-3.5 w-3.5 text-[#C8F169]" />
+              Алерт у Telegram
+            </a>
+          </div>
+        </div>
       )}
     </div>
   );

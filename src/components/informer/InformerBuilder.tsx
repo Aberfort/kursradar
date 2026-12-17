@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Check, Code2, Copy, Moon, Sun } from 'lucide-react';
+import { Check, Code2, Copy, LayoutGrid, Link2, Moon, Sun } from 'lucide-react';
 import type { CityDTO } from '@/lib/data/repository';
 
 interface InformerBuilderProps {
@@ -12,15 +12,24 @@ interface InformerBuilderProps {
 export function InformerBuilder({ cities, siteUrl }: InformerBuilderProps) {
   const [citySlug, setCitySlug] = useState(cities[0]?.slug ?? 'kyiv');
   const [theme, setTheme] = useState<'dark' | 'light'>('dark');
+  const [mode, setMode] = useState<'widget' | 'button'>('widget');
   const [copied, setCopied] = useState(false);
 
   const selectedCity = cities.find((c) => c.slug === citySlug) ?? cities[0];
   const embedPath = `/embed/rates?city=${citySlug}&theme=${theme}`;
   const fullEmbedUrl = `${siteUrl}${embedPath}`;
   const cityUrl = `${siteUrl}/${citySlug}/usd`;
+  const cityLocative = selectedCity?.nameLocativeUk ?? 'в Україні';
 
-  const htmlCode = `<iframe src="${fullEmbedUrl}" width="320" height="232" style="border:0;overflow:hidden;border-radius:16px;" loading="lazy" title="Курс валют ${selectedCity?.nameLocativeUk ?? ''} — КурсРадар"></iframe>
-<div style="font-family:sans-serif;font-size:11px;margin-top:4px;"><a href="${cityUrl}" target="_blank" rel="noopener">Актуальний курс валют ${selectedCity?.nameLocativeUk ?? ''} на КурсРадар</a></div>`;
+  const widgetCode = `<iframe src="${fullEmbedUrl}" width="320" height="232" style="border:0;overflow:hidden;border-radius:16px;" loading="lazy" title="Курс валют ${cityLocative} — КурсРадар"></iframe>
+<div style="font-family:sans-serif;font-size:11px;margin-top:4px;"><a href="${cityUrl}" target="_blank" rel="noopener">Актуальний курс валют ${cityLocative} на КурсРадар</a></div>`;
+
+  const buttonCode =
+    theme === 'dark'
+      ? `<a href="${cityUrl}" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border-radius:12px;background:#0E1A16;color:#C8F169;font-family:sans-serif;font-size:12px;font-weight:700;text-decoration:none;border:1px solid #1E332B;">● Курс валют ${cityLocative} на КурсРадар</a>`
+      : `<a href="${cityUrl}" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border-radius:12px;background:#FFFFFF;color:#0E1A16;font-family:sans-serif;font-size:12px;font-weight:700;text-decoration:none;border:1px solid #D8D5C9;">● Курс валют ${cityLocative} на КурсРадар</a>`;
+
+  const htmlCode = mode === 'widget' ? widgetCode : buttonCode;
 
   async function handleCopy() {
     try {
@@ -41,8 +50,36 @@ export function InformerBuilder({ cities, siteUrl }: InformerBuilderProps) {
             Налаштування
           </span>
           <h2 className="mt-1 text-xl font-extrabold text-[#0E1A16]">
-            Конструктор віджета курсів
+            Конструктор віджета або HTML-кнопки
           </h2>
+        </div>
+
+        {/* Mode selector */}
+        <div className="grid gap-2 sm:grid-cols-2">
+          <button
+            type="button"
+            onClick={() => setMode('widget')}
+            className={`inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl px-3.5 py-2.5 text-xs font-bold transition ${
+              mode === 'widget'
+                ? 'bg-[#0E1A16] text-[#C8F169]'
+                : 'border border-[#E4E2D9] bg-[#F6F5F0] text-[#3F4A45] hover:border-[#0E1A16]'
+            }`}
+          >
+            <LayoutGrid className="h-4 w-4" />
+            Живий віджет курсів (iframe)
+          </button>
+          <button
+            type="button"
+            onClick={() => setMode('button')}
+            className={`inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl px-3.5 py-2.5 text-xs font-bold transition ${
+              mode === 'button'
+                ? 'bg-[#0E1A16] text-[#C8F169]'
+                : 'border border-[#E4E2D9] bg-[#F6F5F0] text-[#3F4A45] hover:border-[#0E1A16]'
+            }`}
+          >
+            <Link2 className="h-4 w-4" />
+            HTML-кнопка у футер (1 рядок)
+          </button>
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2">
@@ -120,27 +157,41 @@ export function InformerBuilder({ cities, siteUrl }: InformerBuilderProps) {
             Живий перегляд
           </span>
           <h2 className="mt-1 text-xl font-extrabold text-[#0E1A16]">
-            Так віджет виглядатиме на сайті
+            {mode === 'widget' ? 'Так віджет виглядатиме на сайті' : 'Кнопка для футера без JS'}
           </h2>
           <p className="mt-1 text-xs text-[#5A6560]">
-            Дані оновлюються автоматично кожні 30 хвилин без навантаження на ваш сайт.
+            {mode === 'widget'
+              ? 'Дані оновлюються автоматично кожні 30 хвилин без навантаження на ваш сайт.'
+              : 'Чистий HTML без скриптів і iframe — встановлюється на WordPress, Tilda чи будь-який сайт за 30 секунд.'}
           </p>
         </div>
 
-        <div className="my-6 flex items-center justify-center rounded-2xl border border-dashed border-[#D8D5C9] bg-[#F6F5F0] p-5">
-          <iframe
-            key={embedPath}
-            src={embedPath}
-            width={320}
-            height={232}
-            className="max-w-full rounded-2xl border-0"
-            title="Попередній перегляд інформера КурсРадар"
-          />
+        <div className="my-6 flex min-h-[240px] items-center justify-center rounded-2xl border border-dashed border-[#D8D5C9] bg-[#F6F5F0] p-5">
+          {mode === 'widget' ? (
+            <iframe
+              key={embedPath}
+              src={embedPath}
+              width={320}
+              height={232}
+              className="max-w-full rounded-2xl border-0"
+              title="Попередній перегляд інформера КурсРадар"
+            />
+          ) : (
+            <span
+              className={`inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-bold ${
+                theme === 'dark'
+                  ? 'border-[#1E332B] bg-[#0E1A16] text-[#C8F169]'
+                  : 'border-[#D8D5C9] bg-white text-[#0E1A16]'
+              }`}
+            >
+              ● Курс валют {cityLocative} на КурсРадар
+            </span>
+          )}
         </div>
 
         <p className="text-[11px] leading-relaxed text-[#5A6560]">
-          Інформер повністю безкоштовний для новинних порталів, блогів, міських сайтів та
-          партнерських ресурсів.
+          Інформер і кнопка повністю безкоштовні для обмінників, новинних порталів, блогів та
+          міських сайтів.
         </p>
       </div>
     </div>

@@ -259,7 +259,42 @@ export default async function BranchDetailPage({
       </div>
 
       {/* Live Branch Calculator */}
-      <BranchCalculator rates={branch.rates} branchId={branch.id} phone={branch.phone} />
+      <BranchCalculator
+        rates={branch.rates}
+        branchId={branch.id}
+        phone={branch.phone}
+        isPartner={Boolean(branch.isPartner)}
+      />
+
+      {/* Owner Barter CTA for Backlinks (only on non-partner branches) */}
+      {!branch.isPartner && (
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#E4E2D9] bg-[#F6F5F0] px-5 py-4">
+          <div className="max-w-2xl">
+            <p className="text-sm font-extrabold text-[#0E1A16]">
+              Ви власник або представник цього обмінника?
+            </p>
+            <p className="mt-0.5 text-xs leading-relaxed text-[#5A6560]">
+              Отримайте <strong>безкоштовний статус «Партнер»</strong> на 3 місяці, миттєве
+              оновлення курсів і прямі заявки клієнтів у Telegram — просто розмістіть наш
+              інформер або кнопку на вашому сайті.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <Link
+              href="/informer"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#0E1A16] px-4 py-2 text-xs font-bold text-[#C8F169] transition hover:bg-[#13231E]"
+            >
+              Отримати код інформера →
+            </Link>
+            <a
+              href={`mailto:kursradar.ua@gmail.com?subject=${encodeURIComponent(`Підключення обмінника: ${branch.networkName} (${branch.addressUk})`)}`}
+              className="inline-flex items-center rounded-xl border border-[#D8D5C9] bg-white px-3.5 py-2 text-xs font-bold text-[#0E1A16] transition hover:border-[#0E1A16]"
+            >
+              Написати нам
+            </a>
+          </div>
+        </div>
+      )}
 
       {/* Full Rates Table */}
       <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
