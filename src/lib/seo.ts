@@ -23,6 +23,15 @@ export const DEFAULT_ROBOTS: Metadata['robots'] = {
   },
 };
 
+export function truncateAtWord(text: string, maxLen: number): string {
+  const clean = text.replace(/\s+/g, ' ').trim();
+  if (clean.length <= maxLen) return clean;
+  const sliced = clean.slice(0, maxLen - 1);
+  const lastSpace = sliced.lastIndexOf(' ');
+  const cut = lastSpace >= Math.floor(maxLen * 0.55) ? sliced.slice(0, lastSpace) : sliced;
+  return `${cut.replace(/[\s,.;:\-–—]+$/, '')}…`;
+}
+
 export function buildPageMetadata(params: {
   title: string;
   description: string;

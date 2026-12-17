@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Loader2, LogIn } from 'lucide-react';
 import { KursRadarLogo } from '@/components/brand/KursRadarLogo';
+import { CONTACT_EMAIL } from '@/lib/contact';
 
 export function PartnerLogin() {
   const router = useRouter();
@@ -54,13 +55,13 @@ export function PartnerLogin() {
           </div>
         </div>
         <p className="relative mt-3 text-xs leading-relaxed text-[#9BA8A2]">
-          Керуйте бронюваннями, курсами, касирами в Telegram та публікаціями. Для отримання
-          доступу напишіть на{' '}
+          Керуйте запитами курсу, котируваннями, касирами в Telegram та публікаціями. Для
+          отримання доступу напишіть на{' '}
           <a
             className="font-semibold text-[#C8F169] underline underline-offset-2"
-            href="mailto:kursradar.ua@gmail.com"
+            href={`mailto:${CONTACT_EMAIL}`}
           >
-            kursradar.ua@gmail.com
+            {CONTACT_EMAIL}
           </a>
           .
         </p>

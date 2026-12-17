@@ -9,7 +9,7 @@ import {
   getDistrictsByCity,
 } from '@/lib/data/repository';
 import { CityPageShell } from '@/components/exchange/CityPageShell';
-import { buildPageMetadata } from '@/lib/seo';
+import { buildPageMetadata, truncateAtWord } from '@/lib/seo';
 import { formatRate } from '@/lib/utils';
 
 export const revalidate = 300;
@@ -51,11 +51,14 @@ export async function generateMetadata({
   const cityCurrencyPath = `/${city.slug}/${currency.code.toLowerCase()}`;
   const districtPath = `${cityCurrencyPath}/${district.slug}`;
 
+  const rawTitle = minSell
+    ? `Курс ${currency.code} ${city.nameLocativeUk} (${district.nameUk}) — від ${formatRate(minSell)} ₴`
+    : `Обмінники ${city.nameLocativeUk}: ${district.nameUk} (${currency.code})`;
+  const rawDesc = `Обмінники валют у районі ${district.nameUk} (${city.nameUk}): актуальний курс ${currency.nameGenitiveUk} на карті, роздріб та опт.`;
+
   return buildPageMetadata({
-    title: minSell
-      ? `Курс ${currency.nameGenitiveUk} ${city.nameLocativeUk} (${district.nameUk}) — від ${formatRate(minSell)} ₴`
-      : `Обмінники ${city.nameLocativeUk} — ${district.nameUk} (${currency.code})`,
-    description: `Найближчі обмінники валют у районі ${district.nameUk} (${city.nameUk}). Порівняйте курс ${currency.nameGenitiveUk} на карті.`,
+    title: truncateAtWord(rawTitle, 52),
+    description: truncateAtWord(rawDesc, 155),
     path: districtPath,
     canonicalPath: districtPath,
     robots: isThinDistrict ? { index: false, follow: true } : undefined,

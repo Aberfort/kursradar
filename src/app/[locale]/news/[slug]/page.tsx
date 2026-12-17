@@ -11,7 +11,7 @@ import {
 } from '@/lib/data/articles';
 import { getCityBySlug } from '@/lib/data/repository';
 import { ArticleComments } from '@/components/news/ArticleComments';
-import { buildPageMetadata } from '@/lib/seo';
+import { buildPageMetadata, truncateAtWord } from '@/lib/seo';
 
 export const revalidate = 300;
 export function generateStaticParams() {
@@ -28,8 +28,8 @@ export async function generateMetadata({
   if (!article) return {};
 
   return buildPageMetadata({
-    title: article.title,
-    description: article.excerpt,
+    title: truncateAtWord(article.title, 52),
+    description: truncateAtWord(article.excerpt, 155),
     path: `/news/${article.slug}`,
     type: 'article',
     publishedTime: article.publishedAt ?? article.createdAt,
