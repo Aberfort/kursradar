@@ -1,4 +1,4 @@
-import { and, desc, eq, gte, like } from 'drizzle-orm';
+import { and, eq, gte, like } from 'drizzle-orm';
 import { getDb } from '@/db';
 import { syncLogs } from '@/db/schema';
 import { getCityMarketSummaries } from '@/lib/data/city-summaries';
@@ -11,8 +11,9 @@ const SOURCE_CHANNEL_USERNAME = 'mpg_finance';
 const SOURCE_CHANNEL_URL = `https://t.me/s/${SOURCE_CHANNEL_USERNAME}`;
 const ADAPTER_KEY = 'tg_mpg_news';
 
-const MAX_POSTS_PER_24H = 3;
-const MIN_COOLDOWN_HOURS = 3;
+const MAX_POSTS_PER_24H = 12;
+const MAX_POST_AGE_HOURS = 8;
+const MAX_POSTS_PER_RUN = 2;
 
 export interface ParsedTelegramChannelPost {
   postId: string; // e.g. "mpg_finance/13846"
@@ -80,65 +81,21 @@ const AD_OR_PROMO_PATTERNS = [
   /посилання\s+в\s+(описі|коментар)/i,
 ];
 
-const OFFTOPIC_PATTERNS = [
-  /відстрочк(у|и)\s+від\s+призов/i,
-  /мобілізац/i,
-  /тцк/i,
-  /футбол/i,
-  /дтп/i,
-  /погода/i,
-  /гороскоп/i,
-];
-
-const FINANCE_RELEVANCE_KEYWORDS = [
-  'курс',
-  'долар',
-  'євро',
-  'гривн',
-  'нбу',
-  'нацбанк',
-  'банк',
-  'валют',
-  'інфляц',
-  'податк',
-  'фоп',
-  'депозит',
-  'кредит',
-  'бюджет',
-  'мвф',
-  'резерв',
-  'економік',
-  'ринок',
-  'ціни',
-  'золото',
-  'біткоїн',
-  'крипт',
-  'акці',
-  'облігац',
-  'овдп',
-  'торгівл',
-  'експорт',
-  'імпорт',
-  'санкц',
-  'доход',
-  'зарплат',
-  'пенсі',
-  'мінімалк',
-  'млрд',
-  'млн',
-  'грн',
-  '$',
-  '€',
-];
-
-function isEligibleFinancePost(post: ParsedTelegramChannelPost): boolean {
+function isEligibleChannelPost(post: ParsedTelegramChannelPost): boolean {
   const full = `${post.rawText}\n${post.cleanText}`;
-  if (post.cleanText.length < 65) return false;
+  if (post.cleanText.length < 55) return false;
+  // Відсіюємо скорочені reply-прев’ю, які обриваються трикрапкою (як-от дублі-відповіді в каналі)
+  if (post.cleanText.trimEnd().endsWith('…') && post.cleanText.length < 320) return false;
   if (AD_OR_PROMO_PATTERNS.some((re) => re.test(full))) return false;
-  if (OFFTOPIC_PATTERNS.some((re) => re.test(full))) return false;
+  return true;
+}
 
-  const lower = post.cleanText.toLowerCase();
-  return FINANCE_RELEVANCE_KEYWORDS.some((kw) => lower.includes(kw));
+function getContentFingerprint(text: string): string {
+  return text
+    .toLowerCase()
+    .replace(/[^a-zа-яіїєґ0-9]+/gi, ' ')
+    .trim()
+    .slice(0, 56);
 }
 
 /**
@@ -520,11 +477,14 @@ export function formatTelegramStyledPost(
   return parts.join('\n');
 }
 
-async function wasPostAlreadyPublished(postId: string): Promise<boolean> {
+async function wasPostAlreadyPublished(
+  postId: string,
+  fingerprint: string
+): Promise<boolean> {
   const db = getDb();
   if (!db) return false;
 
-  const existing = await db
+  const byId = await db
     .select({ id: syncLogs.id })
     .from(syncLogs)
     .where(
@@ -535,12 +495,29 @@ async function wasPostAlreadyPublished(postId: string): Promise<boolean> {
     )
     .limit(1);
 
-  return existing.length > 0;
+  if (byId.length > 0) return true;
+
+  if (fingerprint.length >= 24) {
+    const byFp = await db
+      .select({ id: syncLogs.id })
+      .from(syncLogs)
+      .where(
+        and(
+          eq(syncLogs.adapterKey, ADAPTER_KEY),
+          like(syncLogs.message, `%fp:${fingerprint.slice(0, 40)}%`)
+        )
+      )
+      .limit(1);
+    if (byFp.length > 0) return true;
+  }
+
+  return false;
 }
 
 export interface TelegramNewsSyncResult {
   ok: boolean;
   published: boolean;
+  publishedCount?: number;
   skipped?: boolean;
   reason: string;
   sourcePostId?: string;
@@ -554,21 +531,22 @@ export async function runTelegramMpgNewsPublish(options?: {
 }): Promise<TelegramNewsSyncResult> {
   const clock = getKyivClock();
 
-  // Нічний запобіжник (автопостинг у Telegram активний з 09:00 до 21:00 за Києвом)
-  if (!options?.force && (clock.totalMinutes < 9 * 60 || clock.totalMinutes > 21 * 60)) {
+  // Нічний запобіжник (автопостинг у Telegram активний з 08:00 до 22:30 за Києвом)
+  if (!options?.force && (clock.totalMinutes < 8 * 60 || clock.totalMinutes > 22 * 60 + 30)) {
     return {
       ok: true,
       published: false,
       skipped: true,
-      reason: `Нічне вікно тиші (${clock.timeLabel} за Києвом; автопостинг новин у TG активний 09:00–21:00)`,
+      reason: `Нічне вікно тиші (${clock.timeLabel} за Києвом; автопостинг новин у TG активний 08:00–22:30)`,
     };
   }
 
   const db = getDb();
+  let remainingQuota = MAX_POSTS_PER_RUN;
   if (db && !options?.force) {
     const dayAgo = new Date(Date.now() - 24 * 3600 * 1000);
     const recent = await db
-      .select({ id: syncLogs.id, executedAt: syncLogs.executedAt })
+      .select({ id: syncLogs.id })
       .from(syncLogs)
       .where(
         and(
@@ -576,8 +554,7 @@ export async function runTelegramMpgNewsPublish(options?: {
           eq(syncLogs.status, 'success'),
           gte(syncLogs.executedAt, dayAgo)
         )
-      )
-      .orderBy(desc(syncLogs.executedAt));
+      );
 
     if (recent.length >= MAX_POSTS_PER_24H) {
       return {
@@ -588,17 +565,9 @@ export async function runTelegramMpgNewsPublish(options?: {
       };
     }
 
-    if (recent.length > 0) {
-      const hoursSinceLast = (Date.now() - recent[0].executedAt.getTime()) / (3600 * 1000);
-      if (hoursSinceLast < MIN_COOLDOWN_HOURS) {
-        return {
-          ok: true,
-          published: false,
-          skipped: true,
-          reason: `Інтервал між новинами у Telegram — щонайменше ${MIN_COOLDOWN_HOURS} год (минуло ${hoursSinceLast.toFixed(1)} год)`,
-        };
-      }
-    }
+    remainingQuota = Math.min(MAX_POSTS_PER_RUN, MAX_POSTS_PER_24H - recent.length);
+  } else if (options?.force) {
+    remainingQuota = 1;
   }
 
   let posts: ParsedTelegramChannelPost[];
@@ -612,84 +581,112 @@ export async function runTelegramMpgNewsPublish(options?: {
     };
   }
 
-  const eligible = posts.filter(isEligibleFinancePost);
+  const maxAgeCutoff = Date.now() - MAX_POST_AGE_HOURS * 3600 * 1000;
+  const eligible = posts.filter((p) => {
+    if (!isEligibleChannelPost(p)) return false;
+    if (!options?.force && p.publishedAt.getTime() < maxAgeCutoff) return false;
+    return true;
+  });
+
   if (eligible.length === 0) {
     return {
       ok: true,
       published: false,
-      reason: `Серед останніх постів @${SOURCE_CHANNEL_USERNAME} немає підходящих фінансових новин (без реклами)`,
+      reason: `Серед останніх постів @${SOURCE_CHANNEL_USERNAME} немає нових нерекламних новин`,
     };
   }
 
-  // Шукаємо найсвіжіший пост, який ще не публікували
-  let candidate: ParsedTelegramChannelPost | null = null;
+  // Дедуплікуємо в межах самої вибірки (щоб відсіяти дублі на кшталт 13847/13848) та по БД
+  const seenLocalFingerprints = new Set<string>();
+  const toPublish: Array<{ post: ParsedTelegramChannelPost; fp: string }> = [];
+
   for (const post of eligible) {
-    const seen = await wasPostAlreadyPublished(post.postId).catch(() => false);
-    if (!seen) {
-      candidate = post;
-      break;
-    }
+    const fp = getContentFingerprint(post.cleanText);
+    if (seenLocalFingerprints.has(fp)) continue;
+    seenLocalFingerprints.add(fp);
+
+    const alreadySent = await wasPostAlreadyPublished(post.postId, fp).catch(() => false);
+    if (alreadySent) continue;
+
+    toPublish.push({ post, fp });
+    if (toPublish.length >= remainingQuota) break;
   }
 
-  if (!candidate) {
+  if (toPublish.length === 0) {
     return {
       ok: true,
       published: false,
       skipped: true,
-      reason: `Усі свіжі фінансові новини з @${SOURCE_CHANNEL_USERNAME} вже опубліковані`,
+      reason: `Усі свіжі новини з @${SOURCE_CHANNEL_USERNAME} вже опубліковані`,
     };
   }
 
   const rates = await getLiveRatesForTakeaway();
-  const aiRewritten = await rewritePostWithAi(candidate, rates, options?.oidcToken);
-  const rewritten = aiRewritten ?? buildStructuredFallbackPost(candidate, rates);
-  const cta = pickTopicCta(`${rewritten.headline} ${rewritten.lead}`);
-  const htmlMessage = formatTelegramStyledPost(rewritten, cta);
+  let lastHeadline: string | undefined;
+  let lastPostId: string | undefined;
+  let lastAiProvider: string | null = null;
+  let publishedCount = 0;
 
-  const sendResult = await sendChannelPost(htmlMessage, {
-    parseMode: 'HTML',
-    disableWebPagePreview: true,
-    button: { text: cta.buttonText, url: cta.url },
-  });
+  for (const { post, fp } of toPublish) {
+    const aiRewritten = await rewritePostWithAi(post, rates, options?.oidcToken);
+    const rewritten = aiRewritten ?? buildStructuredFallbackPost(post, rates);
+    const cta = pickTopicCta(`${rewritten.headline} ${rewritten.lead}`);
+    const htmlMessage = formatTelegramStyledPost(rewritten, cta);
 
-  if (!sendResult.sent) {
-    return {
-      ok: false,
-      published: false,
-      sourcePostId: candidate.postId,
-      headline: rewritten.headline,
-      reason: sendResult.reason || 'Не вдалося відправити пост у Telegram-канал',
-    };
+    const sendResult = await sendChannelPost(htmlMessage, {
+      parseMode: 'HTML',
+      disableWebPagePreview: true,
+      button: { text: cta.buttonText, url: cta.url },
+    });
+
+    if (!sendResult.sent) {
+      if (publishedCount === 0) {
+        return {
+          ok: false,
+          published: false,
+          sourcePostId: post.postId,
+          headline: rewritten.headline,
+          reason: sendResult.reason || 'Не вдалося відправити пост у Telegram-канал',
+        };
+      }
+      break;
+    }
+
+    await recordSyncLog({
+      adapterKey: ADAPTER_KEY,
+      status: 'success',
+      updatedCount: 1,
+      quarantinedCount: 0,
+      message: `[${post.postId}] fp:${fp.slice(0, 40)} | ${rewritten.headline.slice(0, 80)} (${rewritten.aiProvider ?? 'структурний рерайт'})`,
+    }).catch(() => null);
+
+    publishedCount++;
+    lastHeadline = rewritten.headline;
+    lastPostId = post.postId;
+    lastAiProvider = rewritten.aiProvider;
   }
-
-  await recordSyncLog({
-    adapterKey: ADAPTER_KEY,
-    status: 'success',
-    updatedCount: 1,
-    quarantinedCount: 0,
-    message: `[${candidate.postId}] ${rewritten.headline.slice(0, 90)} (${rewritten.aiProvider ?? 'структурний рерайт'})`,
-  }).catch(() => null);
 
   return {
     ok: true,
-    published: true,
-    sourcePostId: candidate.postId,
-    headline: rewritten.headline,
-    aiProvider: rewritten.aiProvider,
-    reason: rewritten.aiProvider
-      ? `Опубліковано в Telegram-канал з AI-рерайтом (${rewritten.aiProvider})`
-      : 'Опубліковано в Telegram-канал (структурне оформлення)',
+    published: publishedCount > 0,
+    publishedCount,
+    sourcePostId: lastPostId,
+    headline: lastHeadline,
+    aiProvider: lastAiProvider,
+    reason: lastAiProvider
+      ? `Опубліковано ${publishedCount} пост(ів) у Telegram-канал з AI-рерайтом (${lastAiProvider})`
+      : `Опубліковано ${publishedCount} пост(ів) у Telegram-канал`,
   };
 }
 
 /**
- * Самовідновлюваний catch-up із 30-хвилинного крона sync-rates (у денний час 11:00–20:00 за Києвом).
+ * Самовідновлюваний catch-up із 30-хвилинного крона sync-rates (у денний час 08:00–22:30 за Києвом).
  */
 export async function runTelegramMpgNewsCatchUp(
   oidcToken?: string | null
 ): Promise<TelegramNewsSyncResult | null> {
   const clock = getKyivClock();
-  if (clock.totalMinutes < 11 * 60 || clock.totalMinutes > 20 * 60) {
+  if (clock.totalMinutes < 8 * 60 || clock.totalMinutes > 22 * 60 + 30) {
     return null;
   }
   return runTelegramMpgNewsPublish({ force: false, oidcToken });
