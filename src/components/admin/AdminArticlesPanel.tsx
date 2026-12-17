@@ -103,6 +103,26 @@ export function AdminArticlesPanel({
     }
   }
 
+  async function handleTelegramMpgPull() {
+    setBusy('tg-mpg');
+    setNotice(null);
+    try {
+      const res = await fetch('/api/cron/telegram-news?force=1', { method: 'POST' });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || data.reason || 'Помилка публікації в Telegram');
+      setNotice({
+        ok: Boolean(data.published),
+        text: data.published
+          ? `У Telegram опубліковано: «${data.headline}» (${data.reason})`
+          : data.reason || 'Свіжих новин у @mpg_finance не знайдено',
+      });
+    } catch (err) {
+      setNotice({ ok: false, text: err instanceof Error ? err.message : 'Помилка' });
+    } finally {
+      setBusy(null);
+    }
+  }
+
   async function handleModerateComment(
     id: number,
     action: 'approve' | 'reject' | 'delete'
@@ -248,6 +268,15 @@ export function AdminArticlesPanel({
           )}
           <button
             type="button"
+            disabled={busy === 'tg-mpg'}
+            onClick={handleTelegramMpgPull}
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-[#0E1A16] bg-white px-3.5 py-2 text-xs font-extrabold text-[#0E1A16] transition hover:bg-[#EFECE3] disabled:opacity-60"
+          >
+            <Send className={`h-3.5 w-3.5 ${busy === 'tg-mpg' ? 'animate-pulse' : ''}`} />
+            {busy === 'tg-mpg' ? 'Публікація в TG...' : 'Новина з @mpg_finance → TG'}
+          </button>
+          <button
+            type="button"
             disabled={busy === 'auto-news'}
             onClick={handleAutoNewsPull}
             className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-[#0E1A16] px-3.5 py-2 text-xs font-extrabold text-[#C8F169] transition hover:bg-[#13231E] disabled:opacity-60"
@@ -255,7 +284,7 @@ export function AdminArticlesPanel({
             <RefreshCw
               className={`h-3.5 w-3.5 ${busy === 'auto-news' ? 'animate-spin' : ''}`}
             />
-            {busy === 'auto-news' ? 'Генерація та публікація...' : 'Автопублікація статті (RSS → Сайт + TG + Threads)'}
+            {busy === 'auto-news' ? 'Генерація та публікація...' : 'Автостаття (RSS → Сайт + Threads)'}
           </button>
         </div>
       </div>

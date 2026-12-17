@@ -5,7 +5,7 @@ import { createArticle, type ArticleCategory } from '@/lib/data/articles';
 import { getCityMarketSummaries } from '@/lib/data/city-summaries';
 import { getBenchmarks, recordSyncLog } from '@/lib/data/repository';
 import { getKyivClock } from '@/lib/digest';
-import { sendAdminAlert, sendChannelArticlePost } from '@/lib/telegram';
+import { sendAdminAlert } from '@/lib/telegram';
 import {
   formatArticleThreadsConversation,
   publishThreadsConversation,
@@ -1017,50 +1017,34 @@ export async function runAutoNewsPublish(options?: {
     sourceName: fresh.sourceName,
   });
 
-  let tgOutcome: { sent: boolean; withPhoto?: boolean; reason?: string } | undefined;
   let threadsOutcome: ThreadsPublishResult | undefined;
 
   if (shouldPublishImmediately) {
-    // Паралельна публікація: у Telegram-канал (із головною картинкою) + у Threads (гілка-розмова з 3 постів)
-    const [tgRes, thRes] = await Promise.all([
-      sendChannelArticlePost({
+    // Публікуємо статтю на сайт + у Threads (гілка-розмова з 3 постів).
+    // Новини для Telegram-каналу тепер формуються окремо через @mpg_finance (/api/cron/telegram-news).
+    threadsOutcome = await publishThreadsConversation(
+      formatArticleThreadsConversation({
         title: created.title,
         excerpt: created.excerpt,
         content: created.content,
         slug: created.slug,
-        highlights: pkg.telegramHighlights,
+        hookPost: pkg.threadsHook,
+        insightReply: pkg.threadsInsight,
         marketLine: market.marketLine,
-      }).catch((err) => ({
+      })
+    ).catch(
+      (err): ThreadsPublishResult => ({
         sent: false,
-        reason: err instanceof Error ? err.message : 'Telegram error',
-      })),
-      publishThreadsConversation(
-        formatArticleThreadsConversation({
-          title: created.title,
-          excerpt: created.excerpt,
-          content: created.content,
-          slug: created.slug,
-          hookPost: pkg.threadsHook,
-          insightReply: pkg.threadsInsight,
-          marketLine: market.marketLine,
-        })
-      ).catch(
-        (err): ThreadsPublishResult => ({
-          sent: false,
-          reason: err instanceof Error ? err.message : 'Threads error',
-        })
-      ),
-    ]);
-
-    tgOutcome = tgRes;
-    threadsOutcome = thRes;
+        reason: err instanceof Error ? err.message : 'Threads error',
+      })
+    );
 
     await recordSyncLog({
       adapterKey: 'auto_news',
-      status: tgRes.sent || thRes.sent ? 'success' : 'partial',
+      status: threadsOutcome.sent ? 'success' : 'partial',
       updatedCount: 1,
       quarantinedCount: 0,
-      message: `Опубліковано «${created.title.slice(0, 70)}» (${pkg.aiProvider ?? 'редакційний огляд'}, ${created.content.length} симв. | TG: ${tgRes.sent ? 'ok' : 'fail'} | Threads: ${thRes.sent ? `${thRes.postIds?.length ?? 1} постів` : 'fail'})`,
+      message: `Опубліковано «${created.title.slice(0, 70)}» (${pkg.aiProvider ?? 'редакційний огляд'}, ${created.content.length} симв. | Threads: ${threadsOutcome.sent ? `${threadsOutcome.postIds?.length ?? 1} постів` : 'fail'})`,
     }).catch(() => null);
   } else {
     await sendAdminAlert(
@@ -1080,7 +1064,6 @@ export async function runAutoNewsPublish(options?: {
         ? `Опубліковано повноцінну статтю (${pkg.aiProvider})`
         : 'Опубліковано розгорнутий аналітичний матеріал із живим курсом'
       : 'Додано на модерацію в адмінку',
-    telegram: tgOutcome,
     threads: threadsOutcome,
     article: {
       id: created.id,

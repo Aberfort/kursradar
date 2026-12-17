@@ -4,6 +4,7 @@ import { getAdminSession } from '@/lib/auth';
 import { evaluateAndTriggerRateAlerts, recordRateHistorySnapshots } from '@/lib/data/repository';
 import { runDigestCatchUpIfMissed } from '@/lib/digest';
 import { runAutoNewsCatchUpIfDue } from '@/lib/news/auto-publisher';
+import { runTelegramMpgNewsCatchUp } from '@/lib/news/telegram-mpg-publisher';
 import { runAllSyncAdapters } from '@/lib/scrapers/registry';
 import { syncNbuRegistryIfStale } from '@/lib/scrapers/nbu-registry';
 import { sendUserRateAlert } from '@/lib/telegram';
@@ -36,14 +37,16 @@ async function handleSyncRates(request: Request) {
     if (ok) alertsSent++;
   }
 
-  // Самовідновлюваний catch-up для ранкового/вечірнього дайджесту та автостатей (лише для автоматичних крон-викликів)
+  // Самовідновлюваний catch-up для ранкового/вечірнього дайджесту, автостатей (сайт+Threads) та TG-новин (@mpg_finance)
   let digestCatchUp: Awaited<ReturnType<typeof runDigestCatchUpIfMissed>> = null;
   let autoNewsCatchUp: Awaited<ReturnType<typeof runAutoNewsCatchUpIfDue>> = null;
+  let telegramNewsCatchUp: Awaited<ReturnType<typeof runTelegramMpgNewsCatchUp>> = null;
   if (isCronAuthorized) {
     const oidcToken = request.headers.get('x-vercel-oidc-token');
-    [digestCatchUp, autoNewsCatchUp] = await Promise.all([
+    [digestCatchUp, autoNewsCatchUp, telegramNewsCatchUp] = await Promise.all([
       runDigestCatchUpIfMissed().catch(() => null),
       runAutoNewsCatchUpIfDue(oidcToken).catch(() => null),
+      runTelegramMpgNewsCatchUp(oidcToken).catch(() => null),
     ]);
   }
 
@@ -59,6 +62,7 @@ async function handleSyncRates(request: Request) {
     historySnapshots: history.inserted,
     digestCatchUp,
     autoNewsCatchUp,
+    telegramNewsCatchUp,
   });
 }
 
