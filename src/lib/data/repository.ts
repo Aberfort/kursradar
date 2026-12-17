@@ -1946,9 +1946,14 @@ export async function createBooking(input: {
   const currencyCode = input.currencyCode.toUpperCase();
 
   const [rate] = await db
-    .select({ rate: currentRates, isActive: branches.isActive })
+    .select({
+      rate: currentRates,
+      isActive: branches.isActive,
+      isPartner: networks.isPartner,
+    })
     .from(currentRates)
     .innerJoin(branches, eq(branches.id, currentRates.branchId))
+    .innerJoin(networks, eq(networks.id, branches.networkId))
     .where(
       and(
         eq(currentRates.branchId, input.branchId),
@@ -1960,6 +1965,10 @@ export async function createBooking(input: {
 
   if (!rate || !rate.isActive) {
     throw new Error('Актуальний курс для цього відділення зараз недоступний');
+  }
+
+  if (!rate.isPartner) {
+    throw new Error('Онлайн-запити для цього відділення наразі не підключені');
   }
 
   const r = rate.rate;
