@@ -3,13 +3,24 @@ import { cookies } from 'next/headers';
 
 const COOKIE_NAME = 'kr_partner_session';
 const TTL_SECONDS = 60 * 60 * 24 * 7;
+const DEV_FALLBACK_SECRET = 'local-dev-session-secret-not-for-production';
 
-function secret(): string {
-  return process.env.ADMIN_SESSION_SECRET || 'local-dev-session-secret-change-in-production';
+function getPartnerSecret(): string | null {
+  const configured = process.env.ADMIN_SESSION_SECRET?.trim();
+  if (configured && configured.length >= 16) {
+    return configured;
+  }
+  if (process.env.NODE_ENV !== 'production') {
+    return DEV_FALLBACK_SECRET;
+  }
+  return null;
 }
 
-function sign(payload: string): string {
-  return crypto.createHmac('sha256', `partner:${secret()}`).update(payload).digest('base64url');
+function sign(payload: string, secretValue: string): string {
+  return crypto
+    .createHmac('sha256', `partner:${secretValue}`)
+    .update(payload)
+    .digest('base64url');
 }
 
 export function hashPassword(password: string): string {
@@ -32,17 +43,24 @@ export interface PartnerSession {
 }
 
 function createToken(session: PartnerSession): string {
+  const secretValue = getPartnerSecret();
+  if (!secretValue) {
+    throw new Error('ADMIN_SESSION_SECRET не налаштовано у продакшені (мін. 16 символів)');
+  }
   const exp = Math.floor(Date.now() / 1000) + TTL_SECONDS;
   const payload = Buffer.from(JSON.stringify({ ...session, exp })).toString('base64url');
-  return `${payload}.${sign(payload)}`;
+  return `${payload}.${sign(payload, secretValue)}`;
 }
 
 function verifyToken(token: string | undefined): PartnerSession | null {
   if (!token) return null;
+  const secretValue = getPartnerSecret();
+  if (!secretValue) return null;
+
   const [payload, sig] = token.split('.');
   if (!payload || !sig) return null;
 
-  const expected = sign(payload);
+  const expected = sign(payload, secretValue);
   const a = Buffer.from(sig);
   const b = Buffer.from(expected);
   if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return null;
@@ -71,7 +89,7 @@ export async function setPartnerSessionCookie(session: PartnerSession): Promise<
   const store = await cookies();
   store.set(COOKIE_NAME, createToken(session), {
     httpOnly: true,
-    sameSite: 'lax',
+    sameSite: 'strict',
     secure: process.env.NODE_ENV === 'production',
     path: '/',
     maxAge: TTL_SECONDS,

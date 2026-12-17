@@ -1,6 +1,6 @@
 import { revalidatePath } from 'next/cache';
 import { NextResponse } from 'next/server';
-import { getAdminSession } from '@/lib/auth';
+import { getAdminSession, isSameOriginPost, isValidCronAuth } from '@/lib/auth';
 import { evaluateAndTriggerRateAlerts, recordRateHistorySnapshots } from '@/lib/data/repository';
 import { runDigestCatchUpIfMissed } from '@/lib/digest';
 import { runAutoNewsCatchUpIfDue } from '@/lib/news/auto-publisher';
@@ -11,12 +11,12 @@ import { sendUserRateAlert } from '@/lib/telegram';
 
 export const maxDuration = 60;
 
-async function handleSyncRates(request: Request) {
-  const authHeader = request.headers.get('authorization');
-  const cronSecret = process.env.CRON_SECRET;
-
-  const isCronAuthorized = Boolean(cronSecret && authHeader === `Bearer ${cronSecret}`);
-  const adminSession = await getAdminSession();
+async function handleSyncRates(request: Request, allowAdminCookie: boolean) {
+  const isCronAuthorized = isValidCronAuth(request);
+  const adminSession =
+    allowAdminCookie && !isCronAuthorized && isSameOriginPost(request)
+      ? await getAdminSession()
+      : null;
 
   if (!isCronAuthorized && !adminSession) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
@@ -66,10 +66,11 @@ async function handleSyncRates(request: Request) {
   });
 }
 
+// GET використовується лише Vercel Schedules із Bearer CRON_SECRET (ніколи admin-cookie — захист від CSRF)
 export async function GET(request: Request) {
-  return handleSyncRates(request);
+  return handleSyncRates(request, false);
 }
 
 export async function POST(request: Request) {
-  return handleSyncRates(request);
+  return handleSyncRates(request, true);
 }

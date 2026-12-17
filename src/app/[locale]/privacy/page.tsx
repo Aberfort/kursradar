@@ -51,7 +51,35 @@ export default async function PrivacyPage({
       </section>
 
       <section className="space-y-2 text-sm leading-relaxed text-slate-700">
-        <h2 className="text-base font-bold text-slate-900">3. Карти та сторонні сервіси</h2>
+        <h2 className="text-base font-bold text-slate-900">
+          3. Запити на підтвердження курсу (бронювання)
+        </h2>
+        <p>
+          Якщо ви добровільно залишаєте запит на підтвердження курсу та наявності готівки на
+          сторінці відділення, ми обробляємо вказані вами ім’я, номер телефону, суму та
+          валюту обміну виключно з метою передачі цього запиту касиру обраного пункту обміну
+          та відображення статусу заявки. Ваші контактні дані не продаються і не передаються
+          стороннім компаніям, не пов’язаним із виконанням конкретного запиту. Ви можете
+          запросити видалення історії своїх заявок через контактний email нижче.
+        </p>
+      </section>
+
+      <section className="space-y-2 text-sm leading-relaxed text-slate-700">
+        <h2 className="text-base font-bold text-slate-900">
+          4. Веб-аналітика (Google Analytics 4) та cookies
+        </h2>
+        <p>
+          Для розуміння відвідуваності та покращення якості сервісу на сайті може
+          використовуватися Google Analytics 4 (збір знеособленої статистики переглядів
+          сторінок і взаємодій). Також використовуються суворо необхідні технічні cookies
+          для авторизації у кабінеті партнера та адміністративній панелі. Ви можете будь-коли
+          обмежити або вимкнути аналітичні cookies у налаштуваннях свого браузера чи за
+          допомогою офіційного розширення Google Analytics Opt-out.
+        </p>
+      </section>
+
+      <section className="space-y-2 text-sm leading-relaxed text-slate-700">
+        <h2 className="text-base font-bold text-slate-900">5. Карти та сторонні сервіси</h2>
         <p>
           Для відображення інтерактивної карти використовуються відкриті векторні тайли
           OpenFreeMap (на базі OpenStreetMap). Шрифти інтерфейсу розміщуються локально на
@@ -62,9 +90,13 @@ export default async function PrivacyPage({
       </section>
 
       <section className="space-y-2 text-sm leading-relaxed text-slate-700">
-        <h2 className="text-base font-bold text-slate-900">4. Контакти з питань даних</h2>
+        <h2 className="text-base font-bold text-slate-900">
+          6. Ваші права та контакти з питань даних
+        </h2>
         <p>
-          З будь-яких питань щодо захисту персональних даних звертайтесь на{' '}
+          Відповідно до Закону України «Про захист персональних даних» ви маєте право на
+          доступ, виправлення або видалення ваших персональних даних. З будь-яких питань
+          звертайтесь на{' '}
           <a
             href="mailto:kursradar.ua@gmail.com"
             className="font-semibold text-emerald-700 underline"

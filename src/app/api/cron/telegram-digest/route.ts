@@ -1,15 +1,15 @@
 import { NextResponse } from 'next/server';
-import { getAdminSession } from '@/lib/auth';
+import { getAdminSession, isSameOriginPost, isValidCronAuth } from '@/lib/auth';
 import { runDigestPublish, type DigestSlot } from '@/lib/digest';
 
 export const maxDuration = 60;
 
-async function handleDigestRequest(request: Request) {
-  const authHeader = request.headers.get('authorization');
-  const cronSecret = process.env.CRON_SECRET;
-
-  const isCronAuthorized = Boolean(cronSecret && authHeader === `Bearer ${cronSecret}`);
-  const adminSession = await getAdminSession();
+async function handleDigestRequest(request: Request, allowAdminCookie: boolean) {
+  const isCronAuthorized = isValidCronAuth(request);
+  const adminSession =
+    allowAdminCookie && !isCronAuthorized && isSameOriginPost(request)
+      ? await getAdminSession()
+      : null;
 
   if (!isCronAuthorized && !adminSession) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
@@ -20,7 +20,7 @@ async function handleDigestRequest(request: Request) {
   const requestedSlot: DigestSlot | null =
     slotParam === 'morning' || slotParam === 'evening' ? slotParam : null;
 
-  // Ручний запуск із адмінки (або ?force=1 від адміна) ігнорує часові вікна
+  // Ручний POST із адмінки ігнорує часові вікна
   const force =
     Boolean(adminSession) && (!isCronAuthorized || url.searchParams.get('force') === '1');
 
@@ -28,10 +28,11 @@ async function handleDigestRequest(request: Request) {
   return NextResponse.json(result);
 }
 
+// GET використовується лише Vercel Schedules із Bearer CRON_SECRET (захист від CSRF через GET)
 export async function GET(request: Request) {
-  return handleDigestRequest(request);
+  return handleDigestRequest(request, false);
 }
 
 export async function POST(request: Request) {
-  return handleDigestRequest(request);
+  return handleDigestRequest(request, true);
 }

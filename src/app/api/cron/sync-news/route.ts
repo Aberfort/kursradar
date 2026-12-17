@@ -1,16 +1,16 @@
 import { revalidatePath } from 'next/cache';
 import { NextResponse } from 'next/server';
-import { getAdminSession } from '@/lib/auth';
+import { getAdminSession, isSameOriginPost, isValidCronAuth } from '@/lib/auth';
 import { runAutoNewsPublish } from '@/lib/news/auto-publisher';
 
 export const maxDuration = 60;
 
-async function handleSyncNews(request: Request) {
-  const authHeader = request.headers.get('authorization');
-  const cronSecret = process.env.CRON_SECRET;
-
-  const isCronAuthorized = Boolean(cronSecret && authHeader === `Bearer ${cronSecret}`);
-  const adminSession = await getAdminSession();
+async function handleSyncNews(request: Request, allowAdminCookie: boolean) {
+  const isCronAuthorized = isValidCronAuth(request);
+  const adminSession =
+    allowAdminCookie && !isCronAuthorized && isSameOriginPost(request)
+      ? await getAdminSession()
+      : null;
 
   if (!isCronAuthorized && !adminSession) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
@@ -39,10 +39,11 @@ async function handleSyncNews(request: Request) {
   return NextResponse.json({ ok: true, ...result });
 }
 
+// GET використовується лише Vercel Schedules із Bearer CRON_SECRET (захист від CSRF через GET)
 export async function GET(request: Request) {
-  return handleSyncNews(request);
+  return handleSyncNews(request, false);
 }
 
 export async function POST(request: Request) {
-  return handleSyncNews(request);
+  return handleSyncNews(request, true);
 }
