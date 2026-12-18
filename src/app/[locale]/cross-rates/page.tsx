@@ -26,7 +26,7 @@ export function generateStaticParams() {
 
 export async function generateMetadata(): Promise<Metadata> {
   return buildPageMetadata({
-    title: 'Крос-курси валют EUR/USD, EUR/PLN в Україні сьогодні | КурсРадар',
+    title: 'Крос-курси валют EUR/USD, EUR/PLN в Україні сьогодні',
     description:
       'Актуальні готівкові крос-курси EUR/USD, USD/EUR, EUR/PLN та GBP/USD в обмінниках Києва, Львова, Харкова, Одеси й Дніпра. Крос-конвертер та порівняння з НБУ.',
     path: '/cross-rates',

@@ -22,7 +22,7 @@ export function generateStaticParams() {
 
 export async function generateMetadata(): Promise<Metadata> {
   return buildPageMetadata({
-    title: 'Де обміняти старі долари (1996–2006) та зношені купюри | КурсРадар',
+    title: 'Де обміняти старі долари (1996–2006) та зношені купюри',
     description:
       'Перелік обмінників у Києві, Харкові, Одесі, Львові та Дніпрі, які працюють зі старими («білими») та зношеними купюрами USD. Правила НБУ та живі курси.',
     path: '/old-dollars',
