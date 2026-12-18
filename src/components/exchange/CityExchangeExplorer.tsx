@@ -96,6 +96,7 @@ export function CityExchangeExplorer({
     null
   );
   const [mounted, setMounted] = useState(false);
+  const [expandedNetworks, setExpandedNetworks] = useState<Record<string, boolean>>({});
   const [geoLoading, setGeoLoading] = useState(false);
   const [geoError, setGeoError] = useState<string | null>(null);
 
@@ -320,6 +321,62 @@ export function CityExchangeExplorer({
     bankBenchmark,
     mounted,
   ]);
+
+  // Фаза 1.1: Групування відділень однієї мережі з ідентичним курсом в один рядок (крім сортування «Найближчі»)
+  const groupedList = useMemo(() => {
+    if (sortMode === 'nearest') {
+      return processed.enriched.map((item) => ({
+        groupKey: String(item.branch.id),
+        primary: item,
+        siblings: [item],
+      }));
+    }
+    const groups: Array<{
+      groupKey: string;
+      primary: (typeof processed.enriched)[number];
+      siblings: typeof processed.enriched;
+    }> = [];
+    const byKey = new Map<string, (typeof groups)[number]>();
+
+    for (const item of processed.enriched) {
+      const key = `${item.branch.networkSlug}|${item.effectiveBuy.toFixed(2)}|${item.effectiveSell.toFixed(2)}`;
+      const existing = byKey.get(key);
+      if (existing) {
+        existing.siblings.push(item);
+      } else {
+        const entry = { groupKey: key, primary: item, siblings: [item] };
+        byKey.set(key, entry);
+        groups.push(entry);
+      }
+    }
+    return groups;
+  }, [processed.enriched, sortMode]);
+
+  // Фаза 1.2: Підсумок «Обмінник проти ринку» у гривнях на обрану суму
+  const marketComparison = useMemo(() => {
+    const top = processed.enriched[0];
+    if (!top || parsedAmount <= 0) return null;
+    const bestUah = top.effectiveRate * parsedAmount;
+    const ccyBench = benchmarks.filter((b) => b.currencyCode === currency);
+    const privat = ccyBench.find((b) => b.providerKey === 'privatbank');
+    const mono = ccyBench.find((b) => b.providerKey === 'monobank');
+    const nbu = ccyBench.find((b) => b.providerKey === 'nbu');
+
+    const calcRow = (label: string, rate: number | undefined) => {
+      if (!rate) return null;
+      const uah = rate * parsedAmount;
+      const diff = operation === 'buy' ? uah - bestUah : bestUah - uah;
+      return { label, rate, uah, diff: Math.round(diff) };
+    };
+
+    return {
+      top,
+      bestUah,
+      privat: calcRow('ПриватБанк', privat ? (operation === 'buy' ? privat.sellRate : privat.buyRate) : undefined),
+      mono: calcRow('Monobank', mono ? (operation === 'buy' ? mono.sellRate : mono.buyRate) : undefined),
+      nbu: calcRow('НБУ', nbu?.buyRate),
+    };
+  }, [processed.enriched, parsedAmount, benchmarks, currency, operation]);
 
   const mapItems: MapBranchItem[] = useMemo(() => {
     return processed.enriched.map((item) => ({
@@ -682,15 +739,80 @@ export function CityExchangeExplorer({
             )}
           </button>
           <a
-            href="https://t.me/kursradar_ua_bot"
+            href={(() => {
+              const target = processed.bestRate
+                ? (processed.bestRate + (operation === 'buy' ? -0.1 : 0.1))
+                    .toFixed(2)
+                    .replace('.', '_')
+                : '45_30';
+              return `https://t.me/kursradar_ua_bot?start=alert_${city.slug}_${currency}_${operation}_${target}`;
+            })()}
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex items-center rounded-xl bg-[#C8F169] px-3.5 py-1.5 font-extrabold text-[#0E1A16] transition hover:bg-[#d6f788]"
           >
-            Відкрити бот →
+            Активувати в 1 клік →
           </a>
         </div>
       </div>
+
+      {/* Фаза 1.2: «Обмінник проти ринку» у гривнях на суму користувача */}
+      {marketComparison && (
+        <div className="rounded-2xl border border-[#1E332B] bg-[#0E1A16] p-4 text-[#F6F5F0] sm:px-5">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3">
+            <div>
+              <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-[#C8F169]">
+                Обмінник проти ринку • {parsedAmount.toLocaleString('uk-UA')} {currency}
+              </span>
+              <p className="mt-0.5 text-sm font-extrabold text-white">
+                {operation === 'buy' ? 'Найкраща ціна купівлі' : 'Найкраща ціна продажу'}:{' '}
+                <span className="font-mono text-[#C8F169] tabular-nums">
+                  {formatUah(marketComparison.bestUah)} ₴
+                </span>{' '}
+                <span className="font-mono text-xs font-normal text-[#9BA8A2]">
+                  ({formatRate(marketComparison.top.effectiveRate)} ₴ •{' '}
+                  {marketComparison.top.branch.networkName}
+                  {marketComparison.top.qualifiesWholesale ? ' • Опт' : ''})
+                </span>
+              </p>
+            </div>
+          </div>
+
+          <div className="mt-3 grid gap-2.5 sm:grid-cols-3">
+            {[marketComparison.privat, marketComparison.mono, marketComparison.nbu]
+              .filter((x): x is NonNullable<typeof x> => Boolean(x))
+              .map((row) => (
+                <div
+                  key={row.label}
+                  className="flex items-center justify-between rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs"
+                >
+                  <div>
+                    <span className="block font-semibold text-[#C9D2CE]">{row.label}</span>
+                    <span className="font-mono text-[11px] text-[#8C9A94] tabular-nums">
+                      {formatRate(row.rate)} ₴
+                    </span>
+                  </div>
+                  <div className="text-right">
+                    <span className="block font-mono font-bold text-white tabular-nums">
+                      {formatUah(row.uah)} ₴
+                    </span>
+                    {row.label !== 'НБУ' && Math.abs(row.diff) >= 5 && (
+                      <span
+                        className={`font-mono text-[10px] font-bold ${
+                          row.diff > 0 ? 'text-[#C8F169]' : 'text-amber-300'
+                        }`}
+                      >
+                        {row.diff > 0
+                          ? `каса вигідніша на ${formatUah(row.diff)} ₴`
+                          : `банк вигідніший на ${formatUah(Math.abs(row.diff))} ₴`}
+                      </span>
+                    )}
+                  </div>
+                </div>
+              ))}
+          </div>
+        </div>
+      )}
 
       {/* Mobile List / Map Switcher */}
       <div className="flex rounded-2xl border border-[#E4E2D9] bg-white p-1 lg:hidden">
@@ -743,17 +865,20 @@ export function CityExchangeExplorer({
               </button>
             </div>
           ) : (
-            processed.enriched.map((item, idx) => {
+            groupedList.map((group, idx) => {
+              const item = group.primary;
               const { branch, rate, openInfo, freshness, qualifiesWholesale, savingsVsBank } =
                 item;
-              const isSelected = selectedBranchId === branch.id;
+              const hasSiblings = group.siblings.length > 1;
+              const isExpanded = Boolean(expandedNetworks[group.groupKey]);
+              const isSelected = group.siblings.some((s) => s.branch.id === selectedBranchId);
               const isFavorite = favoriteIds.includes(branch.id);
               const distLabel = formatDistance(branch.distanceMeters);
               const gmapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${branch.lat},${branch.lng}`;
 
               return (
                 <article
-                  key={branch.id}
+                  key={group.groupKey}
                   onClick={() => setSelectedBranchId(branch.id)}
                   className={`cursor-pointer rounded-2xl border bg-white p-4 transition duration-150 ${
                     isSelected
@@ -772,6 +897,11 @@ export function CityExchangeExplorer({
                         <div className="truncate text-base font-extrabold text-[#0E1A16]">
                           {branch.networkName}
                         </div>
+                        {hasSiblings && (
+                          <span className="rounded-md bg-[#EFECE3] px-2 py-0.5 font-mono text-[10px] font-bold text-[#0F4C3A]">
+                            {group.siblings.length} точок
+                          </span>
+                        )}
                         {branch.isVerified && (
                           <BadgeCheck
                             className="h-4 w-4 shrink-0 text-[#0F4C3A]"
@@ -992,6 +1122,54 @@ export function CityExchangeExplorer({
                       </Link>
                     </div>
                   </div>
+
+                  {hasSiblings && (
+                    <div className="mt-3 border-t border-[#EFECE3] pt-2.5">
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setExpandedNetworks((prev) => ({
+                            ...prev,
+                            [group.groupKey]: !prev[group.groupKey],
+                          }));
+                        }}
+                        className="cursor-pointer text-xs font-bold text-[#0F4C3A] hover:underline"
+                      >
+                        {isExpanded
+                          ? 'Згорнути адреси мережі ↑'
+                          : `Показати всі ${group.siblings.length} відділень з таким курсом ↓`}
+                      </button>
+                      {isExpanded && (
+                        <ul className="mt-2 space-y-1.5">
+                          {group.siblings.map((sib) => (
+                            <li
+                              key={sib.branch.id}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setSelectedBranchId(sib.branch.id);
+                              }}
+                              className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#F6F5F0] px-3 py-2 text-xs hover:bg-[#EFECE3]"
+                            >
+                              <span className="font-medium text-[#0E1A16]">
+                                {sib.branch.addressUk}
+                                {sib.branch.districtNameUk
+                                  ? ` (${sib.branch.districtNameUk})`
+                                  : ''}
+                              </span>
+                              <Link
+                                href={`/${sib.branch.citySlug}/branch/${sib.branch.slug}`}
+                                onClick={(e) => e.stopPropagation()}
+                                className="font-bold text-[#0F4C3A] hover:underline"
+                              >
+                                Сторінка каси →
+                              </Link>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
+                  )}
                 </article>
               );
             })

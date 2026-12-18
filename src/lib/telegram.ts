@@ -45,6 +45,52 @@ export function getTelegramBot(): Bot | null {
     const bot = new Bot(token);
 
     bot.command('start', async (ctx) => {
+      const payload = (ctx.match || '').trim();
+      const chatId = String(ctx.chat?.id ?? ctx.from?.id ?? '');
+
+      // Deep-link активація алерту в 1 клік: t.me/kursradar_ua_bot?start=alert_kyiv_USD_buy_45_25
+      const alertMatch = payload.match(
+        /^alert_([a-z-]+)_([A-Za-z]{3})_(buy|sell)_(\d+(?:[._]\d+)?)$/
+      );
+      if (alertMatch && chatId) {
+        const citySlug = alertMatch[1].toLowerCase();
+        const currencyCode = alertMatch[2].toUpperCase() as CurrencyCode;
+        const operation = alertMatch[3].toLowerCase() as 'buy' | 'sell';
+        const targetRate = Number(alertMatch[4].replace('_', '.'));
+
+        if (
+          VALID_CITIES.has(citySlug) &&
+          VALID_CURRENCIES.has(currencyCode) &&
+          Number.isFinite(targetRate) &&
+          targetRate > 0 &&
+          targetRate <= 500
+        ) {
+          try {
+            const created = await createRateAlert({
+              chatId,
+              citySlug,
+              currencyCode,
+              operation,
+              targetRate,
+            });
+            await ctx.reply(
+              [
+                `✅ Сповіщення #${created.id} активовано в 1 клік!`,
+                `Місто: ${citySlug} • Валюта: ${currencyCode}`,
+                operation === 'buy'
+                  ? `Повідомимо, щойно продаж (купівля для вас) опуститься до ≤ ${targetRate.toFixed(2)} ₴`
+                  : `Повідомимо, щойно купівля (здача для вас) підніметься до ≥ ${targetRate.toFixed(2)} ₴`,
+                '',
+                'Переглянути всі алерти: /alerts',
+              ].join('\n')
+            );
+            return;
+          } catch {
+            // Fall through to standard welcome message on error
+          }
+        }
+      }
+
       await ctx.reply(
         [
           'Вітаємо у боті КурсРадар (kursradar.com.ua)!',
