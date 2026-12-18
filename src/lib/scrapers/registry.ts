@@ -14,6 +14,11 @@ import { fetchCentroFinanceRates } from './networks/centro-finance';
 import { fetchObmen24Rates } from './networks/obmen24';
 import { fetchChangeKyivRates } from './networks/change-kyiv';
 import { fetchSwapsRates } from './networks/swaps';
+import { fetchExprivatRates } from './networks/exprivat';
+import { fetchValutaDpRates } from './networks/valuta-dp';
+import { fetchVkurseDpRates } from './networks/vkurse-dp';
+import { fetchPidGradusnykomRates } from './networks/pid-gradusnykom';
+import { fetchOpankyKharkivRates } from './networks/opanky-kharkiv';
 import { sendAdminAlert } from '@/lib/telegram';
 
 export interface SyncRunSummary {
@@ -543,6 +548,287 @@ export async function runAllSyncAdapters(): Promise<SyncRunSummary[]> {
     });
     summaries.push({
       adapterKey: 'swaps',
+      status: 'error',
+      updatedCount: 0,
+      quarantinedCount: 0,
+      message,
+    });
+  }
+
+  // 11. Реальна мережа Exprivat (Одеса — по відділеннях)
+  try {
+    const exRates = await fetchExprivatRates();
+    const exBranches = allBranches.filter((b) => b.networkSlug === 'exprivat');
+    let updated = 0;
+    let quarantined = 0;
+
+    for (const branch of exBranches) {
+      const exact = exRates.filter((r) =>
+        branch.addressUk.toLowerCase().includes(r.addressMatch.toLowerCase())
+      );
+      const fallback = exact.length > 0 ? exact : exRates;
+      const seenCcy = new Set<string>();
+
+      for (const rate of fallback) {
+        if (seenCcy.has(rate.currencyCode)) continue;
+        seenCcy.add(rate.currencyCode);
+        const res = await updateBranchRate({
+          branchId: branch.id,
+          currencyCode: rate.currencyCode,
+          buyRate: rate.buyRate,
+          sellRate: rate.sellRate,
+          source: 'scraper',
+        });
+        updated++;
+        if (res.quarantined) quarantined++;
+      }
+    }
+
+    const msg = `Оновлено ${updated} курсів у ${exBranches.length} відділеннях Exprivat`;
+    await recordSyncLog({
+      adapterKey: 'exprivat',
+      status: 'success',
+      updatedCount: updated,
+      quarantinedCount: quarantined,
+      message: msg,
+    });
+    summaries.push({
+      adapterKey: 'exprivat',
+      status: 'success',
+      updatedCount: updated,
+      quarantinedCount: quarantined,
+      message: msg,
+    });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'Unknown error';
+    await recordSyncLog({
+      adapterKey: 'exprivat',
+      status: 'error',
+      updatedCount: 0,
+      quarantinedCount: 0,
+      message,
+    });
+    summaries.push({
+      adapterKey: 'exprivat',
+      status: 'error',
+      updatedCount: 0,
+      quarantinedCount: 0,
+      message,
+    });
+  }
+
+  // 12. Реальний пункт обміну Valuta.dp.ua (Дніпро)
+  try {
+    const vdRates = await fetchValutaDpRates();
+    const vdBranches = allBranches.filter((b) => b.networkSlug === 'valuta-dp');
+    let updated = 0;
+    let quarantined = 0;
+
+    for (const branch of vdBranches) {
+      for (const rate of vdRates) {
+        const res = await updateBranchRate({
+          branchId: branch.id,
+          currencyCode: rate.currencyCode,
+          buyRate: rate.buyRate,
+          sellRate: rate.sellRate,
+          source: 'scraper',
+        });
+        updated++;
+        if (res.quarantined) quarantined++;
+      }
+    }
+
+    const msg = `Оновлено ${updated} курсів у ${vdBranches.length} відділеннях Valuta.dp.ua`;
+    await recordSyncLog({
+      adapterKey: 'valuta_dp',
+      status: 'success',
+      updatedCount: updated,
+      quarantinedCount: quarantined,
+      message: msg,
+    });
+    summaries.push({
+      adapterKey: 'valuta_dp',
+      status: 'success',
+      updatedCount: updated,
+      quarantinedCount: quarantined,
+      message: msg,
+    });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'Unknown error';
+    await recordSyncLog({
+      adapterKey: 'valuta_dp',
+      status: 'error',
+      updatedCount: 0,
+      quarantinedCount: 0,
+      message,
+    });
+    summaries.push({
+      adapterKey: 'valuta_dp',
+      status: 'error',
+      updatedCount: 0,
+      quarantinedCount: 0,
+      message,
+    });
+  }
+
+  // 13. Реальний пункт обміну Vkurse.dp.ua (Дніпро)
+  try {
+    const vkRates = await fetchVkurseDpRates();
+    const vkBranches = allBranches.filter((b) => b.networkSlug === 'vkurse-dp');
+    let updated = 0;
+    let quarantined = 0;
+
+    for (const branch of vkBranches) {
+      for (const rate of vkRates) {
+        const res = await updateBranchRate({
+          branchId: branch.id,
+          currencyCode: rate.currencyCode,
+          buyRate: rate.buyRate,
+          sellRate: rate.sellRate,
+          source: 'scraper',
+        });
+        updated++;
+        if (res.quarantined) quarantined++;
+      }
+    }
+
+    const msg = `Оновлено ${updated} курсів у ${vkBranches.length} відділеннях Vkurse.dp.ua`;
+    await recordSyncLog({
+      adapterKey: 'vkurse_dp',
+      status: 'success',
+      updatedCount: updated,
+      quarantinedCount: quarantined,
+      message: msg,
+    });
+    summaries.push({
+      adapterKey: 'vkurse_dp',
+      status: 'success',
+      updatedCount: updated,
+      quarantinedCount: quarantined,
+      message: msg,
+    });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'Unknown error';
+    await recordSyncLog({
+      adapterKey: 'vkurse_dp',
+      status: 'error',
+      updatedCount: 0,
+      quarantinedCount: 0,
+      message,
+    });
+    summaries.push({
+      adapterKey: 'vkurse_dp',
+      status: 'error',
+      updatedCount: 0,
+      quarantinedCount: 0,
+      message,
+    });
+  }
+
+  // 14. Реальний пункт обміну «Під Градусником» (Харків — роздріб + опт)
+  try {
+    const pgRates = await fetchPidGradusnykomRates();
+    const pgBranches = allBranches.filter((b) => b.networkSlug === 'pid-gradusnykom');
+    let updated = 0;
+    let quarantined = 0;
+
+    for (const branch of pgBranches) {
+      for (const rate of pgRates) {
+        const res = await updateBranchRate({
+          branchId: branch.id,
+          currencyCode: rate.currencyCode,
+          buyRate: rate.buyRate,
+          sellRate: rate.sellRate,
+          wholesaleBuyRate: rate.wholesaleBuyRate,
+          wholesaleSellRate: rate.wholesaleSellRate,
+          wholesaleMinAmount: rate.wholesaleMinAmount,
+          source: 'scraper',
+        });
+        updated++;
+        if (res.quarantined) quarantined++;
+      }
+    }
+
+    const msg = `Оновлено ${updated} курсів у ${pgBranches.length} відділеннях Під Градусником`;
+    await recordSyncLog({
+      adapterKey: 'pid_gradusnykom',
+      status: 'success',
+      updatedCount: updated,
+      quarantinedCount: quarantined,
+      message: msg,
+    });
+    summaries.push({
+      adapterKey: 'pid_gradusnykom',
+      status: 'success',
+      updatedCount: updated,
+      quarantinedCount: quarantined,
+      message: msg,
+    });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'Unknown error';
+    await recordSyncLog({
+      adapterKey: 'pid_gradusnykom',
+      status: 'error',
+      updatedCount: 0,
+      quarantinedCount: 0,
+      message,
+    });
+    summaries.push({
+      adapterKey: 'pid_gradusnykom',
+      status: 'error',
+      updatedCount: 0,
+      quarantinedCount: 0,
+      message,
+    });
+  }
+
+  // 15. Реальний пункт обміну «Опаньки» (Харків)
+  try {
+    const opRates = await fetchOpankyKharkivRates();
+    const opBranches = allBranches.filter((b) => b.networkSlug === 'opanky-kharkiv');
+    let updated = 0;
+    let quarantined = 0;
+
+    for (const branch of opBranches) {
+      for (const rate of opRates) {
+        const res = await updateBranchRate({
+          branchId: branch.id,
+          currencyCode: rate.currencyCode,
+          buyRate: rate.buyRate,
+          sellRate: rate.sellRate,
+          source: 'scraper',
+        });
+        updated++;
+        if (res.quarantined) quarantined++;
+      }
+    }
+
+    const msg = `Оновлено ${updated} курсів у ${opBranches.length} відділеннях Опаньки`;
+    await recordSyncLog({
+      adapterKey: 'opanky_kharkiv',
+      status: 'success',
+      updatedCount: updated,
+      quarantinedCount: quarantined,
+      message: msg,
+    });
+    summaries.push({
+      adapterKey: 'opanky_kharkiv',
+      status: 'success',
+      updatedCount: updated,
+      quarantinedCount: quarantined,
+      message: msg,
+    });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'Unknown error';
+    await recordSyncLog({
+      adapterKey: 'opanky_kharkiv',
+      status: 'error',
+      updatedCount: 0,
+      quarantinedCount: 0,
+      message,
+    });
+    summaries.push({
+      adapterKey: 'opanky_kharkiv',
       status: 'error',
       updatedCount: 0,
       quarantinedCount: 0,
