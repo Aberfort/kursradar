@@ -246,7 +246,7 @@ export default async function AboutPage({
  ? 'bg-kr-accent/10 text-kr-accent'
  : item.tone === 'negative'
  ? 'bg-kr-danger/100/10 text-kr-danger'
- : 'bg-kr-surface text-kr-text ring-1 ring-[#E4E2D9]'
+ : 'bg-kr-surface text-kr-text ring-1 ring-kr-border'
  }`}
  >
  {item.delta}

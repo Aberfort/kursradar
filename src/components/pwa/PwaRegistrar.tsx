@@ -58,11 +58,11 @@ export function PwaRegistrar() {
   }
 
   return (
-    <div className="fixed right-4 bottom-4 z-50 flex items-center gap-2 rounded-2xl border border-[#1E332B] bg-[#0E1A16] px-4 py-2.5 text-xs text-[#F6F5F0] shadow-2xl">
+    <div className="fixed right-4 bottom-4 z-50 flex items-center gap-2 rounded-md border border-kr-border bg-kr-surface px-4 py-2.5 text-xs text-kr-text">
       <button
         type="button"
         onClick={handleInstall}
-        className="inline-flex cursor-pointer items-center gap-2 font-bold text-[#C8F169] hover:underline"
+        className="inline-flex cursor-pointer items-center gap-2 font-bold text-kr-accent hover:underline"
       >
         <Download className="h-4 w-4" />
         Встановити КурсРадар

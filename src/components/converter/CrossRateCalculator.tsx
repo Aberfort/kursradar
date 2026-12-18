@@ -267,7 +267,7 @@ export function CrossRateCalculator({ cities, nbuRates }: CrossRateCalculatorPro
  —{' '}
  <Link
  href={`/network/${calc.fromData.bestBuyNetworkSlug}`}
- className="underline decoration-[#C8F169]/50 underline-offset-2 hover:text-kr-accent"
+ className="underline decoration-kr-accent/50 underline-offset-2 hover:text-kr-accent"
  >
  {calc.fromData.bestBuyNetwork}
  </Link>
@@ -280,7 +280,7 @@ export function CrossRateCalculator({ cities, nbuRates }: CrossRateCalculatorPro
  —{' '}
  <Link
  href={`/network/${calc.toData.bestSellNetworkSlug}`}
- className="underline decoration-[#C8F169]/50 underline-offset-2 hover:text-kr-accent"
+ className="underline decoration-kr-accent/50 underline-offset-2 hover:text-kr-accent"
  >
  {calc.toData.bestSellNetwork}
  </Link>

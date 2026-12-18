@@ -204,7 +204,7 @@ export function RateHistoryChart({
  ))}
 
  <path d={chart.avgPath} fill="none" stroke="#9BA8A2" strokeWidth="1.5" strokeDasharray="4 4" />
- <path d={chart.buyPath} fill="none" stroke="#0E1A16" strokeWidth="2" strokeLinejoin="round" />
+ <path d={chart.buyPath} fill="none" stroke="#F4F5F3" strokeWidth="2" strokeLinejoin="round" />
  <path d={chart.sellPath} fill="none" stroke="#22C55E" strokeWidth="2.5" strokeLinejoin="round" />
 
  <text x={PAD.left} y={H - 8} className="fill-[#5A6560] font-mono" fontSize="11">
@@ -227,11 +227,11 @@ export function RateHistoryChart({
  x2={chart.x(active.capturedAt)}
  y1={PAD.top}
  y2={H - PAD.bottom}
- stroke="#C8F169"
+ stroke="#22C55E"
  strokeWidth="2"
  />
- <circle cx={chart.x(active.capturedAt)} cy={chart.y(active.bestSell)} r="4.5" fill="#22C55E" stroke="#C8F169" strokeWidth="2" />
- <circle cx={chart.x(active.capturedAt)} cy={chart.y(active.bestBuy)} r="4" fill="#0E1A16" />
+ <circle cx={chart.x(active.capturedAt)} cy={chart.y(active.bestSell)} r="4.5" fill="#22C55E" stroke="#22C55E" strokeWidth="2" />
+ <circle cx={chart.x(active.capturedAt)} cy={chart.y(active.bestBuy)} r="4" fill="#F4F5F3" />
  </g>
  )}
  </svg>

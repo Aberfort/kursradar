@@ -274,7 +274,7 @@ export default async function BorderExchangePage({
  (
  <Link
  href={`/network/${hub.pln.bestSellNetSlug}`}
- className="underline decoration-[#0F4C3A]/40 hover:text-kr-accent"
+ className="underline decoration-kr-accent/40 hover:text-kr-accent"
  >
  {hub.pln.bestSellNet}
  </Link>
@@ -312,7 +312,7 @@ export default async function BorderExchangePage({
  (
  <Link
  href={`/network/${hub.eur.bestSellNetSlug}`}
- className="underline decoration-[#0F4C3A]/40 hover:text-kr-accent"
+ className="underline decoration-kr-accent/40 hover:text-kr-accent"
  >
  {hub.eur.bestSellNet}
  </Link>

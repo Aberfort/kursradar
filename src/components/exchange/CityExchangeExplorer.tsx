@@ -981,7 +981,7 @@ export function CityExchangeExplorer({
  <div
  className={`rounded-md px-2.5 py-1.5 ${
  operation === 'sell'
- ? 'bg-kr-accent/10 ring-1 ring-[#0F4C3A]/20'
+ ? 'bg-kr-accent/10 ring-1 ring-kr-accent/30'
  : 'bg-kr-bg'
  }`}
  >
@@ -999,7 +999,7 @@ export function CityExchangeExplorer({
  <div
  className={`rounded-md px-2.5 py-1.5 ${
  operation === 'buy'
- ? 'bg-kr-accent/10 ring-1 ring-[#0F4C3A]/20'
+ ? 'bg-kr-accent/10 ring-1 ring-kr-accent/30'
  : 'bg-kr-bg'
  }`}
  >
