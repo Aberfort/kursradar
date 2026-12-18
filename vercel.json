@@ -30,6 +30,12 @@
       "timezone": "Europe/Kyiv",
       "path": "/api/cron/telegram-news",
       "requestMethod": "GET"
+    },
+    "gsc-weekly-report": {
+      "schedule": "0 10 * * 1",
+      "timezone": "Europe/Kyiv",
+      "path": "/api/cron/gsc-report",
+      "requestMethod": "GET"
     }
   }
 }
