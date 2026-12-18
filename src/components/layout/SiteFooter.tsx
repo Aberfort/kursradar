@@ -117,6 +117,9 @@ export function SiteFooter({ cities }: SiteFooterProps) {
             <Link href="/old-dollars" className="transition hover:text-white">
               Старі купюри
             </Link>
+            <Link href="/border-exchange" className="transition hover:text-white">
+              Курс на кордоні
+            </Link>
             <Link href="/informer" className="transition hover:text-white">
               Інформер
             </Link>

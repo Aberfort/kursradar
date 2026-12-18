@@ -54,6 +54,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${siteUrl}/converter` },
     { url: `${siteUrl}/cross-rates` },
     { url: `${siteUrl}/old-dollars` },
+    { url: `${siteUrl}/border-exchange` },
     ...CONVERTER_PAIRS.map((pair) => ({
       url: `${siteUrl}/converter/${pair.slug}`,
     })),

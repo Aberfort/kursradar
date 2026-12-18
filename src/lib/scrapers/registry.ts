@@ -19,6 +19,7 @@ import { fetchValutaDpRates } from './networks/valuta-dp';
 import { fetchVkurseDpRates } from './networks/vkurse-dp';
 import { fetchPidGradusnykomRates } from './networks/pid-gradusnykom';
 import { fetchOpankyKharkivRates } from './networks/opanky-kharkiv';
+import { fetchGoverlaRates } from './networks/goverla';
 import { sendAdminAlert } from '@/lib/telegram';
 
 export interface SyncRunSummary {
@@ -829,6 +830,60 @@ export async function runAllSyncAdapters(): Promise<SyncRunSummary[]> {
     });
     summaries.push({
       adapterKey: 'opanky_kharkiv',
+      status: 'error',
+      updatedCount: 0,
+      quarantinedCount: 0,
+      message,
+    });
+  }
+
+  // 16. Реальний пункт обміну «Говерла» (Луцьк — офіційний GraphQL API)
+  try {
+    const govRates = await fetchGoverlaRates();
+    const govBranches = allBranches.filter((b) => b.networkSlug === 'goverla');
+    let updated = 0;
+    let quarantined = 0;
+
+    for (const branch of govBranches) {
+      for (const rate of govRates) {
+        const res = await updateBranchRate({
+          branchId: branch.id,
+          currencyCode: rate.currencyCode,
+          buyRate: rate.buyRate,
+          sellRate: rate.sellRate,
+          source: 'scraper',
+        });
+        updated++;
+        if (res.quarantined) quarantined++;
+      }
+    }
+
+    const msg = `Оновлено ${updated} курсів у ${govBranches.length} відділеннях Говерла`;
+    await recordSyncLog({
+      adapterKey: 'goverla',
+      status: 'success',
+      updatedCount: updated,
+      quarantinedCount: quarantined,
+      message: msg,
+    });
+    summaries.push({
+      adapterKey: 'goverla',
+      status: 'success',
+      updatedCount: updated,
+      quarantinedCount: quarantined,
+      message: msg,
+    });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'Unknown error';
+    await recordSyncLog({
+      adapterKey: 'goverla',
+      status: 'error',
+      updatedCount: 0,
+      quarantinedCount: 0,
+      message,
+    });
+    summaries.push({
+      adapterKey: 'goverla',
       status: 'error',
       updatedCount: 0,
       quarantinedCount: 0,
