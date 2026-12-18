@@ -84,6 +84,7 @@ export function CityExchangeExplorer({
   const [amountInput, setAmountInput] = useState<string>('100');
   const [openOnly, setOpenOnly] = useState(false);
   const [wholesaleOnly, setWholesaleOnly] = useState(false);
+  const [oldBillsOnly, setOldBillsOnly] = useState(false);
   const [verifiedOnly, setVerifiedOnly] = useState(false);
   const [favoritesOnly, setFavoritesOnly] = useState(false);
   const [favoriteIds, setFavoriteIds] = useState<number[]>([]);
@@ -267,6 +268,7 @@ export function CityExchangeExplorer({
       .filter((item): item is NonNullable<typeof item> => item !== null)
       .filter((item) => (openOnly ? item.openInfo.isOpen : true))
       .filter((item) => (wholesaleOnly ? item.hasWholesale : true))
+      .filter((item) => (oldBillsOnly ? Boolean(item.branch.features.old_bills) : true))
       .filter((item) => (verifiedOnly ? item.branch.isVerified : true))
       .filter((item) => (favoritesOnly ? favoriteIds.includes(item.branch.id) : true));
 
@@ -313,6 +315,7 @@ export function CityExchangeExplorer({
     parsedAmount,
     openOnly,
     wholesaleOnly,
+    oldBillsOnly,
     verifiedOnly,
     favoritesOnly,
     favoriteIds,
@@ -608,6 +611,17 @@ export function CityExchangeExplorer({
             </button>
             <button
               type="button"
+              onClick={() => setOldBillsOnly((v) => !v)}
+              className={`cursor-pointer rounded-full px-3 py-1 text-xs font-semibold transition ${
+                oldBillsOnly
+                  ? 'bg-[#0E1A16] text-[#C8F169]'
+                  : 'bg-[#F6F5F0] text-[#3F4A45] hover:bg-[#EFECE3]'
+              }`}
+            >
+              Старі купюри
+            </button>
+            <button
+              type="button"
               onClick={() => setVerifiedOnly((v) => !v)}
               className={`cursor-pointer rounded-full px-3 py-1 text-xs font-semibold transition ${
                 verifiedOnly
@@ -856,6 +870,7 @@ export function CityExchangeExplorer({
                 onClick={() => {
                   setOpenOnly(false);
                   setWholesaleOnly(false);
+                  setOldBillsOnly(false);
                   setVerifiedOnly(false);
                   setFavoritesOnly(false);
                 }}
@@ -1074,6 +1089,18 @@ export function CityExchangeExplorer({
                       <span className="inline-flex items-center gap-0.5 rounded-full bg-amber-50 px-2.5 py-0.5 font-semibold text-amber-800">
                         <Zap className="h-3 w-3" />
                         Генератор
+                      </span>
+                    )}
+
+                    {branch.features.old_bills && (
+                      <span className="inline-flex items-center rounded-full bg-[#EFECE3] px-2.5 py-0.5 font-semibold text-[#3F4A45]">
+                        Старі купюри
+                      </span>
+                    )}
+
+                    {mounted && Date.now() - Date.parse(rate.updatedAt) > 24 * 3600 * 1000 && (
+                      <span className="inline-flex items-center rounded-full bg-amber-100 px-2.5 py-0.5 font-bold text-amber-900">
+                        Дані &gt; 24 год — уточніть в касі
                       </span>
                     )}
                   </div>

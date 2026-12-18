@@ -1,6 +1,7 @@
 import type { MetadataRoute } from 'next';
 import { getPublishedArticles } from '@/lib/data/articles';
 import { CONVERTER_PAIRS } from '@/lib/data/converter-data';
+import { getAllNetworksWithStats } from '@/lib/data/networks';
 import {
   getBranchesForCity,
   getCities,
@@ -23,10 +24,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     process.env.NEXT_PUBLIC_SITE_URL || 'https://kursradar.com.ua'
   ).replace(/\/$/, '');
 
-  const [cities, currencies, publishedArticles] = await Promise.all([
+  const [cities, currencies, publishedArticles, networkList] = await Promise.all([
     getCities(),
     getCurrencies(),
     getPublishedArticles().catch(() => []),
+    getAllNetworksWithStats().catch(() => []),
   ]);
 
   const latestArticleDate = latestDate(
@@ -60,6 +62,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...publishedArticles.map((art) => ({
       url: `${siteUrl}/news/${art.slug}`,
       lastModified: new Date(art.updatedAt ?? art.publishedAt ?? art.createdAt),
+    })),
+    ...networkList.map((net) => ({
+      url: `${siteUrl}/network/${net.slug}`,
     })),
     { url: `${siteUrl}/informer` },
     { url: `${siteUrl}/about` },

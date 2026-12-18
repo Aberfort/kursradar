@@ -157,7 +157,12 @@ export default async function BranchDetailPage({
           <div>
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="text-2xl font-extrabold text-slate-900">
-                {branch.networkName}
+                <Link
+                  href={`/network/${branch.networkSlug}`}
+                  className="transition hover:text-[#0F4C3A]"
+                >
+                  {branch.networkName}
+                </Link>
               </h1>
               {branch.isVerified && (
                 <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">

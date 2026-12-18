@@ -45,6 +45,10 @@ export function CitySeoInsights({
 
   const bestBuy = Math.max(...buyRates);
   const bestSell = Math.min(...sellRates);
+  const worstSell = Math.max(...sellRates);
+  const sellGapPer1000 = Math.round((worstSell - bestSell) * 1000);
+  const bestBuyBranch = validPairs.find((i) => i.rate.buyRate === bestBuy)?.branch;
+  const bestSellBranch = validPairs.find((i) => i.rate.sellRate === bestSell)?.branch;
   const avgBuy = buyRates.reduce((s, v) => s + v, 0) / buyRates.length;
   const avgSell = sellRates.reduce((s, v) => s + v, 0) / sellRates.length;
 
@@ -130,13 +134,44 @@ export function CitySeoInsights({
         <p className="mt-3 text-sm leading-relaxed text-slate-600">
           На сторінці зібрано <strong>{validPairs.length}</strong> актуальних пунктів обміну
           валют {locationLabel}. Сьогодні купити {activeCurrency.code} можна від{' '}
-          <strong className="text-emerald-700">{formatRate(bestSell)} ₴</strong>, а здати —
-          до <strong className="text-slate-900">{formatRate(bestBuy)} ₴</strong>. Середній
-          готівковий курс по вибірці складає {formatRate(avgBuy)} ₴ (купівля) та{' '}
-          {formatRate(avgSell)} ₴ (продаж), середній спред — {avgSpread.toFixed(2)} ₴.
+          <strong className="font-mono text-[#0F4C3A]">{formatRate(bestSell)} ₴</strong>
+          {bestSellBranch ? (
+            <>
+              {' '}
+              (
+              <Link
+                href={`/network/${bestSellBranch.networkSlug}`}
+                className="font-semibold text-[#0E1A16] underline decoration-[#D8D5C9] underline-offset-2 hover:text-[#0F4C3A]"
+              >
+                {bestSellBranch.networkName}
+              </Link>
+              )
+            </>
+          ) : null}
+          , а здати — до{' '}
+          <strong className="font-mono text-[#0E1A16]">{formatRate(bestBuy)} ₴</strong>
+          {bestBuyBranch ? (
+            <>
+              {' '}
+              (
+              <Link
+                href={`/network/${bestBuyBranch.networkSlug}`}
+                className="font-semibold text-[#0E1A16] underline decoration-[#D8D5C9] underline-offset-2 hover:text-[#0F4C3A]"
+              >
+                {bestBuyBranch.networkName}
+              </Link>
+              )
+            </>
+          ) : null}
+          .{' '}
+          {sellGapPer1000 >= 20
+            ? `Різниця між найнижчим і найвищим курсом продажу в місті становить ${(worstSell - bestSell).toFixed(2)} ₴ — на сумі 1 000 ${activeCurrency.code} це ${sellGapPer1000.toLocaleString('uk-UA')} ₴. `
+            : ''}
+          Середній готівковий курс по вибірці складає {formatRate(avgBuy)} ₴ (купівля) та{' '}
+          {formatRate(avgSell)} ₴ (продаж), середній спред — {Math.round(avgSpread * 100)} коп.
           {nbu ? ` Офіційний орієнтир НБУ — ${formatRate(nbu.buyRate)} ₴.` : ''}{' '}
           {minWholesale
-            ? `Для сум від ${minWholesale} ${activeCurrency.code} доступні вигідніші оптові котирування. `
+            ? `Для сум від ${minWholesale} ${activeCurrency.code} доступні оптові котирування. `
             : ''}
           {weekendCount > 0
             ? `У вихідні дні працюють ${weekendCount} із ${validPairs.length} відділень`

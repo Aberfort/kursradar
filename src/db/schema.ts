@@ -22,6 +22,7 @@ export interface WorkingHoursSchedule {
 export interface BranchFeatures {
   wholesale?: boolean;
   new_bills?: boolean;
+  old_bills?: boolean;
   generator?: boolean;
   no_commission?: boolean;
 }
@@ -137,6 +138,7 @@ export const currentRates = pgTable(
     source: text('source').notNull().default('scraper'), // 'scraper' | 'telegram' | 'admin'
     isQuarantined: boolean('is_quarantined').notNull().default(false),
     updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+    rateChangedAt: timestamp('rate_changed_at', { withTimezone: true }).defaultNow().notNull(),
   },
   (table) => [
     uniqueIndex('current_rates_branch_currency_idx').on(

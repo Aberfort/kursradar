@@ -83,6 +83,7 @@ export interface RateDTO {
   source: string;
   isQuarantined: boolean;
   updatedAt: string;
+  rateChangedAt?: string;
 }
 
 export interface BranchWithRatesDTO {
@@ -553,6 +554,7 @@ export async function getBranchesForCity(params: {
       source: r.source,
       isQuarantined: r.isQuarantined,
       updatedAt: r.updatedAt.toISOString(),
+      rateChangedAt: r.rateChangedAt?.toISOString() ?? r.updatedAt.toISOString(),
     });
     ratesByBranch.set(r.branchId, arr);
   }
@@ -884,6 +886,7 @@ export async function updateBranchRate(input: {
       source: input.source,
       isQuarantined: anomaly.isAnomaly,
       updatedAt: new Date(),
+      rateChangedAt: new Date(),
     })
     .onConflictDoUpdate({
       target: [currentRates.branchId, currentRates.currencyCode],
@@ -904,6 +907,7 @@ export async function updateBranchRate(input: {
         source: input.source,
         isQuarantined: anomaly.isAnomaly,
         updatedAt: new Date(),
+        rateChangedAt: sql`CASE WHEN ${currentRates.buyRate} <> ${input.buyRate.toFixed(4)} OR ${currentRates.sellRate} <> ${input.sellRate.toFixed(4)} THEN now() ELSE ${currentRates.rateChangedAt} END`,
       },
     });
 
