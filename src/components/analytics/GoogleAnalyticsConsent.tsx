@@ -13,21 +13,29 @@ declare global {
   }
 }
 
-function loadGtagScript(gaId: string) {
-  if (typeof window === 'undefined' || !gaId) return;
+function loadGoogleAnalytics(tagId: string) {
+  if (typeof window === 'undefined' || !tagId) return;
   if (document.getElementById('kursradar-ga4-script')) return;
 
+  const isGtm = tagId.toUpperCase().startsWith('GTM-');
   window.dataLayer = window.dataLayer || [];
+  if (isGtm) {
+    window.dataLayer.push({ 'gtm.start': Date.now(), event: 'gtm.js' });
+  }
   window.gtag = function gtag(...args: unknown[]) {
     window.dataLayer?.push(args);
   };
   window.gtag('js', new Date());
-  window.gtag('config', gaId, { anonymize_ip: true });
+  if (!isGtm) {
+    window.gtag('config', tagId, { anonymize_ip: true });
+  }
 
   const script = document.createElement('script');
   script.id = 'kursradar-ga4-script';
   script.async = true;
-  script.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(gaId)}`;
+  script.src = isGtm
+    ? `https://www.googletagmanager.com/gtm.js?id=${encodeURIComponent(tagId)}`
+    : `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(tagId)}`;
   document.head.appendChild(script);
 }
 
@@ -43,7 +51,7 @@ export function GoogleAnalyticsConsent({ gaId }: { gaId?: string }) {
       if (saved === 'granted' || saved === 'denied') {
         setConsent(saved);
         if (saved === 'granted' && gaId) {
-          loadGtagScript(gaId);
+          loadGoogleAnalytics(gaId);
         }
       }
     } catch {
@@ -64,7 +72,7 @@ export function GoogleAnalyticsConsent({ gaId }: { gaId?: string }) {
       // Ignore storage errors
     }
     if (choice === 'granted' && gaId) {
-      loadGtagScript(gaId);
+      loadGoogleAnalytics(gaId);
     }
   };
 
