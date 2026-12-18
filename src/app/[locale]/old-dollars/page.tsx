@@ -3,12 +3,9 @@ import Link from 'next/link';
 import { setRequestLocale } from 'next-intl/server';
 import { Banknote, CheckCircle2, Info, MapPin, ShieldCheck } from 'lucide-react';
 import {
-  getBenchmarks,
   getBranchesForCity,
   getCities,
 } from '@/lib/data/repository';
-import { SiteHeader } from '@/components/layout/SiteHeader';
-import { SiteFooter } from '@/components/layout/SiteFooter';
 import { formatRate } from '@/lib/utils';
 import { buildPageMetadata } from '@/lib/seo';
 
@@ -37,7 +34,7 @@ export default async function OldDollarsPage({
   const { locale } = await params;
   setRequestLocale(locale);
 
-  const [cities, benchmarks] = await Promise.all([getCities(), getBenchmarks()]);
+  const cities = await getCities();
 
   const activeCities = [...cities]
     .filter((c) => c.branchCount > 0)
@@ -102,12 +99,11 @@ export default async function OldDollarsPage({
   };
 
   return (
-    <div className="min-h-screen bg-[#F6F5F0] text-[#0E1A16]">
+    <div className="bg-[#F6F5F0] text-[#0E1A16]">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-      <SiteHeader cities={cities} benchmarks={benchmarks} />
 
       <main className="mx-auto max-w-5xl px-4 py-10 sm:px-6">
         <nav aria-label="Хлібні крихти" className="mb-4 text-xs text-[#5A6560]">
@@ -301,8 +297,6 @@ export default async function OldDollarsPage({
           до відділення перед візитом.
         </p>
       </main>
-
-      <SiteFooter cities={cities} />
     </div>
   );
 }

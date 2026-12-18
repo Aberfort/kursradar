@@ -6,8 +6,6 @@ import {
   getBranchesForCity,
   getCities,
 } from '@/lib/data/repository';
-import { SiteHeader } from '@/components/layout/SiteHeader';
-import { SiteFooter } from '@/components/layout/SiteFooter';
 import {
   CrossRateCalculator,
   type CityCrossRatesBundle,
@@ -144,12 +142,11 @@ export default async function CrossRatesPage({
   };
 
   return (
-    <div className="min-h-screen bg-[#F6F5F0] text-[#0E1A16]">
+    <div className="bg-[#F6F5F0] text-[#0E1A16]">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }}
       />
-      <SiteHeader cities={cities} benchmarks={benchmarks} />
 
       <main className="mx-auto max-w-5xl px-4 py-10 sm:px-6">
         <nav aria-label="Хлібні крихти" className="mb-4 text-xs text-[#5A6560]">
@@ -203,8 +200,6 @@ export default async function CrossRatesPage({
           </div>
         </section>
       </main>
-
-      <SiteFooter cities={cities} />
     </div>
   );
 }
