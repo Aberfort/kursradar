@@ -362,6 +362,7 @@ export const branchReviews = pgTable(
       .references(() => branches.id, { onDelete: 'cascade' }),
     authorName: text('author_name').notNull(),
     rating: integer('rating').notNull(), // 1..5
+    rateMatched: boolean('rate_matched'),
     comment: text('comment').notNull(),
     status: text('status').notNull().default('pending'), // 'pending' | 'approved' | 'rejected'
     ipHash: text('ip_hash'),

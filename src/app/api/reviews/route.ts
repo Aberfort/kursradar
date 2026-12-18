@@ -8,6 +8,7 @@ const reviewSchema = z.object({
   branchId: z.number().int().positive(),
   authorName: z.string().trim().min(2).max(60),
   rating: z.number().int().min(1).max(5),
+  rateMatched: z.boolean().nullable().optional(),
   comment: z.string().trim().min(10).max(1000),
   website: z.string().max(0).optional(), // honeypot
 });
@@ -44,13 +45,21 @@ export async function POST(request: Request) {
       branchId: parsed.data.branchId,
       authorName: parsed.data.authorName,
       rating: parsed.data.rating,
+      rateMatched: parsed.data.rateMatched ?? null,
       comment: parsed.data.comment,
       ipHash,
     });
 
+    const matchLabel =
+      parsed.data.rateMatched === true
+        ? '✅ Курс збігся'
+        : parsed.data.rateMatched === false
+          ? '⚠️ Курс НЕ збігся'
+          : 'Без позначки курсу';
+
     await sendAdminAlert(
       [
-        `⭐ Новий відгук (${parsed.data.rating}/5) на модерацію`,
+        `⭐ Новий відгук (${parsed.data.rating}/5 • ${matchLabel}) на модерацію`,
         `Відділення: ${created.branchTitle}`,
         `Автор: ${parsed.data.authorName}`,
         `Текст: ${parsed.data.comment.slice(0, 220)}`,

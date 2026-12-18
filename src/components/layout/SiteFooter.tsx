@@ -114,6 +114,9 @@ export function SiteFooter({ cities }: SiteFooterProps) {
             <Link href="/informer" className="transition hover:text-white">
               Інформер
             </Link>
+            <Link href="/for-exchanges" className="transition hover:text-white">
+              Для обмінників
+            </Link>
             <Link href="/about" className="transition hover:text-white">
               Про сервіс
             </Link>

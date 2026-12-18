@@ -18,6 +18,7 @@ export function BranchReviewsSection({
   averageRating,
 }: BranchReviewsSectionProps) {
   const [rating, setRating] = useState(5);
+  const [rateMatched, setRateMatched] = useState<boolean | null>(true);
   const [hoverRating, setHoverRating] = useState<number | null>(null);
   const [authorName, setAuthorName] = useState('');
   const [comment, setComment] = useState('');
@@ -41,6 +42,7 @@ export function BranchReviewsSection({
           branchId,
           authorName,
           rating,
+          rateMatched,
           comment,
           website,
         }),
@@ -113,6 +115,16 @@ export function BranchReviewsSection({
                       />
                     ))}
                   </span>
+                  {rev.rateMatched === true && (
+                    <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-800">
+                      Курс збігся
+                    </span>
+                  )}
+                  {rev.rateMatched === false && (
+                    <span className="rounded-full bg-rose-50 px-2 py-0.5 text-[10px] font-bold text-rose-700">
+                      Курс не збігся
+                    </span>
+                  )}
                 </div>
                 <span className="font-mono text-[11px] text-[#5A6560]">
                   {new Date(rev.createdAt).toLocaleDateString('uk-UA', {
@@ -169,6 +181,32 @@ export function BranchReviewsSection({
             ))}
           </div>
           <span className="font-mono text-xs font-bold text-[#0E1A16]">{rating}/5</span>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-xs font-semibold text-[#5A6560]">Курс на касі:</span>
+          <button
+            type="button"
+            onClick={() => setRateMatched(true)}
+            className={`cursor-pointer rounded-full px-3 py-1 text-xs font-bold transition ${
+              rateMatched === true
+                ? 'bg-[#0F4C3A] text-[#C8F169]'
+                : 'border border-[#E4E2D9] bg-[#F6F5F0] text-[#3F4A45]'
+            }`}
+          >
+            Курс збігся
+          </button>
+          <button
+            type="button"
+            onClick={() => setRateMatched(false)}
+            className={`cursor-pointer rounded-full px-3 py-1 text-xs font-bold transition ${
+              rateMatched === false
+                ? 'bg-rose-700 text-white'
+                : 'border border-[#E4E2D9] bg-[#F6F5F0] text-[#3F4A45]'
+            }`}
+          >
+            Курс не збігся
+          </button>
         </div>
 
         <input

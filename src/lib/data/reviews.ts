@@ -14,6 +14,7 @@ export interface BranchReviewDTO {
   cityNameUk?: string;
   authorName: string;
   rating: number;
+  rateMatched: boolean | null;
   comment: string;
   status: ReviewStatus;
   createdAt: string;
@@ -41,6 +42,7 @@ export async function getApprovedReviewsForBranch(branchId: number): Promise<{
     branchId: r.branchId,
     authorName: r.authorName,
     rating: r.rating,
+    rateMatched: r.rateMatched ?? null,
     comment: r.comment,
     status: r.status as ReviewStatus,
     createdAt: r.createdAt.toISOString(),
@@ -90,6 +92,7 @@ export async function getLatestApprovedReviews(
     cityNameUk: row.cityNameUk,
     authorName: row.r.authorName,
     rating: row.r.rating,
+    rateMatched: row.r.rateMatched ?? null,
     comment: row.r.comment,
     status: row.r.status as ReviewStatus,
     createdAt: row.r.createdAt.toISOString(),
@@ -100,6 +103,7 @@ export async function createPendingReview(input: {
   branchId: number;
   authorName: string;
   rating: number;
+  rateMatched?: boolean | null;
   comment: string;
   ipHash?: string | null;
 }): Promise<{ id: number; branchTitle: string }> {
@@ -129,6 +133,7 @@ export async function createPendingReview(input: {
       branchId: branchRow.id,
       authorName: input.authorName.trim(),
       rating,
+      rateMatched: input.rateMatched ?? null,
       comment: input.comment.trim(),
       status: 'pending',
       ipHash: input.ipHash ?? null,
@@ -171,6 +176,7 @@ export async function getAllReviewsAdmin(): Promise<BranchReviewDTO[]> {
     cityNameUk: row.cityNameUk,
     authorName: row.r.authorName,
     rating: row.r.rating,
+    rateMatched: row.r.rateMatched ?? null,
     comment: row.r.comment,
     status: row.r.status as ReviewStatus,
     createdAt: row.r.createdAt.toISOString(),

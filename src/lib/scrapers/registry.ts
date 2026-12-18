@@ -13,6 +13,7 @@ import { fetchXChangeRates } from './networks/x-change';
 import { fetchCentroFinanceRates } from './networks/centro-finance';
 import { fetchObmen24Rates } from './networks/obmen24';
 import { fetchChangeKyivRates } from './networks/change-kyiv';
+import { fetchSwapsRates } from './networks/swaps';
 import { sendAdminAlert } from '@/lib/telegram';
 
 export interface SyncRunSummary {
@@ -484,6 +485,64 @@ export async function runAllSyncAdapters(): Promise<SyncRunSummary[]> {
     });
     summaries.push({
       adapterKey: 'change_kyiv',
+      status: 'error',
+      updatedCount: 0,
+      quarantinedCount: 0,
+      message,
+    });
+  }
+
+  // 10. Реальна мережа Swaps (Київ, Харків — роздріб + опт)
+  try {
+    const swRates = await fetchSwapsRates();
+    const swBranches = allBranches.filter((b) => b.networkSlug === 'swaps');
+    let updated = 0;
+    let quarantined = 0;
+
+    for (const branch of swBranches) {
+      const cityRates = swRates.filter((r) => r.citySlug === branch.citySlug);
+      for (const rate of cityRates) {
+        const res = await updateBranchRate({
+          branchId: branch.id,
+          currencyCode: rate.currencyCode,
+          buyRate: rate.buyRate,
+          sellRate: rate.sellRate,
+          wholesaleBuyRate: rate.wholesaleBuyRate,
+          wholesaleSellRate: rate.wholesaleSellRate,
+          wholesaleMinAmount: rate.wholesaleMinAmount,
+          source: 'scraper',
+        });
+        updated++;
+        if (res.quarantined) quarantined++;
+      }
+    }
+
+    const msg = `Оновлено ${updated} курсів у ${swBranches.length} відділеннях Swaps`;
+    await recordSyncLog({
+      adapterKey: 'swaps',
+      status: 'success',
+      updatedCount: updated,
+      quarantinedCount: quarantined,
+      message: msg,
+    });
+    summaries.push({
+      adapterKey: 'swaps',
+      status: 'success',
+      updatedCount: updated,
+      quarantinedCount: quarantined,
+      message: msg,
+    });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'Unknown error';
+    await recordSyncLog({
+      adapterKey: 'swaps',
+      status: 'error',
+      updatedCount: 0,
+      quarantinedCount: 0,
+      message,
+    });
+    summaries.push({
+      adapterKey: 'swaps',
       status: 'error',
       updatedCount: 0,
       quarantinedCount: 0,

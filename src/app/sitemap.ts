@@ -67,6 +67,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       url: `${siteUrl}/network/${net.slug}`,
     })),
     { url: `${siteUrl}/informer` },
+    { url: `${siteUrl}/for-exchanges` },
     { url: `${siteUrl}/about` },
     { url: `${siteUrl}/terms` },
     { url: `${siteUrl}/privacy` },
