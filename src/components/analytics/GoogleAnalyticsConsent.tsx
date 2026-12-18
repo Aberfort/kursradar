@@ -18,13 +18,16 @@ function loadGoogleAnalytics(tagId: string) {
   if (document.getElementById('kursradar-ga4-script')) return;
 
   const isGtm = tagId.toUpperCase().startsWith('GTM-');
-  window.dataLayer = window.dataLayer || [];
+  const dataLayer = (window.dataLayer = window.dataLayer || []);
   if (isGtm) {
-    window.dataLayer.push({ 'gtm.start': Date.now(), event: 'gtm.js' });
+    dataLayer.push({ 'gtm.start': Date.now(), event: 'gtm.js' });
   }
-  window.gtag = function gtag(...args: unknown[]) {
-    window.dataLayer?.push(args);
-  };
+  window.gtag = function gtag() {
+    // Google gtag.js / gtm.js очікує саме об'єкт Arguments, а не звичайний масив
+    // eslint-disable-next-line prefer-rest-params
+    dataLayer.push(arguments);
+  } as (...args: unknown[]) => void;
+
   window.gtag('js', new Date());
   if (!isGtm) {
     window.gtag('config', tagId, { anonymize_ip: true });
