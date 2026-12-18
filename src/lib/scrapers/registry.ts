@@ -11,6 +11,8 @@ import { fetchKytGroupRates } from './networks/kyt-group';
 import { fetchNamomenteRates } from './networks/namomente';
 import { fetchXChangeRates } from './networks/x-change';
 import { fetchCentroFinanceRates } from './networks/centro-finance';
+import { fetchObmen24Rates } from './networks/obmen24';
+import { fetchChangeKyivRates } from './networks/change-kyiv';
 import { sendAdminAlert } from '@/lib/telegram';
 
 export interface SyncRunSummary {
@@ -373,6 +375,115 @@ export async function runAllSyncAdapters(): Promise<SyncRunSummary[]> {
     await sendAdminAlert(`❌ Помилка адаптера Centro-Finance: ${message}`);
     summaries.push({
       adapterKey: 'centro_finance',
+      status: 'error',
+      updatedCount: 0,
+      quarantinedCount: 0,
+      message,
+    });
+  }
+
+  // 8. Реальна мережа Obmen24 (Харків, Київ, Одеса, Львів, Черкаси, Івано-Франківськ, Луцьк)
+  try {
+    const o24Rates = await fetchObmen24Rates();
+    const o24Branches = allBranches.filter((b) => b.networkSlug === 'obmen24');
+    let updated = 0;
+    let quarantined = 0;
+
+    for (const branch of o24Branches) {
+      const cityRates = o24Rates.filter((r) => r.citySlug === branch.citySlug);
+      for (const rate of cityRates) {
+        const res = await updateBranchRate({
+          branchId: branch.id,
+          currencyCode: rate.currencyCode,
+          buyRate: rate.buyRate,
+          sellRate: rate.sellRate,
+          source: 'scraper',
+        });
+        updated++;
+        if (res.quarantined) quarantined++;
+      }
+    }
+
+    const msg = `Оновлено ${updated} курсів у ${o24Branches.length} відділеннях Obmen24`;
+    await recordSyncLog({
+      adapterKey: 'obmen24',
+      status: 'success',
+      updatedCount: updated,
+      quarantinedCount: quarantined,
+      message: msg,
+    });
+    summaries.push({
+      adapterKey: 'obmen24',
+      status: 'success',
+      updatedCount: updated,
+      quarantinedCount: quarantined,
+      message: msg,
+    });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'Unknown error';
+    await recordSyncLog({
+      adapterKey: 'obmen24',
+      status: 'error',
+      updatedCount: 0,
+      quarantinedCount: 0,
+      message,
+    });
+    summaries.push({
+      adapterKey: 'obmen24',
+      status: 'error',
+      updatedCount: 0,
+      quarantinedCount: 0,
+      message,
+    });
+  }
+
+  // 9. Реальна мережа Change Kyiv (Київ)
+  try {
+    const chRates = await fetchChangeKyivRates();
+    const chBranches = allBranches.filter((b) => b.networkSlug === 'change-kyiv');
+    let updated = 0;
+    let quarantined = 0;
+
+    for (const branch of chBranches) {
+      for (const rate of chRates) {
+        const res = await updateBranchRate({
+          branchId: branch.id,
+          currencyCode: rate.currencyCode,
+          buyRate: rate.buyRate,
+          sellRate: rate.sellRate,
+          source: 'scraper',
+        });
+        updated++;
+        if (res.quarantined) quarantined++;
+      }
+    }
+
+    const msg = `Оновлено ${updated} курсів у ${chBranches.length} відділеннях Change Kyiv`;
+    await recordSyncLog({
+      adapterKey: 'change_kyiv',
+      status: 'success',
+      updatedCount: updated,
+      quarantinedCount: quarantined,
+      message: msg,
+    });
+    summaries.push({
+      adapterKey: 'change_kyiv',
+      status: 'success',
+      updatedCount: updated,
+      quarantinedCount: quarantined,
+      message: msg,
+    });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'Unknown error';
+    await recordSyncLog({
+      adapterKey: 'change_kyiv',
+      status: 'error',
+      updatedCount: 0,
+      quarantinedCount: 0,
+      message,
+    });
+    summaries.push({
+      adapterKey: 'change_kyiv',
       status: 'error',
       updatedCount: 0,
       quarantinedCount: 0,
