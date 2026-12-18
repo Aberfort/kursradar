@@ -47,7 +47,7 @@ export interface GscFullReport {
 }
 
 const GSC_SCOPE = 'https://www.googleapis.com/auth/webmasters.readonly';
-const DEFAULT_SITE_URL = process.env.GSC_SITE_URL?.trim() || 'sc-domain:kursradar.com.ua';
+const DEFAULT_SITE_URL = process.env.GSC_SITE_URL?.trim() || 'https://kursradar.com.ua/';
 
 function parseServiceAccount(): GscServiceAccount | null {
   const raw = process.env.GSC_SERVICE_ACCOUNT_JSON?.trim();
