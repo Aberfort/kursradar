@@ -124,14 +124,14 @@ export function CitySeoInsights({
  />
 
  {/* Dynamic Market Summary */}
- <div className="rounded-md border border-slate-200 bg-kr-surface p-6 ">
+ <div className="rounded-md border border-kr-border bg-kr-surface p-6 ">
  <div className="flex items-center gap-2">
  <TrendingUp className="h-5 w-5 text-emerald-600" />
- <h2 className="text-lg font-bold text-slate-900">
+ <h2 className="text-lg font-bold text-kr-text">
  Огляд ринку {activeCurrency.nameGenitiveUk} ({activeCurrency.code}) {locationLabel}
  </h2>
  </div>
- <p className="mt-3 text-sm leading-relaxed text-slate-600">
+ <p className="mt-3 text-sm leading-relaxed text-kr-muted">
  На сторінці зібрано <strong>{validPairs.length}</strong> актуальних пунктів обміну
  валют {locationLabel}. Сьогодні купити {activeCurrency.code} можна від{' '}
  <strong className="font-mono text-kr-accent">{formatRate(bestSell)} ₴</strong>
@@ -188,10 +188,10 @@ export function CitySeoInsights({
  </div>
 
  {/* FAQ Accordion */}
- <div className="rounded-md border border-slate-200 bg-kr-surface p-6 ">
+ <div className="rounded-md border border-kr-border bg-kr-surface p-6 ">
  <div className="flex items-center gap-2">
  <HelpCircle className="h-5 w-5 text-emerald-600" />
- <h2 className="text-lg font-bold text-slate-900">
+ <h2 className="text-lg font-bold text-kr-text">
  Часті питання про обмін {activeCurrency.nameGenitiveUk} {locationLabel}
  </h2>
  </div>
@@ -199,11 +199,11 @@ export function CitySeoInsights({
  <div className="mt-4 divide-y divide-slate-100">
  {faqs.map((item) => (
  <details key={item.q} className="group py-3.5" open={false}>
- <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-sm font-semibold text-slate-900 hover:text-kr-accent">
+ <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-sm font-semibold text-kr-text hover:text-kr-accent">
  <span>{item.q}</span>
- <span className="text-slate-400 transition group-open:rotate-45">+</span>
+ <span className="text-kr-muted transition group-open:rotate-45">+</span>
  </summary>
- <p className="mt-2.5 text-sm leading-relaxed text-slate-600">{item.a}</p>
+ <p className="mt-2.5 text-sm leading-relaxed text-kr-muted">{item.a}</p>
  </details>
  ))}
  </div>
@@ -246,7 +246,7 @@ export function CitySeoInsights({
  <Link
  key={d.slug}
  href={`/${city.slug}/${activeCurrency.code.toLowerCase()}/${d.slug}`}
- className="rounded-lg border border-kr-border bg-kr-bg px-2.5 py-1 text-[11px] font-semibold text-kr-muted transition hover:border-kr-accent hover:text-kr-text"
+ className="rounded-md border border-kr-border bg-kr-bg px-2.5 py-1 text-[11px] font-semibold text-kr-muted transition hover:border-kr-accent hover:text-kr-text"
  >
  {activeCurrency.code} — {d.nameUk}
  </Link>

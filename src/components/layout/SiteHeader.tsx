@@ -3,6 +3,7 @@ import type { BenchmarkDTO, CityDTO } from '@/lib/data/repository';
 import { KursRadarLogo } from '@/components/brand/KursRadarLogo';
 import { formatRate } from '@/lib/utils';
 import { CityPickerNav } from './CityPickerNav';
+import { HeaderNavLinks } from './HeaderNavLinks';
 
 interface SiteHeaderProps {
   cities: CityDTO[];
@@ -104,38 +105,7 @@ export function SiteHeader({ cities, benchmarks = [] }: SiteHeaderProps) {
 
           <CityPickerNav cities={cities} />
 
-          <nav aria-label="Основна навігація" className="hidden items-center gap-1 md:flex">
-            <Link
-              href="/converter"
-              className="rounded-md px-2.5 py-1.5 text-xs font-medium text-kr-muted transition hover:bg-kr-surface hover:text-kr-text"
-            >
-              Конвертер
-            </Link>
-            <Link
-              href="/cross-rates"
-              className="rounded-md px-2.5 py-1.5 text-xs font-medium text-kr-muted transition hover:bg-kr-surface hover:text-kr-text"
-            >
-              Крос-курси
-            </Link>
-            <Link
-              href="/old-dollars"
-              className="hidden rounded-md px-2.5 py-1.5 text-xs font-medium text-kr-muted transition hover:bg-kr-surface hover:text-kr-text lg:inline-block"
-            >
-              Старі купюри
-            </Link>
-            <Link
-              href="/news"
-              className="rounded-md px-2.5 py-1.5 text-xs font-medium text-kr-muted transition hover:bg-kr-surface hover:text-kr-text"
-            >
-              Новини
-            </Link>
-            <Link
-              href="/about"
-              className="rounded-md px-2.5 py-1.5 text-xs font-medium text-kr-muted transition hover:bg-kr-surface hover:text-kr-text"
-            >
-              Про сервіс
-            </Link>
-          </nav>
+          <HeaderNavLinks />
         </div>
       </div>
     </header>

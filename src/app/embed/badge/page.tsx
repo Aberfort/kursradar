@@ -1,10 +1,11 @@
 import type { Metadata } from 'next';
 import { getBranchBySlug } from '@/lib/data/repository';
+import { RadarCrosshair } from '@/components/brand/KursRadarLogo';
 
 export const revalidate = 300;
 
 export const metadata: Metadata = {
-  title: 'Бейдж довіри — КурсРадар',
+  title: 'Бейдж актуальності — КурсРадар',
   robots: { index: false, follow: true },
 };
 
@@ -21,38 +22,34 @@ export default async function EmbedTrustBadgePage({
     /\/$/,
     ''
   );
-  const href = branch
-    ? `${siteUrl}/${branch.citySlug}/branch/${branch.slug}`
-    : siteUrl;
+  const href = branch ? `${siteUrl}/${branch.citySlug}/branch/${branch.slug}` : siteUrl;
 
   return (
     <a
       href={href}
       target="_blank"
       rel="noopener noreferrer"
-      className={`flex h-[76px] w-full items-center justify-between gap-3 rounded-2xl border px-4 py-3 no-underline transition ${
+      className={`flex h-[76px] w-full items-center justify-between gap-3 rounded-md border border-l-2 px-4 py-3 no-underline transition ${
         isDark
-          ? 'border-[#1E332B] bg-[#0E1A16] text-[#F6F5F0] hover:border-[#C8F169]'
-          : 'border-[#E4E2D9] bg-white text-[#0E1A16] hover:border-[#0E1A16]'
+          ? 'border-kr-border border-l-kr-accent bg-kr-bg text-kr-text hover:border-kr-accent'
+          : 'border-[#D8D5C9] border-l-[#15803D] bg-[#F4F5F3] text-[#0D100F] hover:border-[#0D100F]'
       }`}
     >
       <div className="min-w-0">
         <span
-          className={`inline-flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-wider ${
-            isDark ? 'text-[#C8F169]' : 'text-[#0F4C3A]'
+          className={`inline-flex items-center gap-1.5 font-mono text-[10px] font-semibold uppercase tracking-wider ${
+            isDark ? 'text-kr-accent' : 'text-[#15803D]'
           }`}
         >
-          <span
-            className={`h-1.5 w-1.5 rounded-full ${isDark ? 'bg-[#C8F169]' : 'bg-[#0F4C3A]'}`}
-          />
-          Перевірено КурсРадар
+          <RadarCrosshair className="h-3 w-3" />
+          Моніторинг КурсРадар
         </span>
-        <span className="mt-0.5 block truncate text-xs font-extrabold">
-          {branch ? branch.networkName : 'Ліцензований обмінник НФУ'}
+        <span className="mt-0.5 block truncate text-xs font-bold">
+          {branch ? branch.networkName : 'Ліцензований обмінник ПОВ НБУ'}
         </span>
         <span
           className={`block truncate text-[10px] ${
-            isDark ? 'text-[#9BA8A2]' : 'text-[#5A6560]'
+            isDark ? 'text-kr-muted' : 'text-[#525A56]'
           }`}
         >
           {branch ? `${branch.cityNameUk}, ${branch.addressUk}` : 'Актуальний курс на карті'}
@@ -60,16 +57,16 @@ export default async function EmbedTrustBadgePage({
       </div>
 
       <div
-        className={`shrink-0 rounded-xl px-2.5 py-1.5 text-center font-mono ${
+        className={`shrink-0 rounded-md border px-2.5 py-1.5 text-center font-mono ${
           isDark
-            ? 'bg-[#C8F169]/12 text-[#C8F169]'
-            : 'bg-[#0F4C3A]/10 text-[#0F4C3A]'
+            ? 'border-kr-accent/30 bg-kr-surface text-kr-accent'
+            : 'border-[#15803D]/25 bg-white text-[#15803D]'
         }`}
       >
-        <span className="block text-sm font-extrabold leading-none">
+        <span className="block text-sm font-bold leading-none tabular-nums">
           {branch ? `${branch.trustScore}%` : '95%'}
         </span>
-        <span className="mt-0.5 block text-[9px] font-bold uppercase opacity-80">
+        <span className="mt-0.5 block text-[9px] font-semibold uppercase opacity-80">
           Актуальність
         </span>
       </div>

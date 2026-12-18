@@ -19,16 +19,16 @@ export default async function TermsPage({
  const { locale } = await params;
  setRequestLocale(locale);
  return (
- <article className="mx-auto max-w-3xl space-y-6 rounded-md border border-slate-200 bg-kr-surface p-6 sm:p-8">
+ <article className="mx-auto max-w-3xl space-y-6 rounded-md border border-kr-border bg-kr-surface p-6 sm:p-8">
  <div>
- <h1 className="text-2xl font-extrabold text-slate-900">
+ <h1 className="text-2xl font-extrabold text-kr-text">
  Умови використання (Terms of Use)
  </h1>
- <p className="mt-1 text-xs text-slate-500">Останнє оновлення: грудень 2026</p>
+ <p className="mt-1 text-xs text-kr-muted">Останнє оновлення: грудень 2026</p>
  </div>
 
- <section className="space-y-2 text-sm leading-relaxed text-slate-700">
- <h2 className="text-base font-bold text-slate-900">1. Статус сервісу</h2>
+ <section className="space-y-2 text-sm leading-relaxed text-kr-muted">
+ <h2 className="text-base font-bold text-kr-text">1. Статус сервісу</h2>
  <p>
  Вебсайт <strong>КурсРадар</strong> є виключно інформаційно-довідковим агрегатором.
  Сервіс не є банком або небанківською фінансовою установою (НФУ), не здійснює
@@ -37,8 +37,8 @@ export default async function TermsPage({
  </p>
  </section>
 
- <section className="space-y-2 text-sm leading-relaxed text-slate-700">
- <h2 className="text-base font-bold text-slate-900">2. Інформаційний характер курсів</h2>
+ <section className="space-y-2 text-sm leading-relaxed text-kr-muted">
+ <h2 className="text-base font-bold text-kr-text">2. Інформаційний характер курсів</h2>
  <p>
  Опубліковані на сайті курси валют, адреси, телефони та графіки роботи надаються з
  ознайомчою метою на підставі відкритих даних фінансових установ або інформації,
@@ -48,8 +48,8 @@ export default async function TermsPage({
  </p>
  </section>
 
- <section className="space-y-2 text-sm leading-relaxed text-slate-700">
- <h2 className="text-base font-bold text-slate-900">3. Скарги та індекс актуальності</h2>
+ <section className="space-y-2 text-sm leading-relaxed text-kr-muted">
+ <h2 className="text-base font-bold text-kr-text">3. Скарги та індекс актуальності</h2>
  <p>
  Користувачі можуть повідомляти про невідповідність курсу на касі, відсутність
  готівки або зачинене відділення. Заборонено автоматизовану накрутку відгуків чи
@@ -58,8 +58,8 @@ export default async function TermsPage({
  </p>
  </section>
 
- <section className="space-y-2 text-sm leading-relaxed text-slate-700">
- <h2 className="text-base font-bold text-slate-900">4. Зворотний звʼязок</h2>
+ <section className="space-y-2 text-sm leading-relaxed text-kr-muted">
+ <h2 className="text-base font-bold text-kr-text">4. Зворотний звʼязок</h2>
  <p>
  Якщо ви є представником фінансової установи та виявили неточність у даних вашого
  відділення або бажаєте видалити/оновити інформацію, зверніться на{' '}

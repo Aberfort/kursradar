@@ -87,15 +87,15 @@ export function CityPageShell({
  <Link href="/" className="hover:text-kr-accent">
  Головна
  </Link>
- <ChevronRight className="h-3.5 w-3.5 text-slate-400" />
+ <ChevronRight className="h-3.5 w-3.5 text-kr-muted" />
  <Link href="/cities" className="hover:text-kr-accent">
  Міста
  </Link>
- <ChevronRight className="h-3.5 w-3.5 text-slate-400" />
+ <ChevronRight className="h-3.5 w-3.5 text-kr-muted" />
  {isDefaultUsd ? (
  <Link
  href={`/${city.slug}/usd`}
- className={activeDistrict ? 'hover:text-kr-accent' : 'font-medium text-slate-800'}
+ className={activeDistrict ? 'hover:text-kr-accent' : 'font-medium text-kr-text'}
  >
  {city.nameUk} ({activeCurrency.code})
  </Link>
@@ -104,10 +104,10 @@ export function CityPageShell({
  <Link href={`/${city.slug}/usd`} className="hover:text-kr-accent">
  {city.nameUk}
  </Link>
- <ChevronRight className="h-3.5 w-3.5 text-slate-400" />
+ <ChevronRight className="h-3.5 w-3.5 text-kr-muted" />
  <Link
  href={`/${city.slug}/${currencySlug}`}
- className={activeDistrict ? 'hover:text-kr-accent' : 'font-medium text-slate-800'}
+ className={activeDistrict ? 'hover:text-kr-accent' : 'font-medium text-kr-text'}
  >
  {activeCurrency.code}
  </Link>
@@ -115,8 +115,8 @@ export function CityPageShell({
  )}
  {activeDistrict && (
  <>
- <ChevronRight className="h-3.5 w-3.5 text-slate-400" />
- <span className="font-medium text-slate-800">{activeDistrict.nameUk}</span>
+ <ChevronRight className="h-3.5 w-3.5 text-kr-muted" />
+ <span className="font-medium text-kr-text">{activeDistrict.nameUk}</span>
  </>
  )}
  </nav>
@@ -128,7 +128,7 @@ export function CityPageShell({
  {city.nameLocativeUk}
  {activeDistrict ? ` — ${activeDistrict.nameUk}` : ''}
  </h1>
- <p className="mt-1.5 text-sm text-slate-600">
+ <p className="mt-1.5 text-sm text-kr-muted">
  Актуальні готівкові курси купівлі та продажу (роздріб і опт), інтерактивна карта
  та індекс актуальності пунктів обміну.
  </p>

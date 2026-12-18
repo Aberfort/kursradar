@@ -19,16 +19,16 @@ export default async function PrivacyPage({
  const { locale } = await params;
  setRequestLocale(locale);
  return (
- <article className="mx-auto max-w-3xl space-y-6 rounded-md border border-slate-200 bg-kr-surface p-6 sm:p-8">
+ <article className="mx-auto max-w-3xl space-y-6 rounded-md border border-kr-border bg-kr-surface p-6 sm:p-8">
  <div>
- <h1 className="text-2xl font-extrabold text-slate-900">
+ <h1 className="text-2xl font-extrabold text-kr-text">
  Політика конфіденційності (Privacy Policy)
  </h1>
- <p className="mt-1 text-xs text-slate-500">Останнє оновлення: грудень 2026</p>
+ <p className="mt-1 text-xs text-kr-muted">Останнє оновлення: грудень 2026</p>
  </div>
 
- <section className="space-y-2 text-sm leading-relaxed text-slate-700">
- <h2 className="text-base font-bold text-slate-900">1. Обробка геолокації</h2>
+ <section className="space-y-2 text-sm leading-relaxed text-kr-muted">
+ <h2 className="text-base font-bold text-kr-text">1. Обробка геолокації</h2>
  <p>
  Коли ви натискаєте кнопку «Поруч зі мною», ваш браузер запитує дозвіл на передачу
  поточних координат. Координати використовуються виключно для розрахунку відстані
@@ -37,8 +37,8 @@ export default async function PrivacyPage({
  </p>
  </section>
 
- <section className="space-y-2 text-sm leading-relaxed text-slate-700">
- <h2 className="text-base font-bold text-slate-900">
+ <section className="space-y-2 text-sm leading-relaxed text-kr-muted">
+ <h2 className="text-base font-bold text-kr-text">
  2. Технічні дані та захист від спаму
  </h2>
  <p>
@@ -50,8 +50,8 @@ export default async function PrivacyPage({
  </p>
  </section>
 
- <section className="space-y-2 text-sm leading-relaxed text-slate-700">
- <h2 className="text-base font-bold text-slate-900">
+ <section className="space-y-2 text-sm leading-relaxed text-kr-muted">
+ <h2 className="text-base font-bold text-kr-text">
  3. Звернення до партнерських кас (за наявності інтеграції)
  </h2>
  <p>
@@ -64,8 +64,8 @@ export default async function PrivacyPage({
  </p>
  </section>
 
- <section className="space-y-2 text-sm leading-relaxed text-slate-700">
- <h2 className="text-base font-bold text-slate-900">
+ <section className="space-y-2 text-sm leading-relaxed text-kr-muted">
+ <h2 className="text-base font-bold text-kr-text">
  4. Веб-аналітика (Google Analytics 4) та cookies
  </h2>
  <p>
@@ -78,8 +78,8 @@ export default async function PrivacyPage({
  </p>
  </section>
 
- <section className="space-y-2 text-sm leading-relaxed text-slate-700">
- <h2 className="text-base font-bold text-slate-900">5. Карти та сторонні сервіси</h2>
+ <section className="space-y-2 text-sm leading-relaxed text-kr-muted">
+ <h2 className="text-base font-bold text-kr-text">5. Карти та сторонні сервіси</h2>
  <p>
  Для відображення інтерактивної карти використовуються відкриті векторні тайли
  OpenFreeMap (на базі OpenStreetMap). Шрифти інтерфейсу розміщуються локально на
@@ -89,8 +89,8 @@ export default async function PrivacyPage({
  </p>
  </section>
 
- <section className="space-y-2 text-sm leading-relaxed text-slate-700">
- <h2 className="text-base font-bold text-slate-900">
+ <section className="space-y-2 text-sm leading-relaxed text-kr-muted">
+ <h2 className="text-base font-bold text-kr-text">
  6. Ваші права та контакти з питань даних
  </h2>
  <p>

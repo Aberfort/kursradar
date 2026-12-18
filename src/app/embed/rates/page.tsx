@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { getBranchesForCity, getCities } from '@/lib/data/repository';
+import { RadarCrosshair } from '@/components/brand/KursRadarLogo';
 import { formatRate } from '@/lib/utils';
 
 export const revalidate = 300;
@@ -51,35 +52,35 @@ export default async function EmbedRatesPage({
 
   return (
     <div
-      className={`w-full overflow-hidden rounded-2xl border p-4 ${
+      className={`w-full overflow-hidden rounded-md border p-4 ${
         isDark
-          ? 'border-[#1E332B] bg-[#0E1A16] text-[#F6F5F0]'
-          : 'border-[#E4E2D9] bg-white text-[#0E1A16]'
+          ? 'border-kr-border bg-kr-bg text-kr-text'
+          : 'border-[#D8D5C9] bg-[#F4F5F3] text-[#0D100F]'
       }`}
     >
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <span
-            className={`h-2 w-2 rounded-full ${isDark ? 'bg-[#C8F169]' : 'bg-[#0F4C3A]'}`}
+          <RadarCrosshair
+            className={`h-3.5 w-3.5 ${isDark ? 'text-kr-accent' : 'text-[#15803D]'}`}
           />
-          <span className="text-xs font-extrabold tracking-tight">
+          <span className="text-xs font-bold tracking-tight">
             Курс валют {city.nameLocativeUk}
           </span>
         </div>
         <span
-          className={`font-mono text-[10px] font-bold uppercase ${
-            isDark ? 'text-[#C8F169]' : 'text-[#0F4C3A]'
+          className={`font-mono text-[10px] font-semibold uppercase tracking-wider ${
+            isDark ? 'text-kr-muted' : 'text-[#525A56]'
           }`}
         >
-          LIVE
+          Готівка
         </span>
       </div>
 
       <table className="mt-3 w-full text-left text-xs">
         <thead>
           <tr
-            className={`font-mono text-[10px] uppercase ${
-              isDark ? 'text-[#8E9D97]' : 'text-[#5A6560]'
+            className={`font-mono text-[10px] uppercase tracking-wider ${
+              isDark ? 'text-kr-muted' : 'text-[#525A56]'
             }`}
           >
             <th className="pb-1.5 font-semibold">Валюта</th>
@@ -91,7 +92,7 @@ export default async function EmbedRatesPage({
           {rows.map((r) => (
             <tr
               key={r.code}
-              className={`border-t ${isDark ? 'border-white/10' : 'border-[#EFECE3]'}`}
+              className={`border-t ${isDark ? 'border-kr-border' : 'border-[#D8D5C9]'}`}
             >
               <td className="py-2 font-mono font-bold">
                 {r.symbol} {r.code}
@@ -100,8 +101,8 @@ export default async function EmbedRatesPage({
                 {r.bestBuy ? formatRate(r.bestBuy) : '—'}
               </td>
               <td
-                className={`py-2 text-right font-mono font-extrabold tabular-nums ${
-                  isDark ? 'text-[#C8F169]' : 'text-[#0F4C3A]'
+                className={`py-2 text-right font-mono font-bold tabular-nums ${
+                  isDark ? 'text-kr-accent' : 'text-[#15803D]'
                 }`}
               >
                 {r.bestSell ? formatRate(r.bestSell) : '—'}
@@ -113,16 +114,16 @@ export default async function EmbedRatesPage({
 
       <div
         className={`mt-3 flex items-center justify-between border-t pt-2.5 text-[11px] ${
-          isDark ? 'border-white/10 text-[#9BA8A2]' : 'border-[#EFECE3] text-[#5A6560]'
+          isDark ? 'border-kr-border text-kr-muted' : 'border-[#D8D5C9] text-[#525A56]'
         }`}
       >
-        <span>{city.branchCount} обмінників</span>
+        <span className="font-mono">{city.branchCount} кас</span>
         <a
           href={targetUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className={`font-bold underline-offset-2 hover:underline ${
-            isDark ? 'text-[#C8F169]' : 'text-[#0F4C3A]'
+          className={`font-mono font-semibold underline-offset-2 hover:underline ${
+            isDark ? 'text-kr-accent' : 'text-[#15803D]'
           }`}
         >
           КурсРадар →
