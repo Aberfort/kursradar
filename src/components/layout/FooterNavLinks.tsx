@@ -40,6 +40,13 @@ export function FooterNavLinks() {
           </Link>
         );
       })}
+      <button
+        type="button"
+        onClick={() => window.dispatchEvent(new Event('kursradar:open-cookie-consent'))}
+        className="cursor-pointer text-kr-muted transition hover:text-kr-text"
+      >
+        Cookies
+      </button>
     </nav>
   );
 }

@@ -1,5 +1,4 @@
 import type { Metadata, Viewport } from 'next';
-import Script from 'next/script';
 import { NextIntlClientProvider, hasLocale } from 'next-intl';
 import { getMessages, setRequestLocale } from 'next-intl/server';
 import { golosText, jetbrainsMono } from '@/lib/fonts';
@@ -9,6 +8,7 @@ import { getBenchmarks, getCities } from '@/lib/data/repository';
 import { SiteHeader } from '@/components/layout/SiteHeader';
 import { SiteFooter } from '@/components/layout/SiteFooter';
 import { PwaRegistrar } from '@/components/pwa/PwaRegistrar';
+import { GoogleAnalyticsConsent } from '@/components/analytics/GoogleAnalyticsConsent';
 import { DEFAULT_OG_IMAGE } from '@/lib/seo';
 import '../globals.css';
 
@@ -117,17 +117,6 @@ export default async function LocaleLayout({
             }),
           }}
         />
-        {gaId && (
-          <>
-            <Script
-              src={`https://www.googletagmanager.com/gtag/js?id=${gaId}`}
-              strategy="afterInteractive"
-            />
-            <Script id="ga4-init" strategy="afterInteractive">
-              {`window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','${gaId}');`}
-            </Script>
-          </>
-        )}
         <NextIntlClientProvider messages={messages}>
           <SiteHeader cities={cities} benchmarks={benchmarks} />
           <main id="main-content" className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 lg:py-8">
@@ -135,6 +124,7 @@ export default async function LocaleLayout({
           </main>
           <SiteFooter cities={cities} />
           <PwaRegistrar />
+          <GoogleAnalyticsConsent gaId={gaId} />
         </NextIntlClientProvider>
       </body>
     </html>
