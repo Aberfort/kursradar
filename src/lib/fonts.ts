@@ -1,9 +1,9 @@
-import { JetBrains_Mono, Manrope } from 'next/font/google';
+import { Golos_Text, JetBrains_Mono } from 'next/font/google';
 
-export const manrope = Manrope({
+export const golosText = Golos_Text({
   subsets: ['latin', 'cyrillic'],
-  weight: ['400', '500', '600', '700', '800'],
-  variable: '--font-manrope',
+  weight: ['400', '500', '600', '700'],
+  variable: '--font-golos',
   display: 'swap',
 });
 

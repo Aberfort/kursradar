@@ -8,32 +8,31 @@ interface SiteFooterProps {
 
 export function SiteFooter({ cities }: SiteFooterProps) {
   return (
-    <footer className="mt-20 border-t border-[#1F302A] bg-[#0E1A16] text-[#C9D2CE]">
-      <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6">
+    <footer className="mt-16 border-t border-kr-border bg-kr-surface text-kr-muted">
+      <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
         <div className="grid gap-10 md:grid-cols-12">
           <div className="md:col-span-5">
             <div className="flex items-center gap-2.5">
-              <KursRadarLogo className="h-9 w-9 ring-1 ring-white/10 rounded-[11px]" />
+              <KursRadarLogo className="h-8 w-8" />
               <div>
-                <span className="block text-base font-extrabold tracking-tight text-white">
+                <span className="block text-sm font-bold tracking-tight text-kr-text">
                   КурсРадар
                 </span>
-                <span className="block font-mono text-[11px] text-[#C8F169]">
+                <span className="block font-mono text-[11px] text-kr-accent">
                   kursradar.com.ua
                 </span>
               </div>
             </div>
-            <p className="mt-4 max-w-md text-sm leading-relaxed text-[#9BA8A2]">
-              Незалежний радар готівкових курсів валют в Україні. Порівнюйте реальні
-              роздрібні та оптові курси в ліцензованих обмінниках (НФУ) поруч із вами на
-              карті.
+            <p className="mt-3 max-w-md text-xs leading-relaxed text-kr-muted">
+              Незалежний радар готівкових курсів валют в Україні. Порівнюйте актуальні роздрібні
+              та оптові курси в ліцензованих пунктах обміну (ПОВ НБУ) поруч із вами.
             </p>
-            <div className="mt-4 flex flex-wrap gap-2 text-xs font-bold">
+            <div className="mt-4 flex flex-wrap gap-2 text-xs font-medium">
               <a
                 href="https://t.me/kursradar_ua"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="rounded-xl border border-[#C8F169]/30 bg-[#C8F169]/10 px-3 py-1.5 text-[#C8F169] transition hover:bg-[#C8F169] hover:text-[#0E1A16]"
+                className="rounded-md border border-kr-border bg-kr-bg px-3 py-1.5 text-kr-text transition hover:border-kr-accent hover:text-kr-accent"
               >
                 Telegram @kursradar_ua
               </a>
@@ -41,7 +40,7 @@ export function SiteFooter({ cities }: SiteFooterProps) {
                 href="https://www.threads.net/@kursradar_ua"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="rounded-xl border border-white/15 bg-white/5 px-3 py-1.5 text-[#E6ECE9] transition hover:border-[#C8F169] hover:text-[#C8F169]"
+                className="rounded-md border border-kr-border bg-kr-bg px-3 py-1.5 text-kr-text transition hover:border-kr-accent hover:text-kr-accent"
               >
                 Threads @kursradar_ua
               </a>
@@ -49,7 +48,7 @@ export function SiteFooter({ cities }: SiteFooterProps) {
                 href="https://t.me/kursradar_ua_bot"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="rounded-xl border border-white/15 bg-white/5 px-3 py-1.5 text-[#E6ECE9] transition hover:border-[#C8F169] hover:text-[#C8F169]"
+                className="rounded-md border border-kr-border bg-kr-bg px-3 py-1.5 text-kr-text transition hover:border-kr-accent hover:text-kr-accent"
               >
                 Бот алертів
               </a>
@@ -57,25 +56,25 @@ export function SiteFooter({ cities }: SiteFooterProps) {
           </div>
 
           <div className="md:col-span-3">
-            <p className="font-mono text-[11px] font-semibold uppercase tracking-widest text-[#C8F169]">
+            <p className="font-mono text-[11px] font-semibold uppercase tracking-widest text-kr-text">
               Міста та валюти
             </p>
-            <ul className="mt-4 space-y-2 text-sm">
+            <ul className="mt-3 space-y-1.5 text-xs">
               {[...cities]
                 .sort((a, b) => b.branchCount - a.branchCount || b.population - a.population)
                 .slice(0, 6)
                 .map((city) => (
-                  <li key={city.slug} className="flex items-center gap-3">
+                  <li key={city.slug} className="flex items-center gap-2.5">
                     <Link
                       href={`/${city.slug}/usd`}
-                      className="text-[#E6ECE9] transition hover:text-[#C8F169]"
+                      className="text-kr-text transition hover:text-kr-accent"
                     >
                       Долар {city.nameLocativeUk}
                     </Link>
-                    <span className="text-[#3C4F48]">•</span>
+                    <span className="text-kr-border">/</span>
                     <Link
                       href={`/${city.slug}/eur`}
-                      className="text-[#9BA8A2] transition hover:text-[#C8F169]"
+                      className="text-kr-muted transition hover:text-kr-accent"
                     >
                       Євро
                     </Link>
@@ -84,17 +83,17 @@ export function SiteFooter({ cities }: SiteFooterProps) {
             </ul>
             <Link
               href="/cities"
-              className="mt-3 inline-block text-xs font-bold text-[#C8F169] underline-offset-4 hover:underline"
+              className="mt-3 inline-block font-mono text-[11px] font-semibold text-kr-accent underline-offset-4 hover:underline"
             >
-              Усі міста України ({cities.length}) →
+              Усі міста ({cities.length}) →
             </Link>
           </div>
 
           <div className="md:col-span-4">
-            <p className="font-mono text-[11px] font-semibold uppercase tracking-widest text-[#C8F169]">
+            <p className="font-mono text-[11px] font-semibold uppercase tracking-widest text-kr-text">
               Правовий статус
             </p>
-            <p className="mt-4 text-xs leading-relaxed text-[#8C9A94]">
+            <p className="mt-3 text-xs leading-relaxed text-kr-muted">
               Сервіс має інформаційно-довідковий характер, не є фінансовою установою та не
               здійснює валютно-обмінних операцій. Курси встановлюються безпосередньо
               ліцензованими НБУ установами та можуть змінюватися протягом дня.
@@ -102,41 +101,38 @@ export function SiteFooter({ cities }: SiteFooterProps) {
           </div>
         </div>
 
-        <div className="mt-10 flex flex-wrap items-center justify-between gap-4 border-t border-white/10 pt-6 text-xs text-[#8C9A94]">
+        <div className="mt-8 flex flex-wrap items-center justify-between gap-4 border-t border-kr-border pt-5 text-xs text-kr-muted">
           <span>© {new Date().getFullYear()} КурсРадар — Моніторинг обмінників України</span>
-          <div className="flex flex-wrap items-center gap-5">
-            <Link href="/news" className="transition hover:text-white">
+          <div className="flex flex-wrap items-center gap-4">
+            <Link href="/news" className="transition hover:text-kr-text">
               Новини
             </Link>
-            <Link href="/converter" className="transition hover:text-white">
+            <Link href="/converter" className="transition hover:text-kr-text">
               Конвертер
             </Link>
-            <Link href="/cross-rates" className="transition hover:text-white">
+            <Link href="/cross-rates" className="transition hover:text-kr-text">
               Крос-курси
             </Link>
-            <Link href="/old-dollars" className="transition hover:text-white">
+            <Link href="/old-dollars" className="transition hover:text-kr-text">
               Старі купюри
             </Link>
-            <Link href="/border-exchange" className="transition hover:text-white">
+            <Link href="/border-exchange" className="transition hover:text-kr-text">
               Курс на кордоні
             </Link>
-            <Link href="/informer" className="transition hover:text-white">
+            <Link href="/informer" className="transition hover:text-kr-text">
               Інформер
             </Link>
-            <Link href="/for-exchanges" className="transition hover:text-white">
+            <Link href="/for-exchanges" className="transition hover:text-kr-text">
               Для обмінників
             </Link>
-            <Link href="/about" className="transition hover:text-white">
+            <Link href="/about" className="transition hover:text-kr-text">
               Про сервіс
             </Link>
-            <Link href="/terms" className="transition hover:text-white">
-              Умови використання
+            <Link href="/terms" className="transition hover:text-kr-text">
+              Умови
             </Link>
-            <Link href="/privacy" className="transition hover:text-white">
+            <Link href="/privacy" className="transition hover:text-kr-text">
               Конфіденційність
-            </Link>
-            <Link href="/sitemap.xml" className="transition hover:text-white">
-              Sitemap
             </Link>
           </div>
         </div>

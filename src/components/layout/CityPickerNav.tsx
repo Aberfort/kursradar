@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { ArrowRight, ChevronDown, MapPin, Search, X } from 'lucide-react';
+import { ChevronDown, Search, X } from 'lucide-react';
 import type { CityDTO } from '@/lib/data/repository';
 
 interface CityPickerNavProps {
@@ -25,13 +25,11 @@ export function CityPickerNav({ cities }: CityPickerNavProps) {
     [cities]
   );
 
-  // Визначаємо активне місто з URL (/kyiv/usd, /uk/odesa/eur тощо)
   const activeCity = useMemo(() => {
     const segments = pathname.split('/').filter(Boolean);
     return sortedCities.find((c) => segments.includes(c.slug)) ?? null;
   }, [pathname, sortedCities]);
 
-  // Топ-4 міста для швидких пілюль у шапці (якщо активне місто не в топ-4 — показуємо його 4-м)
   const topCities = useMemo(() => {
     const base = sortedCities.slice(0, 4);
     if (activeCity && !base.some((c) => c.slug === activeCity.slug)) {
@@ -78,72 +76,68 @@ export function CityPickerNav({ cities }: CityPickerNavProps) {
     <div ref={containerRef} className="relative flex items-center">
       <nav
         aria-label="Вибір міста"
-        className="flex items-center gap-1 rounded-full border border-[#E4E2D9] bg-white p-1 shadow-[0_1px_2px_rgba(14,26,22,0.04)]"
+        className="flex items-center gap-0.5 rounded-md border border-kr-border bg-kr-surface p-0.5"
       >
-        {/* Топ-4 швидкі міста на десктопі */}
-        <div className="hidden items-center gap-1 lg:flex">
+        <div className="hidden items-center gap-0.5 lg:flex">
           {topCities.map((city) => {
             const isActive = activeCity?.slug === city.slug;
             return (
               <Link
                 key={city.slug}
                 href={`/${city.slug}/usd`}
-                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold whitespace-nowrap transition xl:text-sm ${
+                className={`rounded-md px-2.5 py-1 text-xs font-semibold whitespace-nowrap transition ${
                   isActive
-                    ? 'bg-[#0E1A16] text-[#C8F169]'
-                    : 'text-[#3F4A45] hover:bg-[#F6F5F0] hover:text-[#0E1A16]'
+                    ? 'bg-kr-bg text-kr-accent'
+                    : 'text-kr-muted hover:bg-kr-surface-hover hover:text-kr-text'
                 }`}
               >
-                <MapPin className="h-3.5 w-3.5 opacity-75" />
                 {city.nameUk}
               </Link>
             );
           })}
         </div>
 
-        {/* Кнопка вибору з усіх міст (на мобільному/планшеті — головний селектор) */}
         <button
           type="button"
           onClick={() => setOpen((v) => !v)}
           aria-expanded={open}
-          className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold whitespace-nowrap transition sm:text-sm ${
+          className={`inline-flex cursor-pointer items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-semibold whitespace-nowrap transition ${
             open
-              ? 'bg-[#0E1A16] text-[#C8F169]'
-              : 'bg-[#F6F5F0] text-[#0E1A16] hover:bg-[#EFECE3]'
+              ? 'bg-kr-bg text-kr-accent'
+              : 'text-kr-text hover:bg-kr-surface-hover'
           }`}
         >
-          <MapPin className="h-3.5 w-3.5 lg:hidden" />
           <span className="lg:hidden">
             {activeCity ? activeCity.nameUk : 'Обрати місто'}
           </span>
           <span className="hidden lg:inline">Усі міста</span>
-          <span className="font-mono text-[11px] opacity-75">({cities.length})</span>
+          <span className="font-mono text-[11px] text-kr-muted">({cities.length})</span>
           <ChevronDown
-            className={`h-3.5 w-3.5 transition-transform ${open ? 'rotate-180' : ''}`}
+            className={`h-3.5 w-3.5 text-kr-muted transition-transform ${open ? 'rotate-180' : ''}`}
           />
         </button>
       </nav>
 
-      {/* Випадаючий пошук міст */}
       {open && (
-        <div className="absolute top-full right-0 z-50 mt-2 w-72 overflow-hidden rounded-2xl border border-[#E4E2D9] bg-white shadow-2xl sm:w-80">
-          <div className="border-b border-[#EFECE3] p-3">
+        <div className="absolute top-full right-0 z-50 mt-1.5 w-72 overflow-hidden rounded-md border border-kr-border bg-kr-surface sm:w-80">
+          <div className="border-b border-kr-border p-2.5">
             <div className="relative">
-              <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#7F8D87]" />
+              <Search className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-kr-muted" />
               <input
                 ref={inputRef}
                 type="text"
+                aria-label="Пошук міста"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Пошук міста..."
-                className="w-full rounded-xl border border-[#E4E2D9] bg-[#F6F5F0] py-2 pr-8 pl-9 text-sm text-[#0E1A16] outline-none placeholder:text-[#7F8D87] focus:border-[#0E1A16] focus:bg-white"
+                className="w-full rounded-md border border-kr-border bg-kr-bg py-1.5 pr-8 pl-8 text-xs text-kr-text outline-none placeholder:text-kr-muted focus:border-kr-accent"
               />
               {query && (
                 <button
                   type="button"
                   onClick={() => setQuery('')}
                   aria-label="Очистити пошук"
-                  className="absolute top-1/2 right-2.5 -translate-y-1/2 cursor-pointer text-[#7F8D87] hover:text-[#0E1A16]"
+                  className="absolute top-1/2 right-2 -translate-y-1/2 cursor-pointer text-kr-muted hover:text-kr-text"
                 >
                   <X className="h-3.5 w-3.5" />
                 </button>
@@ -151,10 +145,10 @@ export function CityPickerNav({ cities }: CityPickerNavProps) {
             </div>
           </div>
 
-          <div className="max-h-72 overflow-y-auto p-1.5">
+          <div className="max-h-72 overflow-y-auto divide-y divide-kr-border/60">
             {filteredCities.length === 0 ? (
-              <p className="px-3 py-5 text-center text-xs text-[#5A6560]">
-                Місто «{query}» ще не додано. Напишіть нам — підключимо!
+              <p className="px-3 py-5 text-center text-xs text-kr-muted">
+                Місто «{query}» ще не додано.
               </p>
             ) : (
               filteredCities.map((city) => {
@@ -164,21 +158,14 @@ export function CityPickerNav({ cities }: CityPickerNavProps) {
                     key={city.slug}
                     href={`/${city.slug}/usd`}
                     onClick={() => setOpen(false)}
-                    className={`flex items-center justify-between rounded-xl px-3 py-2 text-sm transition ${
+                    className={`flex items-center justify-between px-3 py-2 text-xs transition ${
                       isActive
-                        ? 'bg-[#0E1A16] font-bold text-[#C8F169]'
-                        : 'font-semibold text-[#0E1A16] hover:bg-[#F6F5F0]'
+                        ? 'border-l-2 border-l-kr-accent bg-kr-bg font-bold text-kr-accent'
+                        : 'font-medium text-kr-text hover:bg-kr-surface-hover'
                     }`}
                   >
-                    <span className="inline-flex items-center gap-2">
-                      <MapPin className="h-3.5 w-3.5 opacity-75" />
-                      {city.nameUk}
-                    </span>
-                    <span
-                      className={`font-mono text-xs ${
-                        isActive ? 'text-[#C8F169]/80' : 'text-[#5A6560]'
-                      }`}
-                    >
+                    <span>{city.nameUk}</span>
+                    <span className="font-mono text-[11px] tabular-nums text-kr-muted">
                       {city.branchCount} кас
                     </span>
                   </Link>
@@ -187,14 +174,14 @@ export function CityPickerNav({ cities }: CityPickerNavProps) {
             )}
           </div>
 
-          <div className="border-t border-[#EFECE3] bg-[#F6F5F0] p-2">
+          <div className="border-t border-kr-border bg-kr-bg p-2">
             <Link
               href="/cities"
               onClick={() => setOpen(false)}
-              className="flex items-center justify-between rounded-xl px-3 py-2 text-xs font-extrabold text-[#0F4C3A] transition hover:bg-white"
+              className="flex items-center justify-between rounded-md px-2.5 py-1.5 font-mono text-[11px] font-semibold text-kr-accent transition hover:bg-kr-surface"
             >
-              <span>Каталог усіх міст і курсів</span>
-              <ArrowRight className="h-3.5 w-3.5" />
+              <span>Каталог усіх міст</span>
+              <span>→</span>
             </Link>
           </div>
         </div>

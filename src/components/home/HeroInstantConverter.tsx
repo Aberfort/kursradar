@@ -2,7 +2,6 @@
 
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
-import { ArrowRight, ArrowUpRight, Sparkles, TrendingDown } from 'lucide-react';
 import type { CurrencyCode } from '@/db/seed-data';
 import type {
   BenchmarkDTO,
@@ -10,6 +9,7 @@ import type {
   CityDTO,
   CurrencyDTO,
 } from '@/lib/data/repository';
+import { RadarCrosshair } from '@/components/brand/KursRadarLogo';
 import { formatRate, formatUah } from '@/lib/utils';
 
 interface HeroInstantConverterProps {
@@ -87,7 +87,7 @@ export function HeroInstantConverter({
 
   const totalUah = bestOffer && amount > 0 ? bestOffer.rate * amount : null;
 
-  const savingsVsBank = useMemo(() => {
+  const diffVsBank = useMemo(() => {
     if (!bestOffer || !bankBenchmark || amount <= 0) return null;
     if (operation === 'buy') {
       const diff = (bankBenchmark.sellRate - bestOffer.rate) * amount;
@@ -98,24 +98,21 @@ export function HeroInstantConverter({
   }, [bestOffer, bankBenchmark, amount, operation]);
 
   return (
-    <div className="rounded-3xl border border-[#243831] bg-[#13231E] p-5 text-[#F6F5F0] shadow-2xl sm:p-6">
-      <div className="flex items-center justify-between gap-2 border-b border-white/10 pb-4">
-        <div>
-          <span className="font-mono text-[10px] font-semibold uppercase tracking-widest text-[#C8F169]">
-            Миттєвий розрахунок вигоди
-          </span>
-          <h2 className="mt-0.5 text-base font-bold text-white">
-            Скільки ви зекономите сьогодні?
-          </h2>
+    <div className="border border-kr-border bg-kr-surface p-5 text-kr-text">
+      <div className="flex items-center justify-between gap-2 border-b border-kr-border pb-3.5">
+        <div className="flex items-center gap-2">
+          <RadarCrosshair className="h-4 w-4 text-kr-accent" />
+          <h2 className="text-sm font-bold text-kr-text">Розрахунок на касі</h2>
         </div>
-        <div className="inline-flex rounded-xl bg-white/8 p-1">
+
+        <div className="inline-flex rounded-md border border-kr-border bg-kr-bg p-0.5">
           <button
             type="button"
             onClick={() => setOperation('buy')}
-            className={`cursor-pointer rounded-lg px-3 py-1 text-xs font-bold transition ${
+            className={`cursor-pointer rounded-md px-2.5 py-1 text-xs font-semibold transition ${
               operation === 'buy'
-                ? 'bg-[#C8F169] text-[#0E1A16]'
-                : 'text-[#A8B5AF] hover:text-white'
+                ? 'bg-kr-accent text-kr-accent-ink'
+                : 'text-kr-muted hover:text-kr-text'
             }`}
           >
             Купити
@@ -123,10 +120,10 @@ export function HeroInstantConverter({
           <button
             type="button"
             onClick={() => setOperation('sell')}
-            className={`cursor-pointer rounded-lg px-3 py-1 text-xs font-bold transition ${
+            className={`cursor-pointer rounded-md px-2.5 py-1 text-xs font-semibold transition ${
               operation === 'sell'
-                ? 'bg-[#C8F169] text-[#0E1A16]'
-                : 'text-[#A8B5AF] hover:text-white'
+                ? 'bg-kr-accent text-kr-accent-ink'
+                : 'text-kr-muted hover:text-kr-text'
             }`}
           >
             Продати
@@ -137,11 +134,14 @@ export function HeroInstantConverter({
       {/* City + Currency */}
       <div className="mt-4 grid grid-cols-2 gap-2.5">
         <div>
-          <label className="block text-[11px] font-medium text-[#9BA8A2]">Місто</label>
+          <label htmlFor="hero-city" className="block font-mono text-[11px] uppercase text-kr-muted">
+            Місто
+          </label>
           <select
+            id="hero-city"
             value={citySlug}
             onChange={(e) => setCitySlug(e.target.value)}
-            className="mt-1 w-full rounded-xl border border-white/12 bg-[#0E1A16] px-3 py-2.5 text-sm font-semibold text-white outline-none focus:border-[#C8F169]"
+            className="mt-1 w-full rounded-md border border-kr-border bg-kr-bg px-2.5 py-2 text-sm font-medium text-kr-text outline-none focus:border-kr-accent"
           >
             {cities.map((c) => (
               <option key={c.slug} value={c.slug}>
@@ -152,15 +152,18 @@ export function HeroInstantConverter({
         </div>
 
         <div>
-          <label className="block text-[11px] font-medium text-[#9BA8A2]">Валюта</label>
+          <label htmlFor="hero-currency" className="block font-mono text-[11px] uppercase text-kr-muted">
+            Валюта
+          </label>
           <select
+            id="hero-currency"
             value={currency}
             onChange={(e) => setCurrency(e.target.value as CurrencyCode)}
-            className="mt-1 w-full rounded-xl border border-white/12 bg-[#0E1A16] px-3 py-2.5 text-sm font-semibold text-white outline-none focus:border-[#C8F169]"
+            className="mt-1 w-full rounded-md border border-kr-border bg-kr-bg px-2.5 py-2 text-sm font-medium text-kr-text outline-none focus:border-kr-accent"
           >
             {currencies.map((c) => (
               <option key={c.code} value={c.code}>
-                {c.symbol} {c.code} — {c.nameUk}
+                {c.code} — {c.nameUk}
               </option>
             ))}
           </select>
@@ -170,7 +173,7 @@ export function HeroInstantConverter({
       {/* Amount + Presets */}
       <div className="mt-3.5">
         <div className="flex items-center justify-between">
-          <label className="text-[11px] font-medium text-[#9BA8A2]">
+          <label htmlFor="hero-amount" className="font-mono text-[11px] uppercase text-kr-muted">
             Сума ({activeCurrency.code})
           </label>
           <div className="flex gap-1">
@@ -179,10 +182,10 @@ export function HeroInstantConverter({
                 key={preset}
                 type="button"
                 onClick={() => setAmountStr(String(preset))}
-                className={`cursor-pointer rounded-md px-2 py-0.5 font-mono text-[11px] font-semibold transition ${
+                className={`cursor-pointer rounded-md border px-2 py-0.5 font-mono text-[11px] font-semibold tabular-nums transition ${
                   amount === preset
-                    ? 'bg-[#C8F169] text-[#0E1A16]'
-                    : 'bg-white/8 text-[#C9D2CE] hover:bg-white/15'
+                    ? 'border-kr-accent bg-kr-accent text-kr-accent-ink'
+                    : 'border-kr-border bg-kr-bg text-kr-muted hover:text-kr-text'
                 }`}
               >
                 {preset}
@@ -192,14 +195,15 @@ export function HeroInstantConverter({
         </div>
         <div className="relative mt-1.5">
           <input
+            id="hero-amount"
             type="number"
             min={0}
             step={100}
             value={amountStr}
             onChange={(e) => setAmountStr(e.target.value)}
-            className="w-full rounded-xl border border-white/12 bg-[#0E1A16] px-4 py-3 font-mono text-xl font-bold tabular-nums text-white outline-none focus:border-[#C8F169]"
+            className="w-full rounded-md border border-kr-border bg-kr-bg px-3 py-2.5 font-mono text-lg font-bold tabular-nums text-kr-text outline-none focus:border-kr-accent"
           />
-          <span className="pointer-events-none absolute top-1/2 right-4 -translate-y-1/2 font-mono text-sm font-semibold text-[#9BA8A2]">
+          <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 font-mono text-xs font-semibold text-kr-muted">
             {activeCurrency.code}
           </span>
         </div>
@@ -207,54 +211,53 @@ export function HeroInstantConverter({
 
       {/* Live Output Box */}
       {bestOffer && (
-        <div className="mt-4 rounded-2xl border border-[#C8F169]/25 bg-[#0E1A16] p-4">
+        <div className="mt-4 border-t border-b border-kr-border border-l-2 border-l-kr-accent bg-kr-bg px-3.5 py-3.5">
           <div className="flex items-start justify-between gap-2">
             <div>
-              <span className="text-[11px] font-medium text-[#9BA8A2]">
-                {operation === 'buy' ? 'До сплати за кращим курсом' : 'Ви отримаєте за кращим курсом'}
+              <span className="block font-mono text-[10px] uppercase tracking-wider text-kr-muted">
+                {operation === 'buy' ? 'Орієнтовно до сплати' : 'Орієнтовно отримаєте'}
               </span>
-              <p className="mt-0.5 font-mono text-2xl font-extrabold tabular-nums text-[#C8F169]">
+              <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-kr-accent">
                 {totalUah != null ? `${formatUah(totalUah)} ₴` : '—'}
               </p>
             </div>
             <div className="text-right">
-              <span className="block text-[11px] text-[#9BA8A2]">Кращий курс</span>
-              <span className="font-mono text-lg font-bold tabular-nums text-white">
+              <span className="block font-mono text-[10px] uppercase tracking-wider text-kr-muted">
+                Кращий курс
+              </span>
+              <span className="mt-1 block font-mono text-lg font-bold tabular-nums text-kr-text">
                 {formatRate(bestOffer.rate)} ₴
               </span>
             </div>
           </div>
 
-          <div className="mt-3 flex flex-wrap items-center gap-2">
+          <div className="mt-2.5 flex flex-wrap items-center gap-3 font-mono text-[11px]">
             {bestOffer.isWholesale && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-[#C8F169]/15 px-2.5 py-0.5 text-[11px] font-semibold text-[#C8F169]">
-                <Sparkles className="h-3 w-3" />
+              <span className="text-kr-accent">
                 Опт від {bestOffer.minWholesale} {currency}
               </span>
             )}
-            {savingsVsBank != null && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/20 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-300">
-                <TrendingDown className="h-3 w-3" />
-                Вигідніше банку на +{savingsVsBank} ₴
+            {diffVsBank != null && (
+              <span className="text-kr-muted">
+                Різниця з ПриватБанком: +{diffVsBank} ₴
               </span>
             )}
           </div>
 
-          <div className="mt-3.5 flex items-center justify-between gap-2 border-t border-white/10 pt-3 text-xs">
+          <div className="mt-3 flex items-center justify-between gap-2 border-t border-kr-border pt-2.5 text-xs">
             <div className="min-w-0">
-              <span className="block truncate font-bold text-white">
+              <span className="block truncate font-semibold text-kr-text">
                 {bestOffer.branch.networkName}
               </span>
-              <span className="block truncate text-[11px] text-[#9BA8A2]">
+              <span className="block truncate text-[11px] text-kr-muted">
                 {bestOffer.branch.addressUk}
               </span>
             </div>
             <Link
               href={`/${bestOffer.branch.citySlug}/branch/${bestOffer.branch.slug}`}
-              className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-white/10 px-2.5 py-1.5 font-semibold text-white transition hover:bg-[#C8F169] hover:text-[#0E1A16]"
+              className="shrink-0 rounded-md border border-kr-border px-2.5 py-1 font-mono text-[11px] font-semibold text-kr-text transition hover:border-kr-accent hover:text-kr-accent"
             >
-              Відділення
-              <ArrowUpRight className="h-3.5 w-3.5" />
+              Каса →
             </Link>
           </div>
         </div>
@@ -262,10 +265,9 @@ export function HeroInstantConverter({
 
       <Link
         href={`/${activeCity.slug}/${currency.toLowerCase()}`}
-        className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-[#C8F169] px-4 py-3 text-sm font-extrabold text-[#0E1A16] transition hover:bg-[#d6f788]"
+        className="mt-4 flex w-full items-center justify-center rounded-md bg-kr-accent px-4 py-2.5 text-sm font-bold text-kr-accent-ink transition hover:opacity-90"
       >
-        Усі обмінники {activeCity.nameLocativeUk} на карті
-        <ArrowRight className="h-4 w-4" />
+        Усі обмінники {activeCity.nameLocativeUk} →
       </Link>
     </div>
   );

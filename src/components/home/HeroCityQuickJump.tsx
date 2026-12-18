@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ArrowRight, MapPin, Search, X } from 'lucide-react';
+import { Search, X } from 'lucide-react';
 import type { CityDTO } from '@/lib/data/repository';
 
 interface HeroCityQuickJumpProps {
@@ -15,7 +15,7 @@ export function HeroCityQuickJump({ cities }: HeroCityQuickJumpProps) {
   const [query, setQuery] = useState('');
   const [focused, setFocused] = useState(false);
 
-  const topCities = useMemo(() => cities.slice(0, 4), [cities]);
+  const topCities = useMemo(() => cities.slice(0, 5), [cities]);
 
   const matches = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -28,12 +28,12 @@ export function HeroCityQuickJump({ cities }: HeroCityQuickJumpProps) {
   }, [cities, query]);
 
   return (
-    <div className="mt-7 space-y-3">
-      {/* Пошук міста з автодоповненням */}
+    <div className="mt-6 space-y-3">
       <div className="relative max-w-md">
-        <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#9BA8A2]" />
+        <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-kr-muted" />
         <input
           type="text"
+          aria-label="Швидкий пошук міста"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           onFocus={() => setFocused(true)}
@@ -43,70 +43,68 @@ export function HeroCityQuickJump({ cities }: HeroCityQuickJumpProps) {
               router.push(`/${matches[0].slug}/usd`);
             }
           }}
-          placeholder="Швидкий пошук міста (Київ, Одеса, Вінниця...)"
-          className="w-full rounded-xl border border-white/15 bg-white/8 py-2.5 pr-9 pl-10 text-sm text-white outline-none placeholder:text-[#8E9D97] focus:border-[#C8F169] focus:bg-white/12"
+          placeholder="Пошук міста (Київ, Львів, Харків, Одеса, Дніпро...)"
+          className="w-full rounded-md border border-kr-border bg-kr-surface py-2.5 pr-9 pl-9 text-sm text-kr-text outline-none placeholder:text-kr-muted focus:border-kr-accent"
         />
         {query && (
           <button
             type="button"
             onClick={() => setQuery('')}
-            aria-label="Очистити"
-            className="absolute top-1/2 right-3 -translate-y-1/2 cursor-pointer text-[#9BA8A2] hover:text-white"
+            aria-label="Очистити пошук"
+            className="absolute top-1/2 right-2.5 -translate-y-1/2 cursor-pointer text-kr-muted hover:text-kr-text"
           >
             <X className="h-4 w-4" />
           </button>
         )}
 
         {focused && query.trim().length > 0 && (
-          <div className="absolute top-full right-0 left-0 z-30 mt-1.5 overflow-hidden rounded-xl border border-white/15 bg-[#13231E] shadow-2xl">
+          <div className="absolute top-full right-0 left-0 z-30 mt-1 overflow-hidden rounded-md border border-kr-border bg-kr-surface">
             {matches.length === 0 ? (
-              <p className="px-4 py-3 text-xs text-[#9BA8A2]">
-                Місто «{query}» поки не знайдено.{' '}
-                <Link href="/cities" className="font-bold text-[#C8F169] underline">
+              <p className="px-3.5 py-3 text-xs text-kr-muted">
+                Місто «{query}» не знайдено.{' '}
+                <Link href="/cities" className="font-semibold text-kr-accent underline">
                   Усі міста
                 </Link>
               </p>
             ) : (
-              matches.map((city) => (
-                <Link
-                  key={city.slug}
-                  href={`/${city.slug}/usd`}
-                  className="flex items-center justify-between px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-white/10 hover:text-[#C8F169]"
-                >
-                  <span className="inline-flex items-center gap-2">
-                    <MapPin className="h-3.5 w-3.5 text-[#C8F169]" />
-                    {city.nameUk}
-                  </span>
-                  <span className="font-mono text-xs text-[#9BA8A2]">
-                    {city.branchCount} кас
-                  </span>
-                </Link>
-              ))
+              <div className="divide-y divide-kr-border">
+                {matches.map((city) => (
+                  <Link
+                    key={city.slug}
+                    href={`/${city.slug}/usd`}
+                    className="flex items-center justify-between px-3.5 py-2.5 text-sm font-medium text-kr-text transition hover:bg-kr-surface-hover hover:text-kr-accent"
+                  >
+                    <span>{city.nameUk}</span>
+                    <span className="font-mono text-xs tabular-nums text-kr-muted">
+                      {city.branchCount} кас
+                    </span>
+                  </Link>
+                ))}
+              </div>
             )}
           </div>
         )}
       </div>
 
-      {/* Топ-4 швидкі чіпси + кнопка Усі міста */}
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center gap-1.5">
         {topCities.map((city) => (
           <Link
             key={city.slug}
             href={`/${city.slug}/usd`}
-            className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/6 px-3.5 py-2 text-xs font-bold text-white transition hover:border-[#C8F169] hover:bg-[#C8F169] hover:text-[#0E1A16] sm:text-sm"
+            className="inline-flex items-center gap-1.5 rounded-md border border-kr-border bg-kr-surface px-3 py-1.5 text-xs font-semibold text-kr-text transition hover:border-kr-accent hover:text-kr-accent"
           >
-            <MapPin className="h-3.5 w-3.5" />
-            {city.nameUk}
-            <span className="font-mono text-[11px] opacity-70">{city.branchCount}</span>
+            <span>{city.nameUk}</span>
+            <span className="font-mono text-[11px] tabular-nums text-kr-muted">
+              {city.branchCount}
+            </span>
           </Link>
         ))}
 
         <Link
           href="/cities"
-          className="inline-flex items-center gap-1.5 rounded-xl border border-[#C8F169]/35 bg-[#C8F169]/10 px-3.5 py-2 text-xs font-bold text-[#C8F169] transition hover:bg-[#C8F169] hover:text-[#0E1A16] sm:text-sm"
+          className="inline-flex items-center gap-1 rounded-md border border-kr-border px-3 py-1.5 font-mono text-xs font-semibold text-kr-accent transition hover:border-kr-accent hover:bg-kr-surface"
         >
-          Усі міста ({cities.length})
-          <ArrowRight className="h-3.5 w-3.5" />
+          Усі ({cities.length}) →
         </Link>
       </div>
     </div>

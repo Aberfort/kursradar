@@ -68,7 +68,7 @@ export function ReportRateWidget({
   };
 
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+    <div className="rounded-2xl border border-slate-200 bg-kr-surface p-5 shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2">
@@ -87,7 +87,7 @@ export function ReportRateWidget({
             type="button"
             disabled={submitting}
             onClick={() => sendReport('confirmed')}
-            className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-emerald-50 px-3.5 py-2 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-200 transition hover:bg-emerald-100"
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-md bg-kr-accent/10 px-3.5 py-2 text-xs font-semibold text-kr-accent ring-1 ring-kr-accent/30 transition hover:bg-kr-accent/20"
           >
             <ThumbsUp className="h-3.5 w-3.5" />
             Курс актуальний
@@ -96,7 +96,7 @@ export function ReportRateWidget({
             type="button"
             disabled={submitting}
             onClick={() => setShowForm((v) => !v)}
-            className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-rose-50 px-3.5 py-2 text-xs font-semibold text-rose-700 ring-1 ring-rose-200 transition hover:bg-rose-100"
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-md bg-kr-danger/10 px-3.5 py-2 text-xs font-semibold text-kr-danger ring-1 ring-kr-danger/30 transition hover:bg-kr-danger/20"
           >
             <Flag className="h-3.5 w-3.5" />
             Курс не актуальний
@@ -109,31 +109,31 @@ export function ReportRateWidget({
         <div
           className={`h-full rounded-full transition-all ${
             trustScore >= 85
-              ? 'bg-emerald-500'
+              ? 'bg-kr-accent/100'
               : trustScore >= 65
                 ? 'bg-amber-500'
-                : 'bg-rose-500'
+                : 'bg-kr-danger/100'
           }`}
           style={{ width: `${trustScore}%` }}
         />
       </div>
 
       {feedback && (
-        <div className="mt-3 flex items-center gap-1.5 rounded-lg bg-emerald-50 px-3 py-2 text-xs font-medium text-emerald-800">
+        <div className="mt-3 flex items-center gap-1.5 rounded-lg bg-kr-accent/10 px-3 py-2 text-xs font-medium text-emerald-800">
           <CheckCircle2 className="h-4 w-4 shrink-0" />
           {feedback}
         </div>
       )}
 
       {showForm && (
-        <div className="mt-4 space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-4">
+        <div className="mt-4 space-y-3 rounded-md border border-slate-200 bg-slate-50 p-4">
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
               <label className="block text-xs font-medium text-slate-600">Валюта</label>
               <select
                 value={currencyCode}
                 onChange={(e) => setCurrencyCode(e.target.value as CurrencyCode)}
-                className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium"
+                className="mt-1 w-full rounded-lg border border-slate-200 bg-kr-surface px-3 py-2 text-xs font-medium"
               >
                 <option value="USD">USD</option>
                 <option value="EUR">EUR</option>
@@ -151,7 +151,7 @@ export function ReportRateWidget({
                 onChange={(e) =>
                   setReportType(e.target.value as 'mismatch' | 'closed' | 'no_cash')
                 }
-                className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium"
+                className="mt-1 w-full rounded-lg border border-slate-200 bg-kr-surface px-3 py-2 text-xs font-medium"
               >
                 <option value="mismatch">На табло інший курс</option>
                 <option value="no_cash">Немає готівки в касі</option>
@@ -170,7 +170,7 @@ export function ReportRateWidget({
               value={comment}
               onChange={(e) => setComment(e.target.value)}
               placeholder="Наприклад: продаж долара фактично 41.95"
-              className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs"
+              className="mt-1 w-full rounded-lg border border-slate-200 bg-kr-surface px-3 py-2 text-xs"
             />
           </div>
 

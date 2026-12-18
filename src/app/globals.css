@@ -1,32 +1,42 @@
 @import "tailwindcss";
 
 @theme inline {
-  --font-sans: var(--font-manrope), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-sans: var(--font-golos), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  --color-canvas: #F6F5F0;
-  --color-surface: #FFFFFF;
-  --color-surface-muted: #EFECE3;
-  --color-ink: #0E1A16;
-  --color-ink-muted: #5A6560;
-  --color-border-warm: #E4E2D9;
-  --color-pine: #0F4C3A;
-  --color-pine-dark: #0A3528;
-  --color-lime-signal: #C8F169;
+  /* Obsidian Grid / Swiss Terminal Palette (Brandbook v2.0) */
+  --color-kr-bg: #0D100F;
+  --color-kr-surface: #161B19;
+  --color-kr-surface-hover: #1D2421;
+  --color-kr-text: #F4F5F3;
+  --color-kr-muted: #9FA6A2;
+  --color-kr-accent: #22C55E;
+  --color-kr-accent-ink: #071A0E;
+  --color-kr-border: #2A322E;
+  --color-kr-danger: #EF6C57;
 }
 
 @layer base {
   html {
     scroll-behavior: smooth;
-    background-color: #F6F5F0;
-    color: #0E1A16;
+    background-color: var(--color-kr-bg);
+    color: var(--color-kr-text);
+    color-scheme: dark;
   }
 
   body {
-    background-color: #F6F5F0;
-    color: #0E1A16;
-    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    background-color: var(--color-kr-bg);
+    color: var(--color-kr-text);
     -webkit-font-smoothing: antialiased;
+  }
+
+  a:focus-visible,
+  button:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline: 2px solid var(--color-kr-accent);
+    outline-offset: 2px;
   }
 }
 
@@ -34,28 +44,41 @@
   font-variant-numeric: tabular-nums;
 }
 
-.bg-editorial-grid {
-  background-image: radial-gradient(rgba(14, 26, 22, 0.08) 1px, transparent 1px);
-  background-size: 20px 20px;
-}
-
 .maplibregl-ctrl-attrib {
   font-size: 10px !important;
-  background: rgba(246, 245, 240, 0.85) !important;
+  background: rgba(13, 16, 15, 0.85) !important;
+  color: var(--color-kr-muted) !important;
 }
 
-/* Custom sleek scrollbar */
+.maplibregl-ctrl-attrib a {
+  color: var(--color-kr-text) !important;
+}
+
+/* Custom sleek dark scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: transparent;
+  background: var(--color-kr-bg);
 }
 ::-webkit-scrollbar-thumb {
-  background: #D4D1C5;
-  border-radius: 999px;
+  background: var(--color-kr-border);
+  border-radius: 3px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #B4B0A2;
+  background: var(--color-kr-muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

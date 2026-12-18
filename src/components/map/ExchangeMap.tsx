@@ -4,7 +4,7 @@ import { useEffect, useRef } from 'react';
 import Link from 'next/link';
 import maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
-import { ExternalLink, Navigation, ShieldCheck, X } from 'lucide-react';
+import { ExternalLink, Navigation, X } from 'lucide-react';
 import type { CurrencyCode } from '@/db/seed-data';
 import type { BranchWithRatesDTO } from '@/lib/data/repository';
 import { formatDistance, formatFreshnessUk, isBranchOpenNow } from '@/lib/geo';
@@ -30,7 +30,42 @@ interface ExchangeMapProps {
   userLocation: { lat: number; lng: number } | null;
 }
 
-const OPENFREEMAP_STYLE = 'https://tiles.openfreemap.org/styles/liberty';
+const OPENFREEMAP_DARK_STYLE = 'https://tiles.openfreemap.org/styles/dark';
+
+/** Генерує GeoJSON для концентричних радарних кілець 1, 3, 5 км навколо центру */
+function buildRadarRingsGeoJson(lat: number, lng: number) {
+  const radiiKm = [1, 3, 5];
+  const steps = 64;
+  const lineFeatures = radiiKm.map((km) => {
+    const coords: [number, number][] = [];
+    const latRad = (lat * Math.PI) / 180;
+    const dLat = km / 111.32;
+    const dLng = km / (111.32 * Math.cos(latRad));
+    for (let i = 0; i <= steps; i++) {
+      const angle = (i / steps) * 2 * Math.PI;
+      coords.push([lng + dLng * Math.cos(angle), lat + dLat * Math.sin(angle)]);
+    }
+    return {
+      type: 'Feature' as const,
+      properties: { label: `${km} км` },
+      geometry: { type: 'LineString' as const, coordinates: coords },
+    };
+  });
+
+  const labelFeatures = radiiKm.map((km) => {
+    const dLat = km / 111.32;
+    return {
+      type: 'Feature' as const,
+      properties: { label: `${km} км` },
+      geometry: { type: 'Point' as const, coordinates: [lng, lat + dLat] },
+    };
+  });
+
+  return {
+    lines: { type: 'FeatureCollection' as const, features: lineFeatures },
+    labels: { type: 'FeatureCollection' as const, features: labelFeatures },
+  };
+}
 
 export function ExchangeMap({
   centerLat,
@@ -59,18 +94,59 @@ export function ExchangeMap({
   const safeCenterLng = Number.isFinite(centerLng) ? centerLng : 30.5234;
   const safeZoom = Number.isFinite(zoom) ? zoom : 12;
 
+  const ringLat = userLocation?.lat ?? safeCenterLat;
+  const ringLng = userLocation?.lng ?? safeCenterLng;
+
   useEffect(() => {
     if (!containerRef.current || mapRef.current || validItems.length === 0) return;
 
     const map = new maplibregl.Map({
       container: containerRef.current,
-      style: OPENFREEMAP_STYLE,
+      style: OPENFREEMAP_DARK_STYLE,
       center: [safeCenterLng, safeCenterLat],
       zoom: safeZoom,
       attributionControl: { compact: true },
     });
 
     map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
+
+    map.on('load', () => {
+      const geo = buildRadarRingsGeoJson(ringLat, ringLng);
+      if (!map.getSource('radar-rings')) {
+        map.addSource('radar-rings', { type: 'geojson', data: geo.lines });
+        map.addLayer({
+          id: 'radar-rings-line',
+          type: 'line',
+          source: 'radar-rings',
+          paint: {
+            'line-color': '#22C55E',
+            'line-opacity': 0.32,
+            'line-width': 1,
+            'line-dasharray': [4, 4],
+          },
+        });
+      }
+      if (!map.getSource('radar-ring-labels')) {
+        map.addSource('radar-ring-labels', { type: 'geojson', data: geo.labels });
+        map.addLayer({
+          id: 'radar-ring-labels-text',
+          type: 'symbol',
+          source: 'radar-ring-labels',
+          layout: {
+            'text-field': ['get', 'label'],
+            'text-size': 10,
+            'text-offset': [0, -0.6],
+            'text-allow-overlap': true,
+          },
+          paint: {
+            'text-color': '#22C55E',
+            'text-halo-color': '#0D100F',
+            'text-halo-width': 1.5,
+          },
+        });
+      }
+    });
+
     mapRef.current = map;
 
     return () => {
@@ -79,10 +155,21 @@ export function ExchangeMap({
     };
   }, [safeCenterLat, safeCenterLng, safeZoom]);
 
+  // Оновлюємо центр радарних кілець при зміні міста або геолокації
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !map.isStyleLoaded()) return;
+    const geo = buildRadarRingsGeoJson(ringLat, ringLng);
+    const linesSrc = map.getSource('radar-rings') as maplibregl.GeoJSONSource | undefined;
+    const labelsSrc = map.getSource('radar-ring-labels') as maplibregl.GeoJSONSource | undefined;
+    if (linesSrc) linesSrc.setData(geo.lines);
+    if (labelsSrc) labelsSrc.setData(geo.labels);
+  }, [ringLat, ringLng]);
+
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
-    map.easeTo({ center: [safeCenterLng, safeCenterLat], zoom: safeZoom, duration: 500 });
+    map.easeTo({ center: [safeCenterLng, safeCenterLat], zoom: safeZoom, duration: 400 });
   }, [safeCenterLat, safeCenterLng, safeZoom]);
 
   useEffect(() => {
@@ -99,14 +186,16 @@ export function ExchangeMap({
       const el = document.createElement('button');
       el.type = 'button';
       el.className = [
-        'cursor-pointer rounded-full px-3 py-1 font-mono text-xs font-bold tabular-nums shadow-md transition-transform border',
+        'cursor-pointer rounded-md px-2 py-0.5 font-mono text-[11px] font-bold tabular-nums transition-transform border',
         isSelected
-          ? 'z-30 scale-115 bg-[#0E1A16] text-[#C8F169] border-[#C8F169] ring-4 ring-[#C8F169]/30'
+          ? 'z-30 scale-110 bg-kr-accent text-kr-accent-ink border-kr-accent'
           : item.isBestTier
-            ? 'z-20 bg-[#0F4C3A] text-[#C8F169] border-[#0E1A16] hover:scale-105'
-            : 'z-10 bg-white text-[#0E1A16] border-[#D4D1C5] hover:border-[#0E1A16] hover:scale-105',
+            ? 'z-20 bg-kr-bg text-kr-accent border-kr-accent hover:scale-105'
+            : 'z-10 bg-kr-surface text-kr-text border-kr-border hover:border-kr-text hover:scale-105',
       ].join(' ');
-      el.textContent = `${formatRate(item.effectiveRate)} ₴`;
+      el.textContent = item.isBestTier
+        ? `◎ ${formatRate(item.effectiveRate)}`
+        : `${formatRate(item.effectiveRate)}`;
       el.title = `${item.branch.networkName} — ${item.branch.addressUk}`;
       el.addEventListener('click', (e) => {
         e.stopPropagation();
@@ -128,7 +217,7 @@ export function ExchangeMap({
       map.easeTo({
         center: [found.branch.lng, found.branch.lat],
         zoom: Math.max(map.getZoom(), 14),
-        duration: 450,
+        duration: 400,
       });
     }
   }, [selectedBranchId, items]);
@@ -145,15 +234,15 @@ export function ExchangeMap({
     if (userLocation) {
       const dot = document.createElement('div');
       dot.className =
-        'h-4 w-4 rounded-full bg-blue-600 border-2 border-white shadow-lg ring-4 ring-blue-500/30';
+        'h-3.5 w-3.5 rounded-full bg-kr-accent border-2 border-kr-bg ring-4 ring-kr-accent/25';
       userMarkerRef.current = new maplibregl.Marker({ element: dot })
         .setLngLat([userLocation.lng, userLocation.lat])
         .addTo(map);
 
       map.easeTo({
         center: [userLocation.lng, userLocation.lat],
-        zoom: 13.5,
-        duration: 600,
+        zoom: 13.2,
+        duration: 500,
       });
     }
   }, [userLocation]);
@@ -165,20 +254,20 @@ export function ExchangeMap({
   }
 
   return (
-    <div className="relative h-full min-h-[480px] w-full overflow-hidden rounded-3xl border border-[#E4E2D9] bg-[#EFECE3] shadow-[0_8px_28px_rgba(14,26,22,0.06)]">
+    <div className="relative h-full min-h-[480px] w-full overflow-hidden border border-kr-border bg-kr-surface">
       <div ref={containerRef} className="h-full w-full" />
 
-      {/* Top overlay legend */}
-      <div className="pointer-events-none absolute top-3.5 left-3.5 flex flex-wrap gap-1.5">
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-[#0E1A16]/92 px-3 py-1 text-[11px] font-bold text-[#C8F169] shadow-sm backdrop-blur">
-          <span className="h-2 w-2 rounded-full bg-[#C8F169]" />
-          Топ {currencyCode} • {validItems.length} точок
+      {/* Top overlay legend — плоский термінальний шильдик без blur */}
+      <div className="pointer-events-none absolute top-3 left-3 flex flex-wrap gap-1.5">
+        <span className="inline-flex items-center gap-1.5 rounded-md border border-kr-border bg-kr-bg px-2.5 py-1 font-mono text-[11px] font-semibold text-kr-text">
+          <span className="text-kr-accent">◎</span>
+          {currencyCode} • {validItems.length} точок • кільця 1 / 3 / 5 км
         </span>
       </div>
 
-      {/* Selected branch floating card */}
+      {/* Selected branch panel — плоска панель без blur */}
       {selectedItem && (
-        <div className="absolute right-3.5 bottom-3.5 left-3.5 z-30 rounded-2xl border border-[#1E332B] bg-[#0E1A16]/96 p-4 text-[#F6F5F0] shadow-2xl backdrop-blur">
+        <div className="absolute right-3 bottom-3 left-3 z-30 rounded-md border border-kr-border bg-kr-surface p-4 text-kr-text">
           {(() => {
             const { branch, effectiveRate, isWholesaleApplied } = selectedItem;
             const rateObj = branch.rates.find((r) => r.currencyCode === currencyCode);
@@ -191,52 +280,52 @@ export function ExchangeMap({
               <div>
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <div className="flex items-center gap-1.5">
-                      <span className="truncate font-extrabold text-white">
+                    <div className="flex items-center gap-2">
+                      <span className="truncate text-sm font-bold text-kr-text">
                         {branch.networkName}
                       </span>
-                      {branch.isVerified && (
-                        <ShieldCheck className="h-4 w-4 shrink-0 text-[#C8F169]" />
+                      {branch.nbuRegistryVerified && (
+                        <span className="font-mono text-[10px] font-semibold text-kr-accent">
+                          НБУ
+                        </span>
                       )}
                     </div>
-                    <p className="truncate text-xs text-[#C9D2CE]">{branch.addressUk}</p>
+                    <p className="truncate text-xs text-kr-muted">{branch.addressUk}</p>
                     {branch.landmarkUk && (
-                      <p className="truncate text-[11px] text-[#8C9A94]">{branch.landmarkUk}</p>
+                      <p className="truncate text-[11px] text-kr-muted">{branch.landmarkUk}</p>
                     )}
                   </div>
                   <button
                     type="button"
                     onClick={() => onSelectBranch(null)}
-                    className="cursor-pointer rounded-lg p-1 text-[#8C9A94] hover:bg-white/10 hover:text-white"
+                    className="cursor-pointer rounded-md p-1 text-kr-muted hover:bg-kr-surface-hover hover:text-kr-text"
                     aria-label="Закрити"
                   >
                     <X className="h-4 w-4" />
                   </button>
                 </div>
 
-                <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/5 px-3.5 py-2.5">
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-y border-kr-border py-2.5">
                   <div>
-                    <span className="block text-[10px] font-semibold uppercase tracking-wider text-[#9BA8A2]">
+                    <span className="block font-mono text-[10px] uppercase tracking-wider text-kr-muted">
                       {operation === 'buy' ? 'Продаж валюти' : 'Купівля валюти'}{' '}
                       {isWholesaleApplied ? '• Опт' : '• Роздріб'}
                     </span>
-                    <span className="font-mono text-2xl font-extrabold tabular-nums text-[#C8F169]">
+                    <span className="font-mono text-2xl font-bold tabular-nums text-kr-accent">
                       {formatRate(effectiveRate)} ₴
                     </span>
                   </div>
                   <div className="text-right text-xs">
                     <span
-                      className={`inline-block rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
-                        openInfo.isOpen
-                          ? 'bg-[#C8F169]/15 text-[#C8F169]'
-                          : 'bg-rose-500/20 text-rose-300'
+                      className={`font-mono text-[11px] font-semibold ${
+                        openInfo.isOpen ? 'text-kr-accent' : 'text-kr-danger'
                       }`}
                     >
                       {openInfo.isOpen ? `Відчинено (${openInfo.todayHours})` : 'Зачинено'}
                     </span>
-                    <div className="mt-1 flex items-center justify-end gap-2 text-[11px] text-[#9BA8A2]">
-                      {distLabel && <span>📍 {distLabel}</span>}
-                      {fresh && <span>🕒 {fresh.label}</span>}
+                    <div className="mt-0.5 flex items-center justify-end gap-2 font-mono text-[11px] text-kr-muted">
+                      {distLabel && <span>{distLabel}</span>}
+                      {fresh && <span>{fresh.label}</span>}
                     </div>
                   </div>
                 </div>
@@ -249,7 +338,7 @@ export function ExchangeMap({
                     onClick={() =>
                       trackBranchEvent(branch.id, 'open_route', branch.citySlug)
                     }
-                    className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#C8F169] px-3 py-2 text-xs font-extrabold text-[#0E1A16] transition hover:bg-[#d6f788]"
+                    className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-md bg-kr-accent px-3 py-2 text-xs font-bold text-kr-accent-ink transition hover:opacity-90"
                   >
                     <Navigation className="h-3.5 w-3.5" />
                     Маршрут
@@ -259,7 +348,7 @@ export function ExchangeMap({
                     onClick={() =>
                       trackBranchEvent(branch.id, 'view_branch', branch.citySlug)
                     }
-                    className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/8 px-3 py-2 text-xs font-bold text-white transition hover:bg-white/15"
+                    className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-md border border-kr-border bg-kr-bg px-3 py-2 text-xs font-semibold text-kr-text transition hover:border-kr-text"
                   >
                     Детальніше
                     <ExternalLink className="h-3.5 w-3.5" />

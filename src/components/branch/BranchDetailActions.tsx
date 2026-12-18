@@ -68,13 +68,13 @@ export function BranchDetailActions({
       : null;
 
   return (
-    <div className="mt-5 flex flex-wrap gap-2.5 border-t border-[#EFECE3] pt-4">
+    <div className="mt-5 flex flex-wrap gap-2.5 border-t border-kr-border pt-4">
       <a
         href={gmapsUrl}
         target="_blank"
         rel="noopener noreferrer"
         onClick={() => trackBranchEvent(branchId, 'open_route', citySlug)}
-        className="inline-flex items-center gap-2 rounded-xl bg-[#0E1A16] px-4 py-2.5 text-sm font-extrabold text-[#C8F169] transition hover:bg-[#0F4C3A]"
+        className="inline-flex items-center gap-2 rounded-md bg-kr-accent px-4 py-2.5 text-sm font-bold text-kr-accent-ink transition hover:opacity-90"
       >
         <Navigation className="h-4 w-4" />
         Маршрут у Google Maps
@@ -84,7 +84,7 @@ export function BranchDetailActions({
         target="_blank"
         rel="noopener noreferrer"
         onClick={() => trackBranchEvent(branchId, 'open_route', citySlug)}
-        className="inline-flex items-center gap-2 rounded-xl border border-[#D8D5C9] bg-white px-4 py-2.5 text-sm font-bold text-[#0E1A16] transition hover:border-[#0E1A16]"
+        className="inline-flex items-center gap-2 rounded-md border border-kr-border bg-kr-surface px-4 py-2.5 text-sm font-bold text-kr-text transition hover:border-kr-border"
       >
         Apple Maps
       </a>
@@ -92,20 +92,20 @@ export function BranchDetailActions({
         <a
           href={`tel:${phone.replace(/[^\d+]/g, '')}`}
           onClick={() => trackBranchEvent(branchId, 'reveal_phone', citySlug)}
-          className="inline-flex items-center gap-2 rounded-xl border border-[#D8D5C9] bg-[#F6F5F0] px-4 py-2.5 font-mono text-sm font-bold text-[#0E1A16] transition hover:border-[#0E1A16] hover:bg-white"
+          className="inline-flex items-center gap-2 rounded-md border border-kr-border bg-kr-bg px-4 py-2.5 font-mono text-sm font-bold text-kr-text transition hover:border-kr-border hover:bg-kr-surface"
         >
-          <Phone className="h-4 w-4 text-[#0F4C3A]" />
+          <Phone className="h-4 w-4 text-kr-accent" />
           {phone}
         </a>
       )}
       <button
         type="button"
         onClick={handleCopyAddress}
-        className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-[#D8D5C9] bg-white px-3.5 py-2.5 text-xs font-bold text-[#5A6560] transition hover:border-[#0E1A16] hover:text-[#0E1A16]"
+        className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-kr-border bg-kr-surface px-3.5 py-2.5 text-xs font-bold text-kr-muted transition hover:border-kr-border hover:text-kr-text"
       >
         {copied ? (
           <>
-            <Check className="h-3.5 w-3.5 text-[#0F4C3A]" />
+            <Check className="h-3.5 w-3.5 text-kr-accent" />
             Адресу скопійовано
           </>
         ) : (
@@ -120,7 +120,7 @@ export function BranchDetailActions({
           href={telegramShareUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex items-center gap-1.5 rounded-xl border border-[#D8D5C9] bg-white px-3.5 py-2.5 text-xs font-bold text-[#0F4C3A] transition hover:border-[#0E1A16]"
+          className="inline-flex items-center gap-1.5 rounded-md border border-kr-border bg-kr-surface px-3.5 py-2.5 text-xs font-bold text-kr-accent transition hover:border-kr-border"
         >
           <Send className="h-3.5 w-3.5" />
           У Telegram
@@ -129,11 +129,11 @@ export function BranchDetailActions({
       <button
         type="button"
         onClick={handleShare}
-        className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-[#D8D5C9] bg-white px-3.5 py-2.5 text-xs font-bold text-[#5A6560] transition hover:border-[#0E1A16] hover:text-[#0E1A16]"
+        className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-kr-border bg-kr-surface px-3.5 py-2.5 text-xs font-bold text-kr-muted transition hover:border-kr-border hover:text-kr-text"
       >
         {sharedCopied ? (
           <>
-            <Check className="h-3.5 w-3.5 text-[#0F4C3A]" />
+            <Check className="h-3.5 w-3.5 text-kr-accent" />
             Курс скопійовано
           </>
         ) : (

@@ -10,67 +10,68 @@ interface SiteHeaderProps {
   activeCitySlug?: string;
 }
 
-export function SiteHeader({
-  cities,
-  benchmarks = [],
-}: SiteHeaderProps) {
+export function SiteHeader({ cities, benchmarks = [] }: SiteHeaderProps) {
   const nbuUsd = benchmarks.find((b) => b.providerKey === 'nbu' && b.currencyCode === 'USD');
   const nbuEur = benchmarks.find((b) => b.providerKey === 'nbu' && b.currencyCode === 'EUR');
   const nbuPln = benchmarks.find((b) => b.providerKey === 'nbu' && b.currencyCode === 'PLN');
-  const pbUsd = benchmarks.find(
-    (b) => b.providerKey === 'privatbank' && b.currencyCode === 'USD'
-  );
-  const monoUsd = benchmarks.find(
-    (b) => b.providerKey === 'monobank' && b.currencyCode === 'USD'
-  );
+  const pbUsd = benchmarks.find((b) => b.providerKey === 'privatbank' && b.currencyCode === 'USD');
+  const monoUsd = benchmarks.find((b) => b.providerKey === 'monobank' && b.currencyCode === 'USD');
+
+  const nbuDate = nbuUsd?.updatedAt
+    ? new Date(nbuUsd.updatedAt).toLocaleDateString('uk-UA', {
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+        timeZone: 'Europe/Kyiv',
+      })
+    : null;
 
   return (
-    <header className="sticky top-0 z-40">
-      {/* Live Market Ticker Strip */}
-      <div className="border-b border-white/10 bg-[#0E1A16] text-[#F6F5F0]">
+    <header className="sticky top-0 z-40 bg-kr-bg">
+      {/* Terminal Market Reference Strip — без пульсуючої точки LIVE */}
+      <div className="border-b border-kr-border bg-kr-surface text-kr-text">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 overflow-x-auto px-4 py-1.5 text-[11px] whitespace-nowrap sm:px-6">
-          <div className="flex items-center gap-4">
-            <span className="inline-flex items-center gap-1.5 font-semibold text-[#C8F169]">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#C8F169] animate-pulse" />
-              РИНОК LIVE
+          <div className="flex items-center gap-5">
+            <span className="font-mono font-semibold uppercase tracking-wider text-kr-muted">
+              Орієнтири
             </span>
 
             {nbuUsd && (
-              <span className="text-[#A8B5AF]">
+              <span className="text-kr-muted">
                 НБУ USD{' '}
-                <strong className="font-mono tabular-nums text-white">
+                <strong className="font-mono tabular-nums text-kr-text">
                   {formatRate(nbuUsd.buyRate)}
                 </strong>
               </span>
             )}
             {nbuEur && (
-              <span className="text-[#A8B5AF]">
+              <span className="text-kr-muted">
                 НБУ EUR{' '}
-                <strong className="font-mono tabular-nums text-white">
+                <strong className="font-mono tabular-nums text-kr-text">
                   {formatRate(nbuEur.buyRate)}
                 </strong>
               </span>
             )}
             {nbuPln && (
-              <span className="hidden text-[#A8B5AF] sm:inline">
+              <span className="hidden text-kr-muted sm:inline">
                 НБУ PLN{' '}
-                <strong className="font-mono tabular-nums text-white">
+                <strong className="font-mono tabular-nums text-kr-text">
                   {formatRate(nbuPln.buyRate)}
                 </strong>
               </span>
             )}
             {pbUsd && (
-              <span className="hidden text-[#A8B5AF] md:inline">
+              <span className="hidden text-kr-muted md:inline">
                 Приват USD{' '}
-                <strong className="font-mono tabular-nums text-white">
+                <strong className="font-mono tabular-nums text-kr-text">
                   {formatRate(pbUsd.buyRate)}/{formatRate(pbUsd.sellRate)}
                 </strong>
               </span>
             )}
             {monoUsd && (
-              <span className="hidden text-[#A8B5AF] lg:inline">
+              <span className="hidden text-kr-muted lg:inline">
                 Mono USD{' '}
-                <strong className="font-mono tabular-nums text-white">
+                <strong className="font-mono tabular-nums text-kr-text">
                   {formatRate(monoUsd.buyRate)}/{formatRate(monoUsd.sellRate)}
                 </strong>
               </span>
@@ -79,62 +80,62 @@ export function SiteHeader({
 
           <Link
             href="/about"
-            className="hidden text-[#A8B5AF] transition hover:text-[#C8F169] sm:inline"
+            className="hidden font-mono text-[11px] text-kr-muted transition hover:text-kr-text sm:inline"
           >
-            Методологія та НБУ
+            {nbuDate ? `Реєстр НБУ • ${nbuDate}` : 'Методологія та НБУ'}
           </Link>
         </div>
       </div>
 
-      {/* Main Navigation Bar */}
-      <div className="border-b border-[#E4E2D9] bg-[#F6F5F0]/92 backdrop-blur-md">
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
+      {/* Main Navigation Bar — без backdrop-blur, чиста 1px лінійка */}
+      <div className="border-b border-kr-border bg-kr-bg">
+        <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
           <Link href="/" className="group flex items-center gap-2.5">
-            <KursRadarLogo className="h-9 w-9 transition-transform duration-200 group-hover:scale-105" />
+            <KursRadarLogo className="h-8 w-8" />
             <div className="leading-tight">
-              <span className="block text-[17px] font-extrabold tracking-tight text-[#0E1A16]">
+              <span className="block text-[16px] font-bold tracking-tight text-kr-text">
                 КурсРадар
               </span>
-              <span className="hidden text-[11px] font-medium text-[#5A6560] sm:block">
-                Валютний радар України
+              <span className="hidden font-mono text-[10px] uppercase tracking-wider text-kr-muted sm:block">
+                Валютний термінал
               </span>
             </div>
           </Link>
 
           <CityPickerNav cities={cities} />
 
-          <div className="hidden items-center gap-2 md:flex">
-            <Link
-              href="/news"
-              className="rounded-lg px-3 py-1.5 text-xs font-semibold text-[#5A6560] transition hover:bg-white hover:text-[#0E1A16]"
-            >
-              Новини
-            </Link>
+          <nav aria-label="Основна навігація" className="hidden items-center gap-1 md:flex">
             <Link
               href="/converter"
-              className="rounded-lg px-3 py-1.5 text-xs font-semibold text-[#5A6560] transition hover:bg-white hover:text-[#0E1A16]"
+              className="rounded-md px-2.5 py-1.5 text-xs font-medium text-kr-muted transition hover:bg-kr-surface hover:text-kr-text"
             >
               Конвертер
             </Link>
             <Link
               href="/cross-rates"
-              className="rounded-lg px-3 py-1.5 text-xs font-semibold text-[#5A6560] transition hover:bg-white hover:text-[#0E1A16]"
+              className="rounded-md px-2.5 py-1.5 text-xs font-medium text-kr-muted transition hover:bg-kr-surface hover:text-kr-text"
             >
               Крос-курси
             </Link>
             <Link
               href="/old-dollars"
-              className="hidden rounded-lg px-3 py-1.5 text-xs font-semibold text-[#5A6560] transition hover:bg-white hover:text-[#0E1A16] lg:inline-block"
+              className="hidden rounded-md px-2.5 py-1.5 text-xs font-medium text-kr-muted transition hover:bg-kr-surface hover:text-kr-text lg:inline-block"
             >
               Старі купюри
             </Link>
             <Link
+              href="/news"
+              className="rounded-md px-2.5 py-1.5 text-xs font-medium text-kr-muted transition hover:bg-kr-surface hover:text-kr-text"
+            >
+              Новини
+            </Link>
+            <Link
               href="/about"
-              className="rounded-lg px-3 py-1.5 text-xs font-semibold text-[#5A6560] transition hover:bg-white hover:text-[#0E1A16]"
+              className="rounded-md px-2.5 py-1.5 text-xs font-medium text-kr-muted transition hover:bg-kr-surface hover:text-kr-text"
             >
               Про сервіс
             </Link>
-          </div>
+          </nav>
         </div>
       </div>
     </header>

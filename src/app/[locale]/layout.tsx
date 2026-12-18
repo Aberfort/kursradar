@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import Script from 'next/script';
 import { NextIntlClientProvider, hasLocale } from 'next-intl';
 import { getMessages, setRequestLocale } from 'next-intl/server';
-import { jetbrainsMono, manrope } from '@/lib/fonts';
+import { golosText, jetbrainsMono } from '@/lib/fonts';
 import { notFound } from 'next/navigation';
 import { routing } from '@/i18n/routing';
 import { getBenchmarks, getCities } from '@/lib/data/repository';
@@ -17,7 +17,7 @@ const siteUrl = (
 ).replace(/\/$/, '');
 
 export const viewport: Viewport = {
-  themeColor: '#0E1A16',
+  themeColor: '#0D100F',
 };
 
 export const metadata: Metadata = {
@@ -74,12 +74,18 @@ export default async function LocaleLayout({
   const gaId = process.env.NEXT_PUBLIC_GA_ID?.trim();
 
   return (
-    <html lang={locale} className={`${manrope.variable} ${jetbrainsMono.variable}`}>
+    <html lang={locale} className={`${golosText.variable} ${jetbrainsMono.variable}`}>
       <head>
         <link rel="icon" href="/icon.svg" type="image/svg+xml" />
         <link rel="apple-touch-icon" href="/icon-192.png" />
       </head>
-      <body className="flex min-h-screen flex-col bg-[#F6F5F0] font-sans text-[#0E1A16]">
+      <body className="flex min-h-screen flex-col bg-kr-bg font-sans text-kr-text">
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-kr-accent focus:px-3 focus:py-2 focus:text-xs focus:font-bold focus:text-kr-accent-ink"
+        >
+          Перейти до основного вмісту
+        </a>
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
@@ -124,7 +130,7 @@ export default async function LocaleLayout({
         )}
         <NextIntlClientProvider messages={messages}>
           <SiteHeader cities={cities} benchmarks={benchmarks} />
-          <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 lg:py-8">
+          <main id="main-content" className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 lg:py-8">
             {children}
           </main>
           <SiteFooter cities={cities} />
