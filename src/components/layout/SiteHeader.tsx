@@ -117,6 +117,18 @@ export function SiteHeader({
               Конвертер
             </Link>
             <Link
+              href="/cross-rates"
+              className="rounded-lg px-3 py-1.5 text-xs font-semibold text-[#5A6560] transition hover:bg-white hover:text-[#0E1A16]"
+            >
+              Крос-курси
+            </Link>
+            <Link
+              href="/old-dollars"
+              className="hidden rounded-lg px-3 py-1.5 text-xs font-semibold text-[#5A6560] transition hover:bg-white hover:text-[#0E1A16] lg:inline-block"
+            >
+              Старі купюри
+            </Link>
+            <Link
               href="/about"
               className="rounded-lg px-3 py-1.5 text-xs font-semibold text-[#5A6560] transition hover:bg-white hover:text-[#0E1A16]"
             >
