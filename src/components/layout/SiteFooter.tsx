@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import type { CityDTO } from '@/lib/data/repository';
 import { KursRadarLogo } from '@/components/brand/KursRadarLogo';
+import { FooterNavLinks } from './FooterNavLinks';
 
 interface SiteFooterProps {
   cities: CityDTO[];
@@ -103,38 +104,7 @@ export function SiteFooter({ cities }: SiteFooterProps) {
 
         <div className="mt-8 flex flex-wrap items-center justify-between gap-4 border-t border-kr-border pt-5 text-xs text-kr-muted">
           <span>© {new Date().getFullYear()} КурсРадар — Моніторинг обмінників України</span>
-          <div className="flex flex-wrap items-center gap-4">
-            <Link href="/news" className="transition hover:text-kr-text">
-              Новини
-            </Link>
-            <Link href="/converter" className="transition hover:text-kr-text">
-              Конвертер
-            </Link>
-            <Link href="/cross-rates" className="transition hover:text-kr-text">
-              Крос-курси
-            </Link>
-            <Link href="/old-dollars" className="transition hover:text-kr-text">
-              Старі купюри
-            </Link>
-            <Link href="/border-exchange" className="transition hover:text-kr-text">
-              Курс на кордоні
-            </Link>
-            <Link href="/informer" className="transition hover:text-kr-text">
-              Інформер
-            </Link>
-            <Link href="/for-exchanges" className="transition hover:text-kr-text">
-              Для обмінників
-            </Link>
-            <Link href="/about" className="transition hover:text-kr-text">
-              Про сервіс
-            </Link>
-            <Link href="/terms" className="transition hover:text-kr-text">
-              Умови
-            </Link>
-            <Link href="/privacy" className="transition hover:text-kr-text">
-              Конфіденційність
-            </Link>
-          </div>
+          <FooterNavLinks />
         </div>
       </div>
     </footer>
