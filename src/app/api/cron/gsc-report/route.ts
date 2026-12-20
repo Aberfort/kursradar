@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getAdminSession, isSameOriginPost, isValidCronAuth } from '@/lib/auth';
 import { fetchGscReport, formatGscTelegramReport, isGscConfigured } from '@/lib/gsc';
+import { fetchGa4Report, formatGa4TelegramSection, isGa4ApiConfigured } from '@/lib/ga4';
 import { sendAdminAlert } from '@/lib/telegram';
 
 export const maxDuration = 30;
@@ -30,11 +31,17 @@ async function handleGscReport(request: Request, allowAdminCookie: boolean) {
     const notify = url.searchParams.get('notify') !== '0';
 
     const report = await fetchGscReport(days);
+    const ga4Report = isGa4ApiConfigured() ? await fetchGa4Report(days).catch(() => null) : null;
+
     if (notify) {
-      await sendAdminAlert(formatGscTelegramReport(report));
+      let text = formatGscTelegramReport(report);
+      if (ga4Report?.configured) {
+        text += '\n' + formatGa4TelegramSection(ga4Report);
+      }
+      await sendAdminAlert(text);
     }
 
-    return NextResponse.json({ ok: true, report });
+    return NextResponse.json({ ok: true, report, ga4Report });
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Unknown GSC error';
     return NextResponse.json({ ok: false, error: message }, { status: 500 });
