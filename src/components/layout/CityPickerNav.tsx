@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { ChevronDown, Search, X } from 'lucide-react';
 import type { CityDTO } from '@/lib/data/repository';
 
@@ -10,10 +10,20 @@ interface CityPickerNavProps {
   cities: CityDTO[];
 }
 
+interface DetectedCity {
+  slug: string;
+  nameUk: string;
+  nameLocativeUk: string;
+}
+
+const CITY_PROMPT_KEY = 'kursradar_city_confirmed_v1';
+
 export function CityPickerNav({ cities }: CityPickerNavProps) {
   const pathname = usePathname() || '/';
+  const router = useRouter();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
+  const [suggestedCity, setSuggestedCity] = useState<DetectedCity | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -51,6 +61,40 @@ export function CityPickerNav({ cities }: CityPickerNavProps) {
     setQuery('');
   }, [pathname]);
 
+  // Автовизначення міста користувача по IP (Vercel Edge) один раз до підтвердження
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(CITY_PROMPT_KEY);
+      if (saved) return;
+    } catch {
+      return;
+    }
+
+    let cancelled = false;
+    fetch('/api/geo/city')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { city?: DetectedCity | null } | null) => {
+        if (cancelled || !data?.city) return;
+        // Якщо користувач уже на сторінці цього міста — не показуємо поповер
+        if (activeCity?.slug === data.city.slug) {
+          try {
+            localStorage.setItem(CITY_PROMPT_KEY, data.city.slug);
+          } catch {
+            // ignore
+          }
+          return;
+        }
+        setSuggestedCity(data.city);
+      })
+      .catch(() => {
+        // ignore network errors
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [activeCity?.slug]);
+
   useEffect(() => {
     if (!open) return;
     inputRef.current?.focus();
@@ -72,6 +116,28 @@ export function CityPickerNav({ cities }: CityPickerNavProps) {
     };
   }, [open]);
 
+  const confirmSuggestedCity = () => {
+    if (!suggestedCity) return;
+    const slug = suggestedCity.slug;
+    try {
+      localStorage.setItem(CITY_PROMPT_KEY, slug);
+    } catch {
+      // ignore
+    }
+    setSuggestedCity(null);
+    router.push(`/${slug}/usd`);
+  };
+
+  const dismissSuggestedCity = (openPicker: boolean) => {
+    try {
+      localStorage.setItem(CITY_PROMPT_KEY, 'dismissed');
+    } catch {
+      // ignore
+    }
+    setSuggestedCity(null);
+    if (openPicker) setOpen(true);
+  };
+
   return (
     <div ref={containerRef} className="relative flex items-center">
       <nav
@@ -85,6 +151,14 @@ export function CityPickerNav({ cities }: CityPickerNavProps) {
               <Link
                 key={city.slug}
                 href={`/${city.slug}/usd`}
+                onClick={() => {
+                  try {
+                    localStorage.setItem(CITY_PROMPT_KEY, city.slug);
+                  } catch {
+                    // ignore
+                  }
+                  setSuggestedCity(null);
+                }}
                 className={`rounded-md px-2.5 py-1 text-xs font-semibold whitespace-nowrap transition ${
                   isActive
                     ? 'bg-kr-bg text-kr-accent'
@@ -99,7 +173,10 @@ export function CityPickerNav({ cities }: CityPickerNavProps) {
 
         <button
           type="button"
-          onClick={() => setOpen((v) => !v)}
+          onClick={() => {
+            setSuggestedCity(null);
+            setOpen((v) => !v);
+          }}
           aria-expanded={open}
           className={`inline-flex cursor-pointer items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-semibold whitespace-nowrap transition ${
             open
@@ -108,7 +185,7 @@ export function CityPickerNav({ cities }: CityPickerNavProps) {
           }`}
         >
           <span className="lg:hidden">
-            {activeCity ? activeCity.nameUk : 'Обрати місто'}
+            {activeCity ? activeCity.nameUk : suggestedCity ? suggestedCity.nameUk : 'Обрати місто'}
           </span>
           <span className="hidden lg:inline">Усі міста</span>
           <span className="font-mono text-[11px] text-kr-muted">({cities.length})</span>
@@ -117,6 +194,50 @@ export function CityPickerNav({ cities }: CityPickerNavProps) {
           />
         </button>
       </nav>
+
+      {/* Автовизначення міста — поповер підтвердження «Ваше місто — ...?» */}
+      {suggestedCity && !open && (
+        <div
+          role="dialog"
+          aria-label="Підтвердження міста"
+          className="absolute top-full right-0 z-50 mt-2 w-72 rounded-md border border-kr-border border-l-2 border-l-kr-accent bg-kr-surface p-4 text-kr-text"
+        >
+          <div className="flex items-start justify-between gap-2">
+            <div>
+              <p className="text-sm font-bold text-kr-text">
+                Ваше місто — {suggestedCity.nameUk}?
+              </p>
+              <p className="mt-1 text-xs text-kr-muted">
+                Покажемо курси й каси саме тут
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => dismissSuggestedCity(false)}
+              aria-label="Закрити"
+              className="cursor-pointer rounded-md p-1 text-kr-muted hover:bg-kr-surface-hover hover:text-kr-text"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </div>
+          <div className="mt-3.5 grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={confirmSuggestedCity}
+              className="cursor-pointer rounded-md bg-kr-accent px-3 py-2 text-xs font-bold text-kr-accent-ink transition hover:opacity-90"
+            >
+              Так
+            </button>
+            <button
+              type="button"
+              onClick={() => dismissSuggestedCity(true)}
+              className="cursor-pointer rounded-md border border-kr-border bg-kr-bg px-3 py-2 text-xs font-semibold text-kr-text transition hover:border-kr-accent hover:text-kr-accent"
+            >
+              Інше місто
+            </button>
+          </div>
+        </div>
+      )}
 
       {open && (
         <div className="absolute top-full right-0 z-50 mt-1.5 w-72 overflow-hidden rounded-md border border-kr-border bg-kr-surface sm:w-80">
@@ -157,7 +278,14 @@ export function CityPickerNav({ cities }: CityPickerNavProps) {
                   <Link
                     key={city.slug}
                     href={`/${city.slug}/usd`}
-                    onClick={() => setOpen(false)}
+                    onClick={() => {
+                      try {
+                        localStorage.setItem(CITY_PROMPT_KEY, city.slug);
+                      } catch {
+                        // ignore
+                      }
+                      setOpen(false);
+                    }}
                     className={`flex items-center justify-between px-3 py-2 text-xs transition ${
                       isActive
                         ? 'border-l-2 border-l-kr-accent bg-kr-bg font-bold text-kr-accent'
