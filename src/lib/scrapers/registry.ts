@@ -20,6 +20,7 @@ import { fetchVkurseDpRates } from './networks/vkurse-dp';
 import { fetchPidGradusnykomRates } from './networks/pid-gradusnykom';
 import { fetchOpankyKharkivRates } from './networks/opanky-kharkiv';
 import { fetchGoverlaRates } from './networks/goverla';
+import { fetchTheBitokRates } from './networks/thebitok';
 import { sendAdminAlert } from '@/lib/telegram';
 
 export interface SyncRunSummary {
@@ -884,6 +885,60 @@ export async function runAllSyncAdapters(): Promise<SyncRunSummary[]> {
     });
     summaries.push({
       adapterKey: 'goverla',
+      status: 'error',
+      updatedCount: 0,
+      quarantinedCount: 0,
+      message,
+    });
+  }
+
+  // 17. Реальна мережа TheBitok (Біла Церква)
+  try {
+    const tbRates = await fetchTheBitokRates();
+    const tbBranches = allBranches.filter((b) => b.networkSlug === 'thebitok');
+    let updated = 0;
+    let quarantined = 0;
+
+    for (const branch of tbBranches) {
+      for (const rate of tbRates) {
+        const res = await updateBranchRate({
+          branchId: branch.id,
+          currencyCode: rate.currencyCode,
+          buyRate: rate.buyRate,
+          sellRate: rate.sellRate,
+          source: 'scraper',
+        });
+        updated++;
+        if (res.quarantined) quarantined++;
+      }
+    }
+
+    const msg = `Оновлено ${updated} курсів у ${tbBranches.length} відділеннях TheBitok`;
+    await recordSyncLog({
+      adapterKey: 'thebitok',
+      status: 'success',
+      updatedCount: updated,
+      quarantinedCount: quarantined,
+      message: msg,
+    });
+    summaries.push({
+      adapterKey: 'thebitok',
+      status: 'success',
+      updatedCount: updated,
+      quarantinedCount: quarantined,
+      message: msg,
+    });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'Unknown error';
+    await recordSyncLog({
+      adapterKey: 'thebitok',
+      status: 'error',
+      updatedCount: 0,
+      quarantinedCount: 0,
+      message,
+    });
+    summaries.push({
+      adapterKey: 'thebitok',
       status: 'error',
       updatedCount: 0,
       quarantinedCount: 0,

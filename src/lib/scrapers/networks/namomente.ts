@@ -3,14 +3,14 @@ import type { CurrencyCode } from '@/db/seed-data';
 const VALID_CURRENCIES = new Set<CurrencyCode>(['USD', 'EUR', 'PLN', 'GBP', 'CHF']);
 
 export interface NamomenteParsedRate {
-  citySlug: 'kyiv' | 'lviv' | 'poltava' | 'dnipro' | 'odesa';
+  citySlug: 'kyiv' | 'lviv' | 'poltava' | 'dnipro' | 'odesa' | 'kamianske' | 'kremenchuk';
   currencyCode: CurrencyCode;
   buyRate: number;
   sellRate: number;
 }
 
 const CITY_ENDPOINTS: Array<{
-  citySlug: 'kyiv' | 'lviv' | 'poltava' | 'dnipro' | 'odesa';
+  citySlug: 'kyiv' | 'lviv' | 'poltava' | 'dnipro' | 'odesa' | 'kamianske' | 'kremenchuk';
   url: string;
 }> = [
   { citySlug: 'kyiv', url: 'https://kyiv.namomente.ua' },
@@ -18,6 +18,8 @@ const CITY_ENDPOINTS: Array<{
   { citySlug: 'poltava', url: 'https://poltava.namomente.ua' },
   { citySlug: 'dnipro', url: 'https://dnipro.namomente.ua' },
   { citySlug: 'odesa', url: 'https://odesa.namomente.ua' },
+  { citySlug: 'kamianske', url: 'https://kamianske.namomente.ua' },
+  { citySlug: 'kremenchuk', url: 'https://kremenchuk.namomente.ua' },
 ];
 
 export async function fetchNamomenteRates(): Promise<NamomenteParsedRate[]> {

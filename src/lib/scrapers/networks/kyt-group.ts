@@ -50,6 +50,17 @@ const CITY_ENDPOINTS: Array<{
   { citySlug: 'kropyvnytskyi', url: 'https://kyt-obmin.kr.ua' },
   { citySlug: 'lutsk', url: 'https://kyt-obmin.lt.ua' },
   { citySlug: 'uzhhorod', url: 'https://kyt-obmin.uz.ua' },
+  // Розширення бази міст України (обласні + великі районні/супутники)
+  { citySlug: 'kryvyi-rih', url: 'https://kyt-obmin-kr.com.ua' },
+  { citySlug: 'sumy', url: 'https://kyt-obmin.sm.ua' },
+  { citySlug: 'kamianske', url: 'https://kyt-obmin-kmn.com.ua' },
+  { citySlug: 'kremenchuk', url: 'https://kyt-obmin-krm.com.ua' },
+  { citySlug: 'bila-tserkva', url: 'https://kyt-obmin-bc.com.ua' },
+  { citySlug: 'mukachevo', url: 'https://kyt-obmin-mkc.com.ua' },
+  { citySlug: 'uman', url: 'https://kyt-obmin-uman.com.ua' },
+  { citySlug: 'irpin', url: 'https://kyt-obmin-irpn.com.ua' },
+  { citySlug: 'zviahel', url: 'https://kyt-obmin-zvh.com.ua' },
+  { citySlug: 'vyshneve', url: 'https://kyt-obmin-vshnv.com.ua' },
 ];
 
 /**
