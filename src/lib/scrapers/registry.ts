@@ -5,6 +5,8 @@ import {
   updateBranchRate,
   upsertBenchmarks,
 } from '@/lib/data/repository';
+type CurrencyCode = Parameters<typeof updateBranchRate>[0]['currencyCode'];
+type BenchmarkRates = Parameters<typeof upsertBenchmarks>[0];
 import { fetchNbuOfficialRates } from './nbu';
 import { fetchMonobankRates, fetchPrivatBankCashRates } from './banks';
 import { fetchKytGroupRates } from './networks/kyt-group';
@@ -31,120 +33,171 @@ export interface SyncRunSummary {
   message: string;
 }
 
+interface BranchRateUpdateTask {
+  branchId: number;
+  currencyCode: CurrencyCode;
+  buyRate: number;
+  sellRate: number;
+  wholesaleBuyRate?: number | null;
+  wholesaleSellRate?: number | null;
+  wholesaleMinAmount?: number | null;
+}
+
+/**
+ * Простий лімітер паралельності (semaphore) для обмеження кількості одночасних записів у БД,
+ * щоб паралельна синхронізація 14 мереж була швидкою (8–18 с), але не перевантажувала Neon.
+ */
+function createConcurrencyLimiter(maxConcurrent: number) {
+  let active = 0;
+  const queue: Array<() => void> = [];
+
+  return async function limit<T>(fn: () => Promise<T>): Promise<T> {
+    if (active >= maxConcurrent) {
+      await new Promise<void>((resolve) => queue.push(resolve));
+    }
+    active++;
+    try {
+      return await fn();
+    } finally {
+      active--;
+      const next = queue.shift();
+      if (next) next();
+    }
+  };
+}
+
+async function runBenchmarkAdapter(params: {
+  adapterKey: string;
+  label: string;
+  alertOnError?: boolean;
+  fetchFn: () => Promise<BenchmarkRates>;
+}): Promise<SyncRunSummary> {
+  try {
+    const rates = await params.fetchFn();
+    await upsertBenchmarks(rates);
+    const msg = `Оновлено ${rates.length} валют ${params.label}`;
+    await recordSyncLog({
+      adapterKey: params.adapterKey,
+      status: 'success',
+      updatedCount: rates.length,
+      quarantinedCount: 0,
+      message: msg,
+    });
+    return {
+      adapterKey: params.adapterKey,
+      status: 'success',
+      updatedCount: rates.length,
+      quarantinedCount: 0,
+      message: msg,
+    };
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'Unknown error';
+    await recordSyncLog({
+      adapterKey: params.adapterKey,
+      status: 'error',
+      updatedCount: 0,
+      quarantinedCount: 0,
+      message,
+    });
+    if (params.alertOnError) {
+      await sendAdminAlert(`❌ Помилка синхронізації ${params.label}: ${message}`);
+    }
+    return {
+      adapterKey: params.adapterKey,
+      status: 'error',
+      updatedCount: 0,
+      quarantinedCount: 0,
+      message,
+    };
+  }
+}
+
+async function runNetworkAdapter(params: {
+  adapterKey: string;
+  label: string;
+  branchCount: number;
+  alertOnError?: boolean;
+  dbLimit: ReturnType<typeof createConcurrencyLimiter>;
+  collectTasks: () => Promise<BranchRateUpdateTask[]>;
+}): Promise<SyncRunSummary> {
+  try {
+    const tasks = await params.collectTasks();
+    const results = await Promise.all(
+      tasks.map((task) =>
+        params.dbLimit(() =>
+          updateBranchRate({
+            branchId: task.branchId,
+            currencyCode: task.currencyCode,
+            buyRate: task.buyRate,
+            sellRate: task.sellRate,
+            wholesaleBuyRate: task.wholesaleBuyRate,
+            wholesaleSellRate: task.wholesaleSellRate,
+            wholesaleMinAmount: task.wholesaleMinAmount,
+            source: 'scraper',
+          })
+        )
+      )
+    );
+
+    const updated = results.length;
+    const quarantined = results.filter((r) => r.quarantined).length;
+    const msg = `Оновлено ${updated} курсів у ${params.branchCount} відділеннях ${params.label}`;
+    await recordSyncLog({
+      adapterKey: params.adapterKey,
+      status: 'success',
+      updatedCount: updated,
+      quarantinedCount: quarantined,
+      message: msg,
+    });
+    return {
+      adapterKey: params.adapterKey,
+      status: 'success',
+      updatedCount: updated,
+      quarantinedCount: quarantined,
+      message: msg,
+    };
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'Unknown error';
+    await recordSyncLog({
+      adapterKey: params.adapterKey,
+      status: 'error',
+      updatedCount: 0,
+      quarantinedCount: 0,
+      message,
+    });
+    if (params.alertOnError) {
+      await sendAdminAlert(`❌ Помилка адаптера ${params.label}: ${message}`);
+    }
+    return {
+      adapterKey: params.adapterKey,
+      status: 'error',
+      updatedCount: 0,
+      quarantinedCount: 0,
+      message,
+    };
+  }
+}
+
 export async function runAllSyncAdapters(): Promise<SyncRunSummary[]> {
-  const summaries: SyncRunSummary[] = [];
-
-  // 1. Офіційний курс НБУ
-  try {
-    const nbuRates = await fetchNbuOfficialRates();
-    await upsertBenchmarks(nbuRates);
-    const msg = `Оновлено ${nbuRates.length} валют з API НБУ`;
-    await recordSyncLog({
+  // Фаза 1: Бенчмарки (НБУ, ПриватБанк, Monobank) паралельно — потрібні ДО антифроду відділень
+  const benchmarkSummaries = await Promise.all([
+    runBenchmarkAdapter({
       adapterKey: 'nbu_official',
-      status: 'success',
-      updatedCount: nbuRates.length,
-      quarantinedCount: 0,
-      message: msg,
-    });
-    summaries.push({
-      adapterKey: 'nbu_official',
-      status: 'success',
-      updatedCount: nbuRates.length,
-      quarantinedCount: 0,
-      message: msg,
-    });
-  } catch (err) {
-    const message = err instanceof Error ? err.message : 'Unknown error';
-    await recordSyncLog({
-      adapterKey: 'nbu_official',
-      status: 'error',
-      updatedCount: 0,
-      quarantinedCount: 0,
-      message,
-    });
-    await sendAdminAlert(`❌ Помилка синхронізації НБУ: ${message}`);
-    summaries.push({
-      adapterKey: 'nbu_official',
-      status: 'error',
-      updatedCount: 0,
-      quarantinedCount: 0,
-      message,
-    });
-  }
-
-  // 2. Готівковий курс ПриватБанку
-  try {
-    const pbRates = await fetchPrivatBankCashRates();
-    await upsertBenchmarks(pbRates);
-    const msg = `Оновлено ${pbRates.length} валют ПриватБанку`;
-    await recordSyncLog({
+      label: 'з API НБУ',
+      alertOnError: true,
+      fetchFn: fetchNbuOfficialRates,
+    }),
+    runBenchmarkAdapter({
       adapterKey: 'privatbank_cash',
-      status: 'success',
-      updatedCount: pbRates.length,
-      quarantinedCount: 0,
-      message: msg,
-    });
-    summaries.push({
-      adapterKey: 'privatbank_cash',
-      status: 'success',
-      updatedCount: pbRates.length,
-      quarantinedCount: 0,
-      message: msg,
-    });
-  } catch (err) {
-    const message = err instanceof Error ? err.message : 'Unknown error';
-    await recordSyncLog({
-      adapterKey: 'privatbank_cash',
-      status: 'error',
-      updatedCount: 0,
-      quarantinedCount: 0,
-      message,
-    });
-    summaries.push({
-      adapterKey: 'privatbank_cash',
-      status: 'error',
-      updatedCount: 0,
-      quarantinedCount: 0,
-      message,
-    });
-  }
-
-  // 3. Картковий курс Monobank
-  try {
-    const monoRates = await fetchMonobankRates();
-    await upsertBenchmarks(monoRates);
-    const msg = `Оновлено ${monoRates.length} валют Monobank`;
-    await recordSyncLog({
+      label: 'ПриватБанку',
+      fetchFn: fetchPrivatBankCashRates,
+    }),
+    runBenchmarkAdapter({
       adapterKey: 'monobank_card',
-      status: 'success',
-      updatedCount: monoRates.length,
-      quarantinedCount: 0,
-      message: msg,
-    });
-    summaries.push({
-      adapterKey: 'monobank_card',
-      status: 'success',
-      updatedCount: monoRates.length,
-      quarantinedCount: 0,
-      message: msg,
-    });
-  } catch (err) {
-    const message = err instanceof Error ? err.message : 'Unknown error';
-    await recordSyncLog({
-      adapterKey: 'monobank_card',
-      status: 'error',
-      updatedCount: 0,
-      quarantinedCount: 0,
-      message,
-    });
-    summaries.push({
-      adapterKey: 'monobank_card',
-      status: 'error',
-      updatedCount: 0,
-      quarantinedCount: 0,
-      message,
-    });
-  }
+      label: 'Monobank',
+      fetchFn: fetchMonobankRates,
+    }),
+  ]);
 
   // Завантажуємо всі активні відділення по містах для мапінгу курсів мереж
   const allCities = await getCities();
@@ -153,798 +206,379 @@ export async function runAllSyncAdapters(): Promise<SyncRunSummary[]> {
   );
   const allBranches = branchGroups.flat();
 
-  // 4. Реальна мережа КИТ Group / Обмінка24 (Київ, Львів, Полтава)
-  try {
-    const kytRates = await fetchKytGroupRates();
-    const kytBranches = allBranches.filter((b) => b.networkSlug === 'kyt-group');
-    let updated = 0;
-    let quarantined = 0;
+  // Спільний лімітер на одночасні записи у Neon (оптимально для serverless HTTP)
+  const dbLimit = createConcurrencyLimiter(20);
 
-    for (const branch of kytBranches) {
-      const cityRates = kytRates.filter((r) => r.citySlug === branch.citySlug);
-      const currenciesSeen = new Set<string>();
+  const byNetwork = (slug: string) => allBranches.filter((b) => b.networkSlug === slug);
 
-      // Спочатку шукаємо точний курс під конкретний deskID відділення, інакше беремо загальний курс міста (deskId === null)
-      const specificRates = branch.externalDeskId
-        ? cityRates.filter((r) => r.deskId === branch.externalDeskId)
-        : [];
-      const fallbackRates = cityRates.filter((r) => r.deskId === null);
+  // Фаза 2: Усі 14 мереж обмінників запускаються паралельно
+  const kytBranches = byNetwork('kyt-group');
+  const nmBranches = byNetwork('namomente');
+  const xcBranches = byNetwork('x-change');
+  const cfBranches = byNetwork('centro-finance');
+  const o24Branches = byNetwork('obmen24');
+  const chBranches = byNetwork('change-kyiv');
+  const swBranches = byNetwork('swaps');
+  const exBranches = byNetwork('exprivat');
+  const vdBranches = byNetwork('valuta-dp');
+  const vkBranches = byNetwork('vkurse-dp');
+  const pgBranches = byNetwork('pid-gradusnykom');
+  const opBranches = byNetwork('opanky-kharkiv');
+  const govBranches = byNetwork('goverla');
+  const tbBranches = byNetwork('thebitok');
 
-      for (const rate of [...specificRates, ...fallbackRates]) {
-        if (currenciesSeen.has(rate.currencyCode)) continue;
-        currenciesSeen.add(rate.currencyCode);
-
-        const res = await updateBranchRate({
-          branchId: branch.id,
-          currencyCode: rate.currencyCode,
-          buyRate: rate.buyRate,
-          sellRate: rate.sellRate,
-          wholesaleBuyRate: rate.wholesaleBuyRate,
-          wholesaleSellRate: rate.wholesaleSellRate,
-          wholesaleMinAmount: rate.wholesaleMinAmount,
-          source: 'scraper',
-        });
-        updated++;
-        if (res.quarantined) quarantined++;
-      }
-    }
-
-    const msg = `Оновлено ${updated} курсів у ${kytBranches.length} відділеннях КИТ Group`;
-    await recordSyncLog({
+  const networkSummaries = await Promise.all([
+    // 4. КИТ Group / Обмінка24
+    runNetworkAdapter({
       adapterKey: 'kyt_group',
-      status: 'success',
-      updatedCount: updated,
-      quarantinedCount: quarantined,
-      message: msg,
-    });
-    summaries.push({
-      adapterKey: 'kyt_group',
-      status: 'success',
-      updatedCount: updated,
-      quarantinedCount: quarantined,
-      message: msg,
-    });
-  } catch (err) {
-    const message = err instanceof Error ? err.message : 'Unknown error';
-    await recordSyncLog({
-      adapterKey: 'kyt_group',
-      status: 'error',
-      updatedCount: 0,
-      quarantinedCount: 0,
-      message,
-    });
-    await sendAdminAlert(`❌ Помилка адаптера КИТ Group: ${message}`);
-    summaries.push({
-      adapterKey: 'kyt_group',
-      status: 'error',
-      updatedCount: 0,
-      quarantinedCount: 0,
-      message,
-    });
-  }
+      label: 'КИТ Group',
+      branchCount: kytBranches.length,
+      alertOnError: true,
+      dbLimit,
+      collectTasks: async () => {
+        const kytRates = await fetchKytGroupRates();
+        const tasks: BranchRateUpdateTask[] = [];
+        for (const branch of kytBranches) {
+          const cityRates = kytRates.filter((r) => r.citySlug === branch.citySlug);
+          const currenciesSeen = new Set<string>();
+          const specificRates = branch.externalDeskId
+            ? cityRates.filter((r) => r.deskId === branch.externalDeskId)
+            : [];
+          const fallbackRates = cityRates.filter((r) => r.deskId === null);
 
-  // 5. Реальна мережа Namomente (Київ, Львів, Полтава)
-  try {
-    const nmRates = await fetchNamomenteRates();
-    const nmBranches = allBranches.filter((b) => b.networkSlug === 'namomente');
-    let updated = 0;
-    let quarantined = 0;
+          for (const rate of [...specificRates, ...fallbackRates]) {
+            if (currenciesSeen.has(rate.currencyCode)) continue;
+            currenciesSeen.add(rate.currencyCode);
+            tasks.push({
+              branchId: branch.id,
+              currencyCode: rate.currencyCode,
+              buyRate: rate.buyRate,
+              sellRate: rate.sellRate,
+              wholesaleBuyRate: rate.wholesaleBuyRate,
+              wholesaleSellRate: rate.wholesaleSellRate,
+              wholesaleMinAmount: rate.wholesaleMinAmount,
+            });
+          }
+        }
+        return tasks;
+      },
+    }),
 
-    for (const branch of nmBranches) {
-      const cityRates = nmRates.filter((r) => r.citySlug === branch.citySlug);
-      for (const rate of cityRates) {
-        const res = await updateBranchRate({
-          branchId: branch.id,
-          currencyCode: rate.currencyCode,
-          buyRate: rate.buyRate,
-          sellRate: rate.sellRate,
-          source: 'scraper',
-        });
-        updated++;
-        if (res.quarantined) quarantined++;
-      }
-    }
-
-    const msg = `Оновлено ${updated} курсів у ${nmBranches.length} відділеннях Namomente`;
-    await recordSyncLog({
+    // 5. Namomente
+    runNetworkAdapter({
       adapterKey: 'namomente',
-      status: 'success',
-      updatedCount: updated,
-      quarantinedCount: quarantined,
-      message: msg,
-    });
-    summaries.push({
-      adapterKey: 'namomente',
-      status: 'success',
-      updatedCount: updated,
-      quarantinedCount: quarantined,
-      message: msg,
-    });
-  } catch (err) {
-    const message = err instanceof Error ? err.message : 'Unknown error';
-    await recordSyncLog({
-      adapterKey: 'namomente',
-      status: 'error',
-      updatedCount: 0,
-      quarantinedCount: 0,
-      message,
-    });
-    await sendAdminAlert(`❌ Помилка адаптера Namomente: ${message}`);
-    summaries.push({
-      adapterKey: 'namomente',
-      status: 'error',
-      updatedCount: 0,
-      quarantinedCount: 0,
-      message,
-    });
-  }
+      label: 'Namomente',
+      branchCount: nmBranches.length,
+      alertOnError: true,
+      dbLimit,
+      collectTasks: async () => {
+        const nmRates = await fetchNamomenteRates();
+        const tasks: BranchRateUpdateTask[] = [];
+        for (const branch of nmBranches) {
+          for (const rate of nmRates.filter((r) => r.citySlug === branch.citySlug)) {
+            tasks.push({
+              branchId: branch.id,
+              currencyCode: rate.currencyCode,
+              buyRate: rate.buyRate,
+              sellRate: rate.sellRate,
+            });
+          }
+        }
+        return tasks;
+      },
+    }),
 
-  // 6. Реальна мережа X-Change (Київ, Полтава)
-  try {
-    const xcRates = await fetchXChangeRates();
-    const xcBranches = allBranches.filter((b) => b.networkSlug === 'x-change');
-    let updated = 0;
-    let quarantined = 0;
-
-    for (const branch of xcBranches) {
-      const cityRates = xcRates.filter((r) => r.citySlug === branch.citySlug);
-      for (const rate of cityRates) {
-        const res = await updateBranchRate({
-          branchId: branch.id,
-          currencyCode: rate.currencyCode,
-          buyRate: rate.buyRate,
-          sellRate: rate.sellRate,
-          source: 'scraper',
-        });
-        updated++;
-        if (res.quarantined) quarantined++;
-      }
-    }
-
-    const msg = `Оновлено ${updated} курсів у ${xcBranches.length} відділеннях X-Change`;
-    await recordSyncLog({
+    // 6. X-Change
+    runNetworkAdapter({
       adapterKey: 'x_change',
-      status: 'success',
-      updatedCount: updated,
-      quarantinedCount: quarantined,
-      message: msg,
-    });
-    summaries.push({
-      adapterKey: 'x_change',
-      status: 'success',
-      updatedCount: updated,
-      quarantinedCount: quarantined,
-      message: msg,
-    });
-  } catch (err) {
-    const message = err instanceof Error ? err.message : 'Unknown error';
-    await recordSyncLog({
-      adapterKey: 'x_change',
-      status: 'error',
-      updatedCount: 0,
-      quarantinedCount: 0,
-      message,
-    });
-    await sendAdminAlert(`❌ Помилка адаптера X-Change: ${message}`);
-    summaries.push({
-      adapterKey: 'x_change',
-      status: 'error',
-      updatedCount: 0,
-      quarantinedCount: 0,
-      message,
-    });
-  }
+      label: 'X-Change',
+      branchCount: xcBranches.length,
+      alertOnError: true,
+      dbLimit,
+      collectTasks: async () => {
+        const xcRates = await fetchXChangeRates();
+        const tasks: BranchRateUpdateTask[] = [];
+        for (const branch of xcBranches) {
+          for (const rate of xcRates.filter((r) => r.citySlug === branch.citySlug)) {
+            tasks.push({
+              branchId: branch.id,
+              currencyCode: rate.currencyCode,
+              buyRate: rate.buyRate,
+              sellRate: rate.sellRate,
+            });
+          }
+        }
+        return tasks;
+      },
+    }),
 
-  // 7. Реальна мережа Centro-Finance (Львів)
-  try {
-    const cfRates = await fetchCentroFinanceRates();
-    const cfBranches = allBranches.filter((b) => b.networkSlug === 'centro-finance');
-    let updated = 0;
-    let quarantined = 0;
-
-    for (const branch of cfBranches) {
-      for (const rate of cfRates) {
-        const res = await updateBranchRate({
-          branchId: branch.id,
-          currencyCode: rate.currencyCode,
-          buyRate: rate.buyRate,
-          sellRate: rate.sellRate,
-          source: 'scraper',
-        });
-        updated++;
-        if (res.quarantined) quarantined++;
-      }
-    }
-
-    const msg = `Оновлено ${updated} курсів у ${cfBranches.length} відділеннях Centro-Finance`;
-    await recordSyncLog({
+    // 7. Centro-Finance
+    runNetworkAdapter({
       adapterKey: 'centro_finance',
-      status: 'success',
-      updatedCount: updated,
-      quarantinedCount: quarantined,
-      message: msg,
-    });
-    summaries.push({
-      adapterKey: 'centro_finance',
-      status: 'success',
-      updatedCount: updated,
-      quarantinedCount: quarantined,
-      message: msg,
-    });
-  } catch (err) {
-    const message = err instanceof Error ? err.message : 'Unknown error';
-    await recordSyncLog({
-      adapterKey: 'centro_finance',
-      status: 'error',
-      updatedCount: 0,
-      quarantinedCount: 0,
-      message,
-    });
-    await sendAdminAlert(`❌ Помилка адаптера Centro-Finance: ${message}`);
-    summaries.push({
-      adapterKey: 'centro_finance',
-      status: 'error',
-      updatedCount: 0,
-      quarantinedCount: 0,
-      message,
-    });
-  }
+      label: 'Centro-Finance',
+      branchCount: cfBranches.length,
+      alertOnError: true,
+      dbLimit,
+      collectTasks: async () => {
+        const cfRates = await fetchCentroFinanceRates();
+        const tasks: BranchRateUpdateTask[] = [];
+        for (const branch of cfBranches) {
+          for (const rate of cfRates) {
+            tasks.push({
+              branchId: branch.id,
+              currencyCode: rate.currencyCode,
+              buyRate: rate.buyRate,
+              sellRate: rate.sellRate,
+            });
+          }
+        }
+        return tasks;
+      },
+    }),
 
-  // 8. Реальна мережа Obmen24 (Харків, Київ, Одеса, Львів, Черкаси, Івано-Франківськ, Луцьк)
-  try {
-    const o24Rates = await fetchObmen24Rates();
-    const o24Branches = allBranches.filter((b) => b.networkSlug === 'obmen24');
-    let updated = 0;
-    let quarantined = 0;
-
-    for (const branch of o24Branches) {
-      const cityRates = o24Rates.filter((r) => r.citySlug === branch.citySlug);
-      for (const rate of cityRates) {
-        const res = await updateBranchRate({
-          branchId: branch.id,
-          currencyCode: rate.currencyCode,
-          buyRate: rate.buyRate,
-          sellRate: rate.sellRate,
-          source: 'scraper',
-        });
-        updated++;
-        if (res.quarantined) quarantined++;
-      }
-    }
-
-    const msg = `Оновлено ${updated} курсів у ${o24Branches.length} відділеннях Obmen24`;
-    await recordSyncLog({
+    // 8. Obmen24
+    runNetworkAdapter({
       adapterKey: 'obmen24',
-      status: 'success',
-      updatedCount: updated,
-      quarantinedCount: quarantined,
-      message: msg,
-    });
-    summaries.push({
-      adapterKey: 'obmen24',
-      status: 'success',
-      updatedCount: updated,
-      quarantinedCount: quarantined,
-      message: msg,
-    });
-  } catch (err) {
-    const message = err instanceof Error ? err.message : 'Unknown error';
-    await recordSyncLog({
-      adapterKey: 'obmen24',
-      status: 'error',
-      updatedCount: 0,
-      quarantinedCount: 0,
-      message,
-    });
-    summaries.push({
-      adapterKey: 'obmen24',
-      status: 'error',
-      updatedCount: 0,
-      quarantinedCount: 0,
-      message,
-    });
-  }
+      label: 'Obmen24',
+      branchCount: o24Branches.length,
+      dbLimit,
+      collectTasks: async () => {
+        const o24Rates = await fetchObmen24Rates();
+        const tasks: BranchRateUpdateTask[] = [];
+        for (const branch of o24Branches) {
+          for (const rate of o24Rates.filter((r) => r.citySlug === branch.citySlug)) {
+            tasks.push({
+              branchId: branch.id,
+              currencyCode: rate.currencyCode,
+              buyRate: rate.buyRate,
+              sellRate: rate.sellRate,
+            });
+          }
+        }
+        return tasks;
+      },
+    }),
 
-  // 9. Реальна мережа Change Kyiv (Київ)
-  try {
-    const chRates = await fetchChangeKyivRates();
-    const chBranches = allBranches.filter((b) => b.networkSlug === 'change-kyiv');
-    let updated = 0;
-    let quarantined = 0;
-
-    for (const branch of chBranches) {
-      for (const rate of chRates) {
-        const res = await updateBranchRate({
-          branchId: branch.id,
-          currencyCode: rate.currencyCode,
-          buyRate: rate.buyRate,
-          sellRate: rate.sellRate,
-          source: 'scraper',
-        });
-        updated++;
-        if (res.quarantined) quarantined++;
-      }
-    }
-
-    const msg = `Оновлено ${updated} курсів у ${chBranches.length} відділеннях Change Kyiv`;
-    await recordSyncLog({
+    // 9. Change Kyiv
+    runNetworkAdapter({
       adapterKey: 'change_kyiv',
-      status: 'success',
-      updatedCount: updated,
-      quarantinedCount: quarantined,
-      message: msg,
-    });
-    summaries.push({
-      adapterKey: 'change_kyiv',
-      status: 'success',
-      updatedCount: updated,
-      quarantinedCount: quarantined,
-      message: msg,
-    });
-  } catch (err) {
-    const message = err instanceof Error ? err.message : 'Unknown error';
-    await recordSyncLog({
-      adapterKey: 'change_kyiv',
-      status: 'error',
-      updatedCount: 0,
-      quarantinedCount: 0,
-      message,
-    });
-    summaries.push({
-      adapterKey: 'change_kyiv',
-      status: 'error',
-      updatedCount: 0,
-      quarantinedCount: 0,
-      message,
-    });
-  }
+      label: 'Change Kyiv',
+      branchCount: chBranches.length,
+      dbLimit,
+      collectTasks: async () => {
+        const chRates = await fetchChangeKyivRates();
+        const tasks: BranchRateUpdateTask[] = [];
+        for (const branch of chBranches) {
+          for (const rate of chRates) {
+            tasks.push({
+              branchId: branch.id,
+              currencyCode: rate.currencyCode,
+              buyRate: rate.buyRate,
+              sellRate: rate.sellRate,
+            });
+          }
+        }
+        return tasks;
+      },
+    }),
 
-  // 10. Реальна мережа Swaps (Київ, Харків — роздріб + опт)
-  try {
-    const swRates = await fetchSwapsRates();
-    const swBranches = allBranches.filter((b) => b.networkSlug === 'swaps');
-    let updated = 0;
-    let quarantined = 0;
-
-    for (const branch of swBranches) {
-      const cityRates = swRates.filter((r) => r.citySlug === branch.citySlug);
-      for (const rate of cityRates) {
-        const res = await updateBranchRate({
-          branchId: branch.id,
-          currencyCode: rate.currencyCode,
-          buyRate: rate.buyRate,
-          sellRate: rate.sellRate,
-          wholesaleBuyRate: rate.wholesaleBuyRate,
-          wholesaleSellRate: rate.wholesaleSellRate,
-          wholesaleMinAmount: rate.wholesaleMinAmount,
-          source: 'scraper',
-        });
-        updated++;
-        if (res.quarantined) quarantined++;
-      }
-    }
-
-    const msg = `Оновлено ${updated} курсів у ${swBranches.length} відділеннях Swaps`;
-    await recordSyncLog({
+    // 10. Swaps
+    runNetworkAdapter({
       adapterKey: 'swaps',
-      status: 'success',
-      updatedCount: updated,
-      quarantinedCount: quarantined,
-      message: msg,
-    });
-    summaries.push({
-      adapterKey: 'swaps',
-      status: 'success',
-      updatedCount: updated,
-      quarantinedCount: quarantined,
-      message: msg,
-    });
-  } catch (err) {
-    const message = err instanceof Error ? err.message : 'Unknown error';
-    await recordSyncLog({
-      adapterKey: 'swaps',
-      status: 'error',
-      updatedCount: 0,
-      quarantinedCount: 0,
-      message,
-    });
-    summaries.push({
-      adapterKey: 'swaps',
-      status: 'error',
-      updatedCount: 0,
-      quarantinedCount: 0,
-      message,
-    });
-  }
+      label: 'Swaps',
+      branchCount: swBranches.length,
+      dbLimit,
+      collectTasks: async () => {
+        const swRates = await fetchSwapsRates();
+        const tasks: BranchRateUpdateTask[] = [];
+        for (const branch of swBranches) {
+          for (const rate of swRates.filter((r) => r.citySlug === branch.citySlug)) {
+            tasks.push({
+              branchId: branch.id,
+              currencyCode: rate.currencyCode,
+              buyRate: rate.buyRate,
+              sellRate: rate.sellRate,
+              wholesaleBuyRate: rate.wholesaleBuyRate,
+              wholesaleSellRate: rate.wholesaleSellRate,
+              wholesaleMinAmount: rate.wholesaleMinAmount,
+            });
+          }
+        }
+        return tasks;
+      },
+    }),
 
-  // 11. Реальна мережа Exprivat (Одеса — по відділеннях)
-  try {
-    const exRates = await fetchExprivatRates();
-    const exBranches = allBranches.filter((b) => b.networkSlug === 'exprivat');
-    let updated = 0;
-    let quarantined = 0;
-
-    for (const branch of exBranches) {
-      const exact = exRates.filter((r) =>
-        branch.addressUk.toLowerCase().includes(r.addressMatch.toLowerCase())
-      );
-      const fallback = exact.length > 0 ? exact : exRates;
-      const seenCcy = new Set<string>();
-
-      for (const rate of fallback) {
-        if (seenCcy.has(rate.currencyCode)) continue;
-        seenCcy.add(rate.currencyCode);
-        const res = await updateBranchRate({
-          branchId: branch.id,
-          currencyCode: rate.currencyCode,
-          buyRate: rate.buyRate,
-          sellRate: rate.sellRate,
-          source: 'scraper',
-        });
-        updated++;
-        if (res.quarantined) quarantined++;
-      }
-    }
-
-    const msg = `Оновлено ${updated} курсів у ${exBranches.length} відділеннях Exprivat`;
-    await recordSyncLog({
+    // 11. Exprivat (Одеса)
+    runNetworkAdapter({
       adapterKey: 'exprivat',
-      status: 'success',
-      updatedCount: updated,
-      quarantinedCount: quarantined,
-      message: msg,
-    });
-    summaries.push({
-      adapterKey: 'exprivat',
-      status: 'success',
-      updatedCount: updated,
-      quarantinedCount: quarantined,
-      message: msg,
-    });
-  } catch (err) {
-    const message = err instanceof Error ? err.message : 'Unknown error';
-    await recordSyncLog({
-      adapterKey: 'exprivat',
-      status: 'error',
-      updatedCount: 0,
-      quarantinedCount: 0,
-      message,
-    });
-    summaries.push({
-      adapterKey: 'exprivat',
-      status: 'error',
-      updatedCount: 0,
-      quarantinedCount: 0,
-      message,
-    });
-  }
+      label: 'Exprivat',
+      branchCount: exBranches.length,
+      dbLimit,
+      collectTasks: async () => {
+        const exRates = await fetchExprivatRates();
+        const tasks: BranchRateUpdateTask[] = [];
+        for (const branch of exBranches) {
+          const exact = exRates.filter((r) =>
+            branch.addressUk.toLowerCase().includes(r.addressMatch.toLowerCase())
+          );
+          const fallback = exact.length > 0 ? exact : exRates;
+          const seenCcy = new Set<string>();
+          for (const rate of fallback) {
+            if (seenCcy.has(rate.currencyCode)) continue;
+            seenCcy.add(rate.currencyCode);
+            tasks.push({
+              branchId: branch.id,
+              currencyCode: rate.currencyCode,
+              buyRate: rate.buyRate,
+              sellRate: rate.sellRate,
+            });
+          }
+        }
+        return tasks;
+      },
+    }),
 
-  // 12. Реальний пункт обміну Valuta.dp.ua (Дніпро)
-  try {
-    const vdRates = await fetchValutaDpRates();
-    const vdBranches = allBranches.filter((b) => b.networkSlug === 'valuta-dp');
-    let updated = 0;
-    let quarantined = 0;
-
-    for (const branch of vdBranches) {
-      for (const rate of vdRates) {
-        const res = await updateBranchRate({
-          branchId: branch.id,
-          currencyCode: rate.currencyCode,
-          buyRate: rate.buyRate,
-          sellRate: rate.sellRate,
-          source: 'scraper',
-        });
-        updated++;
-        if (res.quarantined) quarantined++;
-      }
-    }
-
-    const msg = `Оновлено ${updated} курсів у ${vdBranches.length} відділеннях Valuta.dp.ua`;
-    await recordSyncLog({
+    // 12. Valuta.dp.ua (Дніпро)
+    runNetworkAdapter({
       adapterKey: 'valuta_dp',
-      status: 'success',
-      updatedCount: updated,
-      quarantinedCount: quarantined,
-      message: msg,
-    });
-    summaries.push({
-      adapterKey: 'valuta_dp',
-      status: 'success',
-      updatedCount: updated,
-      quarantinedCount: quarantined,
-      message: msg,
-    });
-  } catch (err) {
-    const message = err instanceof Error ? err.message : 'Unknown error';
-    await recordSyncLog({
-      adapterKey: 'valuta_dp',
-      status: 'error',
-      updatedCount: 0,
-      quarantinedCount: 0,
-      message,
-    });
-    summaries.push({
-      adapterKey: 'valuta_dp',
-      status: 'error',
-      updatedCount: 0,
-      quarantinedCount: 0,
-      message,
-    });
-  }
+      label: 'Valuta.dp.ua',
+      branchCount: vdBranches.length,
+      dbLimit,
+      collectTasks: async () => {
+        const vdRates = await fetchValutaDpRates();
+        const tasks: BranchRateUpdateTask[] = [];
+        for (const branch of vdBranches) {
+          for (const rate of vdRates) {
+            tasks.push({
+              branchId: branch.id,
+              currencyCode: rate.currencyCode,
+              buyRate: rate.buyRate,
+              sellRate: rate.sellRate,
+            });
+          }
+        }
+        return tasks;
+      },
+    }),
 
-  // 13. Реальний пункт обміну Vkurse.dp.ua (Дніпро)
-  try {
-    const vkRates = await fetchVkurseDpRates();
-    const vkBranches = allBranches.filter((b) => b.networkSlug === 'vkurse-dp');
-    let updated = 0;
-    let quarantined = 0;
-
-    for (const branch of vkBranches) {
-      for (const rate of vkRates) {
-        const res = await updateBranchRate({
-          branchId: branch.id,
-          currencyCode: rate.currencyCode,
-          buyRate: rate.buyRate,
-          sellRate: rate.sellRate,
-          source: 'scraper',
-        });
-        updated++;
-        if (res.quarantined) quarantined++;
-      }
-    }
-
-    const msg = `Оновлено ${updated} курсів у ${vkBranches.length} відділеннях Vkurse.dp.ua`;
-    await recordSyncLog({
+    // 13. Vkurse.dp.ua (Дніпро)
+    runNetworkAdapter({
       adapterKey: 'vkurse_dp',
-      status: 'success',
-      updatedCount: updated,
-      quarantinedCount: quarantined,
-      message: msg,
-    });
-    summaries.push({
-      adapterKey: 'vkurse_dp',
-      status: 'success',
-      updatedCount: updated,
-      quarantinedCount: quarantined,
-      message: msg,
-    });
-  } catch (err) {
-    const message = err instanceof Error ? err.message : 'Unknown error';
-    await recordSyncLog({
-      adapterKey: 'vkurse_dp',
-      status: 'error',
-      updatedCount: 0,
-      quarantinedCount: 0,
-      message,
-    });
-    summaries.push({
-      adapterKey: 'vkurse_dp',
-      status: 'error',
-      updatedCount: 0,
-      quarantinedCount: 0,
-      message,
-    });
-  }
+      label: 'Vkurse.dp.ua',
+      branchCount: vkBranches.length,
+      dbLimit,
+      collectTasks: async () => {
+        const vkRates = await fetchVkurseDpRates();
+        const tasks: BranchRateUpdateTask[] = [];
+        for (const branch of vkBranches) {
+          for (const rate of vkRates) {
+            tasks.push({
+              branchId: branch.id,
+              currencyCode: rate.currencyCode,
+              buyRate: rate.buyRate,
+              sellRate: rate.sellRate,
+            });
+          }
+        }
+        return tasks;
+      },
+    }),
 
-  // 14. Реальний пункт обміну «Під Градусником» (Харків — роздріб + опт)
-  try {
-    const pgRates = await fetchPidGradusnykomRates();
-    const pgBranches = allBranches.filter((b) => b.networkSlug === 'pid-gradusnykom');
-    let updated = 0;
-    let quarantined = 0;
-
-    for (const branch of pgBranches) {
-      for (const rate of pgRates) {
-        const res = await updateBranchRate({
-          branchId: branch.id,
-          currencyCode: rate.currencyCode,
-          buyRate: rate.buyRate,
-          sellRate: rate.sellRate,
-          wholesaleBuyRate: rate.wholesaleBuyRate,
-          wholesaleSellRate: rate.wholesaleSellRate,
-          wholesaleMinAmount: rate.wholesaleMinAmount,
-          source: 'scraper',
-        });
-        updated++;
-        if (res.quarantined) quarantined++;
-      }
-    }
-
-    const msg = `Оновлено ${updated} курсів у ${pgBranches.length} відділеннях Під Градусником`;
-    await recordSyncLog({
+    // 14. Під Градусником (Харків)
+    runNetworkAdapter({
       adapterKey: 'pid_gradusnykom',
-      status: 'success',
-      updatedCount: updated,
-      quarantinedCount: quarantined,
-      message: msg,
-    });
-    summaries.push({
-      adapterKey: 'pid_gradusnykom',
-      status: 'success',
-      updatedCount: updated,
-      quarantinedCount: quarantined,
-      message: msg,
-    });
-  } catch (err) {
-    const message = err instanceof Error ? err.message : 'Unknown error';
-    await recordSyncLog({
-      adapterKey: 'pid_gradusnykom',
-      status: 'error',
-      updatedCount: 0,
-      quarantinedCount: 0,
-      message,
-    });
-    summaries.push({
-      adapterKey: 'pid_gradusnykom',
-      status: 'error',
-      updatedCount: 0,
-      quarantinedCount: 0,
-      message,
-    });
-  }
+      label: 'Під Градусником',
+      branchCount: pgBranches.length,
+      dbLimit,
+      collectTasks: async () => {
+        const pgRates = await fetchPidGradusnykomRates();
+        const tasks: BranchRateUpdateTask[] = [];
+        for (const branch of pgBranches) {
+          for (const rate of pgRates) {
+            tasks.push({
+              branchId: branch.id,
+              currencyCode: rate.currencyCode,
+              buyRate: rate.buyRate,
+              sellRate: rate.sellRate,
+              wholesaleBuyRate: rate.wholesaleBuyRate,
+              wholesaleSellRate: rate.wholesaleSellRate,
+              wholesaleMinAmount: rate.wholesaleMinAmount,
+            });
+          }
+        }
+        return tasks;
+      },
+    }),
 
-  // 15. Реальний пункт обміну «Опаньки» (Харків)
-  try {
-    const opRates = await fetchOpankyKharkivRates();
-    const opBranches = allBranches.filter((b) => b.networkSlug === 'opanky-kharkiv');
-    let updated = 0;
-    let quarantined = 0;
-
-    for (const branch of opBranches) {
-      for (const rate of opRates) {
-        const res = await updateBranchRate({
-          branchId: branch.id,
-          currencyCode: rate.currencyCode,
-          buyRate: rate.buyRate,
-          sellRate: rate.sellRate,
-          source: 'scraper',
-        });
-        updated++;
-        if (res.quarantined) quarantined++;
-      }
-    }
-
-    const msg = `Оновлено ${updated} курсів у ${opBranches.length} відділеннях Опаньки`;
-    await recordSyncLog({
+    // 15. Опаньки (Харків)
+    runNetworkAdapter({
       adapterKey: 'opanky_kharkiv',
-      status: 'success',
-      updatedCount: updated,
-      quarantinedCount: quarantined,
-      message: msg,
-    });
-    summaries.push({
-      adapterKey: 'opanky_kharkiv',
-      status: 'success',
-      updatedCount: updated,
-      quarantinedCount: quarantined,
-      message: msg,
-    });
-  } catch (err) {
-    const message = err instanceof Error ? err.message : 'Unknown error';
-    await recordSyncLog({
-      adapterKey: 'opanky_kharkiv',
-      status: 'error',
-      updatedCount: 0,
-      quarantinedCount: 0,
-      message,
-    });
-    summaries.push({
-      adapterKey: 'opanky_kharkiv',
-      status: 'error',
-      updatedCount: 0,
-      quarantinedCount: 0,
-      message,
-    });
-  }
+      label: 'Опаньки',
+      branchCount: opBranches.length,
+      dbLimit,
+      collectTasks: async () => {
+        const opRates = await fetchOpankyKharkivRates();
+        const tasks: BranchRateUpdateTask[] = [];
+        for (const branch of opBranches) {
+          for (const rate of opRates) {
+            tasks.push({
+              branchId: branch.id,
+              currencyCode: rate.currencyCode,
+              buyRate: rate.buyRate,
+              sellRate: rate.sellRate,
+            });
+          }
+        }
+        return tasks;
+      },
+    }),
 
-  // 16. Реальний пункт обміну «Говерла» (Луцьк — офіційний GraphQL API)
-  try {
-    const govRates = await fetchGoverlaRates();
-    const govBranches = allBranches.filter((b) => b.networkSlug === 'goverla');
-    let updated = 0;
-    let quarantined = 0;
-
-    for (const branch of govBranches) {
-      for (const rate of govRates) {
-        const res = await updateBranchRate({
-          branchId: branch.id,
-          currencyCode: rate.currencyCode,
-          buyRate: rate.buyRate,
-          sellRate: rate.sellRate,
-          source: 'scraper',
-        });
-        updated++;
-        if (res.quarantined) quarantined++;
-      }
-    }
-
-    const msg = `Оновлено ${updated} курсів у ${govBranches.length} відділеннях Говерла`;
-    await recordSyncLog({
+    // 16. Говерла (Луцьк)
+    runNetworkAdapter({
       adapterKey: 'goverla',
-      status: 'success',
-      updatedCount: updated,
-      quarantinedCount: quarantined,
-      message: msg,
-    });
-    summaries.push({
-      adapterKey: 'goverla',
-      status: 'success',
-      updatedCount: updated,
-      quarantinedCount: quarantined,
-      message: msg,
-    });
-  } catch (err) {
-    const message = err instanceof Error ? err.message : 'Unknown error';
-    await recordSyncLog({
-      adapterKey: 'goverla',
-      status: 'error',
-      updatedCount: 0,
-      quarantinedCount: 0,
-      message,
-    });
-    summaries.push({
-      adapterKey: 'goverla',
-      status: 'error',
-      updatedCount: 0,
-      quarantinedCount: 0,
-      message,
-    });
-  }
+      label: 'Говерла',
+      branchCount: govBranches.length,
+      dbLimit,
+      collectTasks: async () => {
+        const govRates = await fetchGoverlaRates();
+        const tasks: BranchRateUpdateTask[] = [];
+        for (const branch of govBranches) {
+          for (const rate of govRates) {
+            tasks.push({
+              branchId: branch.id,
+              currencyCode: rate.currencyCode,
+              buyRate: rate.buyRate,
+              sellRate: rate.sellRate,
+            });
+          }
+        }
+        return tasks;
+      },
+    }),
 
-  // 17. Реальна мережа TheBitok (Біла Церква)
-  try {
-    const tbRates = await fetchTheBitokRates();
-    const tbBranches = allBranches.filter((b) => b.networkSlug === 'thebitok');
-    let updated = 0;
-    let quarantined = 0;
+    // 17. TheBitok (Біла Церква)
+    runNetworkAdapter({
+      adapterKey: 'thebitok',
+      label: 'TheBitok',
+      branchCount: tbBranches.length,
+      dbLimit,
+      collectTasks: async () => {
+        const tbRates = await fetchTheBitokRates();
+        const tasks: BranchRateUpdateTask[] = [];
+        for (const branch of tbBranches) {
+          for (const rate of tbRates) {
+            tasks.push({
+              branchId: branch.id,
+              currencyCode: rate.currencyCode,
+              buyRate: rate.buyRate,
+              sellRate: rate.sellRate,
+            });
+          }
+        }
+        return tasks;
+      },
+    }),
+  ]);
 
-    for (const branch of tbBranches) {
-      for (const rate of tbRates) {
-        const res = await updateBranchRate({
-          branchId: branch.id,
-          currencyCode: rate.currencyCode,
-          buyRate: rate.buyRate,
-          sellRate: rate.sellRate,
-          source: 'scraper',
-        });
-        updated++;
-        if (res.quarantined) quarantined++;
-      }
-    }
-
-    const msg = `Оновлено ${updated} курсів у ${tbBranches.length} відділеннях TheBitok`;
-    await recordSyncLog({
-      adapterKey: 'thebitok',
-      status: 'success',
-      updatedCount: updated,
-      quarantinedCount: quarantined,
-      message: msg,
-    });
-    summaries.push({
-      adapterKey: 'thebitok',
-      status: 'success',
-      updatedCount: updated,
-      quarantinedCount: quarantined,
-      message: msg,
-    });
-  } catch (err) {
-    const message = err instanceof Error ? err.message : 'Unknown error';
-    await recordSyncLog({
-      adapterKey: 'thebitok',
-      status: 'error',
-      updatedCount: 0,
-      quarantinedCount: 0,
-      message,
-    });
-    summaries.push({
-      adapterKey: 'thebitok',
-      status: 'error',
-      updatedCount: 0,
-      quarantinedCount: 0,
-      message,
-    });
-  }
-
-  return summaries;
+  return [...benchmarkSummaries, ...networkSummaries];
 }
