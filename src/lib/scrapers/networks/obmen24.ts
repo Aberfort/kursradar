@@ -12,9 +12,15 @@ const CITY_ID_MAP: Array<{ citySlug: string; cityId: string }> = [
   { citySlug: 'kyiv', cityId: '004' },
   { citySlug: 'odesa', cityId: '005' },
   { citySlug: 'lviv', cityId: '011' },
+  { citySlug: 'dnipro', cityId: '002' },
   { citySlug: 'cherkasy', cityId: '058' },
+  { citySlug: 'mykolaiv', cityId: '60' },
   { citySlug: 'ivano-frankivsk', cityId: '50' },
+  { citySlug: 'uzhhorod', cityId: '025' },
   { citySlug: 'lutsk', cityId: '0015' },
+  { citySlug: 'kremenchuk', cityId: '0014' },
+  { citySlug: 'kamianske', cityId: '001' },
+  { citySlug: 'kryvyi-rih', cityId: '003' },
 ];
 
 const ISO_TO_CODE: Record<string, CurrencyCode> = {

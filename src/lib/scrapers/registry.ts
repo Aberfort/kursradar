@@ -23,6 +23,8 @@ import { fetchPidGradusnykomRates } from './networks/pid-gradusnykom';
 import { fetchOpankyKharkivRates } from './networks/opanky-kharkiv';
 import { fetchGoverlaRates } from './networks/goverla';
 import { fetchTheBitokRates } from './networks/thebitok';
+import { fetchGarantMoneyRates } from './networks/garant-money';
+import { fetchMoney24Rates } from './networks/money24';
 import { sendAdminAlert } from '@/lib/telegram';
 
 export interface SyncRunSummary {
@@ -226,6 +228,8 @@ export async function runAllSyncAdapters(): Promise<SyncRunSummary[]> {
   const opBranches = byNetwork('opanky-kharkiv');
   const govBranches = byNetwork('goverla');
   const tbBranches = byNetwork('thebitok');
+  const gmBranches = byNetwork('garant-money');
+  const m24Branches = byNetwork('money24');
 
   const networkSummaries = await Promise.all([
     // 4. КИТ Group / Обмінка24
@@ -567,6 +571,55 @@ export async function runAllSyncAdapters(): Promise<SyncRunSummary[]> {
         const tasks: BranchRateUpdateTask[] = [];
         for (const branch of tbBranches) {
           for (const rate of tbRates) {
+            tasks.push({
+              branchId: branch.id,
+              currencyCode: rate.currencyCode,
+              buyRate: rate.buyRate,
+              sellRate: rate.sellRate,
+            });
+          }
+        }
+        return tasks;
+      },
+    }),
+
+    // 18. Garant Money (Київ, Ірпінь — роздріб + опт)
+    runNetworkAdapter({
+      adapterKey: 'garant_money',
+      label: 'Garant Money',
+      branchCount: gmBranches.length,
+      dbLimit,
+      collectTasks: async () => {
+        const gmRates = await fetchGarantMoneyRates();
+        const tasks: BranchRateUpdateTask[] = [];
+        for (const branch of gmBranches) {
+          for (const rate of gmRates.filter((r) => r.citySlug === branch.citySlug)) {
+            tasks.push({
+              branchId: branch.id,
+              currencyCode: rate.currencyCode,
+              buyRate: rate.buyRate,
+              sellRate: rate.sellRate,
+              wholesaleBuyRate: rate.wholesaleBuyRate,
+              wholesaleSellRate: rate.wholesaleSellRate,
+              wholesaleMinAmount: rate.wholesaleMinAmount,
+            });
+          }
+        }
+        return tasks;
+      },
+    }),
+
+    // 19. Money24 (Ужгород, Мукачево, Луцьк — офіційний REST API)
+    runNetworkAdapter({
+      adapterKey: 'money24',
+      label: 'Money24',
+      branchCount: m24Branches.length,
+      dbLimit,
+      collectTasks: async () => {
+        const m24Rates = await fetchMoney24Rates();
+        const tasks: BranchRateUpdateTask[] = [];
+        for (const branch of m24Branches) {
+          for (const rate of m24Rates.filter((r) => r.citySlug === branch.citySlug)) {
             tasks.push({
               branchId: branch.id,
               currencyCode: rate.currencyCode,
