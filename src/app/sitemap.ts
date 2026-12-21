@@ -50,6 +50,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // щоб уникнути однакових часових міток після кожного 30-хвилинного циклу крона.
   const entries: MetadataRoute.Sitemap = [
     { url: `${siteUrl}/` },
+    { url: `${siteUrl}/banks` },
     { url: `${siteUrl}/cities` },
     { url: `${siteUrl}/converter` },
     { url: `${siteUrl}/cross-rates` },

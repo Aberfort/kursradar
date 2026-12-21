@@ -1,12 +1,12 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
-import { ExternalLink, Navigation, X } from 'lucide-react';
+import { Building2, ExternalLink, Navigation, X } from 'lucide-react';
 import type { CurrencyCode } from '@/db/seed-data';
-import type { BranchWithRatesDTO } from '@/lib/data/repository';
+import type { BankBranchDTO, BenchmarkDTO, BranchWithRatesDTO } from '@/lib/data/repository';
 import { formatDistance, formatFreshnessUk, isBranchOpenNow } from '@/lib/geo';
 import { trackBranchEvent } from '@/lib/analytics-client';
 import { formatRate } from '@/lib/utils';
@@ -28,6 +28,8 @@ interface ExchangeMapProps {
   selectedBranchId: number | null;
   onSelectBranch: (branchId: number | null) => void;
   userLocation: { lat: number; lng: number } | null;
+  bankBranches?: BankBranchDTO[];
+  benchmarks?: BenchmarkDTO[];
 }
 
 const OPENFREEMAP_DARK_STYLE = 'https://tiles.openfreemap.org/styles/dark';
@@ -77,11 +79,16 @@ export function ExchangeMap({
   selectedBranchId,
   onSelectBranch,
   userLocation,
+  bankBranches = [],
+  benchmarks = [],
 }: ExchangeMapProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
   const markersRef = useRef<maplibregl.Marker[]>([]);
+  const bankMarkersRef = useRef<maplibregl.Marker[]>([]);
   const userMarkerRef = useRef<maplibregl.Marker | null>(null);
+  const [showBanks, setShowBanks] = useState(false);
+  const [selectedBankBranch, setSelectedBankBranch] = useState<BankBranchDTO | null>(null);
 
   const validItems = items.filter(
     (item) =>
@@ -247,6 +254,46 @@ export function ExchangeMap({
     }
   }, [userLocation]);
 
+  // Шар банківських відділень (вмикається перемикачем "+ Банки")
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+
+    bankMarkersRef.current.forEach((m) => m.remove());
+    bankMarkersRef.current = [];
+
+    if (!showBanks || bankBranches.length === 0) return;
+
+    for (const b of bankBranches) {
+      if (!Number.isFinite(b.lat) || !Number.isFinite(b.lng)) continue;
+      const isSelected = selectedBankBranch?.id === b.id;
+      const el = document.createElement('button');
+      el.type = 'button';
+      el.title = `${b.bankName} — ${b.addressUk}`;
+      el.className = isSelected
+        ? 'rounded-md border border-sky-400 bg-sky-500 px-2 py-0.5 font-mono text-[10px] font-bold text-slate-950 shadow-md cursor-pointer'
+        : 'rounded-md border border-sky-400/70 bg-kr-bg px-1.5 py-0.5 font-mono text-[10px] font-semibold text-sky-300 shadow-sm hover:border-sky-300 cursor-pointer';
+      el.textContent =
+        b.bankKey === 'privatbank'
+          ? 'Приват'
+          : b.bankKey === 'raiffeisen'
+            ? 'Райф'
+            : b.bankKey === 'pumb'
+              ? 'ПУМБ'
+              : 'ОТП';
+      el.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        onSelectBranch(null);
+        setSelectedBankBranch(b);
+      });
+
+      const marker = new maplibregl.Marker({ element: el })
+        .setLngLat([b.lng, b.lat])
+        .addTo(map);
+      bankMarkersRef.current.push(marker);
+    }
+  }, [showBanks, bankBranches, selectedBankBranch, onSelectBranch]);
+
   const selectedItem = validItems.find((i) => i.branch.id === selectedBranchId) ?? null;
 
   if (validItems.length === 0) {
@@ -257,13 +304,100 @@ export function ExchangeMap({
     <div className="relative h-full min-h-[480px] w-full overflow-hidden border border-kr-border bg-kr-surface">
       <div ref={containerRef} className="h-full w-full" />
 
-      {/* Top overlay legend — плоский термінальний шильдик без blur */}
-      <div className="pointer-events-none absolute top-3 left-3 flex flex-wrap gap-1.5">
-        <span className="inline-flex items-center gap-1.5 rounded-md border border-kr-border bg-kr-bg px-2.5 py-1 font-mono text-[11px] font-semibold text-kr-text">
+      {/* Top overlay legend + bank layer toggle */}
+      <div className="absolute top-3 left-3 z-20 flex flex-wrap items-center gap-1.5">
+        <span className="pointer-events-none inline-flex items-center gap-1.5 rounded-md border border-kr-border bg-kr-bg px-2.5 py-1 font-mono text-[11px] font-semibold text-kr-text">
           <span className="text-kr-accent">◎</span>
-          {currencyCode} • {validItems.length} точок • кільця 1 / 3 / 5 км
+          {currencyCode} • {validItems.length} обмінників
         </span>
+        {bankBranches.length > 0 && (
+          <button
+            type="button"
+            onClick={() => {
+              setShowBanks((prev) => {
+                if (prev) setSelectedBankBranch(null);
+                return !prev;
+              });
+            }}
+            className={`inline-flex cursor-pointer items-center gap-1 rounded-md border px-2.5 py-1 font-mono text-[11px] font-semibold transition ${
+              showBanks
+                ? 'border-sky-400 bg-sky-500/20 text-sky-200'
+                : 'border-kr-border bg-kr-bg text-kr-muted hover:border-sky-400/60 hover:text-kr-text'
+            }`}
+          >
+            <Building2 className="h-3 w-3" />
+            {showBanks ? `Банки (${bankBranches.length})` : `+ Банки (${bankBranches.length})`}
+          </button>
+        )}
       </div>
+
+      {/* Selected bank branch panel */}
+      {!selectedItem && selectedBankBranch && (
+        <div className="absolute right-3 bottom-3 left-3 z-30 rounded-md border border-sky-400/50 bg-kr-surface p-4 text-kr-text">
+          {(() => {
+            const bankRate = benchmarks.find(
+              (b) => b.providerKey === selectedBankBranch.bankKey && b.currencyCode === currencyCode
+            );
+            const gmapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${selectedBankBranch.lat},${selectedBankBranch.lng}`;
+            return (
+              <div>
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1.5 text-xs font-semibold text-sky-300">
+                      <Building2 className="h-3.5 w-3.5" />
+                      {selectedBankBranch.bankName} (відділення банку)
+                    </div>
+                    <p className="mt-0.5 truncate text-sm font-bold text-kr-text">
+                      {selectedBankBranch.addressUk}
+                    </p>
+                    {selectedBankBranch.workingHours && (
+                      <p className="mt-0.5 font-mono text-[11px] text-kr-muted">
+                        {selectedBankBranch.workingHours}
+                      </p>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedBankBranch(null)}
+                    className="cursor-pointer rounded-md p-1 text-kr-muted hover:bg-kr-surface-hover hover:text-kr-text"
+                    aria-label="Закрити"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
+
+                {bankRate && (
+                  <div className="mt-3 flex items-center justify-between border-y border-kr-border py-2 font-mono text-xs tabular-nums">
+                    <span className="text-kr-muted">Курс каси ({currencyCode}):</span>
+                    <span className="font-bold text-kr-text">
+                      {formatRate(bankRate.buyRate)} / {formatRate(bankRate.sellRate)} ₴
+                    </span>
+                  </div>
+                )}
+
+                <div className="mt-3 flex items-center gap-2">
+                  <a
+                    href={gmapsUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-md bg-kr-accent px-3 py-2 text-xs font-bold text-kr-accent-ink transition hover:opacity-90"
+                  >
+                    <Navigation className="h-3.5 w-3.5" />
+                    Маршрут
+                  </a>
+                  <Link
+                    href="/banks"
+                    className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-md border border-kr-border bg-kr-bg px-3 py-2 text-xs font-semibold text-kr-text transition hover:border-kr-text"
+                  >
+                    Усі банки
+                    <ExternalLink className="h-3.5 w-3.5" />
+                  </Link>
+                </div>
+              </div>
+            );
+          })()}
+        </div>
+      )}
 
       {/* Selected branch panel — плоска панель без blur */}
       {selectedItem && (

@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { setRequestLocale } from 'next-intl/server';
 import { ARTICLE_CATEGORIES, getPublishedArticles } from '@/lib/data/articles';
 import { getLatestApprovedReviews } from '@/lib/data/reviews';
-import { getBenchmarks, getCurrencies } from '@/lib/data/repository';
+import { getAllBankBranches, getBenchmarks, getCurrencies } from '@/lib/data/repository';
 import { getCityMarketSummaries } from '@/lib/data/city-summaries';
 import { DEFAULT_ROBOTS } from '@/lib/seo';
 import { RadarCrosshair } from '@/components/brand/KursRadarLogo';
@@ -11,6 +11,7 @@ import { HeroInstantConverter } from '@/components/home/HeroInstantConverter';
 import { HeroCityQuickJump } from '@/components/home/HeroCityQuickJump';
 import { CityMatrixSection } from '@/components/home/CityMatrixSection';
 import { MarketAdvantageBar } from '@/components/home/MarketAdvantageBar';
+import { BanksSummaryBlock } from '@/components/banks/BanksSummaryBlock';
 
 export const revalidate = 300;
 
@@ -28,14 +29,27 @@ export default async function HomePage({
 }) {
   const { locale } = await params;
   setRequestLocale(locale);
-  const [{ cities, summaries, branchesByCity }, currencies, benchmarks, latestNews, latestReviews] =
-    await Promise.all([
-      getCityMarketSummaries(),
-      getCurrencies(),
-      getBenchmarks(),
-      getPublishedArticles().catch(() => []),
-      getLatestApprovedReviews(3).catch(() => []),
-    ]);
+  const [
+    { cities, summaries, branchesByCity },
+    currencies,
+    benchmarks,
+    latestNews,
+    latestReviews,
+    allBankBranches,
+  ] = await Promise.all([
+    getCityMarketSummaries(),
+    getCurrencies(),
+    getBenchmarks(),
+    getPublishedArticles().catch(() => []),
+    getLatestApprovedReviews(3).catch(() => []),
+    getAllBankBranches().catch(() => []),
+  ]);
+
+  const kyivSummary = summaries.find((s) => s.city.slug === 'kyiv');
+  const bestExchangerUsd =
+    kyivSummary?.bestUsdBuy && kyivSummary?.bestUsdSell
+      ? { buy: kyivSummary.bestUsdBuy, sell: kyivSummary.bestUsdSell }
+      : null;
 
   const totalBranches = cities.reduce((acc, c) => acc + c.branchCount, 0);
   const nbuUsd = benchmarks.find((b) => b.providerKey === 'nbu' && b.currencyCode === 'USD');
@@ -124,6 +138,13 @@ export default async function HomePage({
         currencies={currencies}
         initialLimit={6}
         showSortControls={false}
+      />
+
+      {/* Official Bank Rates Summary */}
+      <BanksSummaryBlock
+        benchmarks={benchmarks}
+        bankBranchCount={allBankBranches.length}
+        bestExchangerUsd={bestExchangerUsd}
       />
 
       {/* Latest Market News — відкриті рядки на лінійках */}

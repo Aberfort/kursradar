@@ -8,7 +8,14 @@ import {
 type CurrencyCode = Parameters<typeof updateBranchRate>[0]['currencyCode'];
 type BenchmarkRates = Parameters<typeof upsertBenchmarks>[0];
 import { fetchNbuOfficialRates } from './nbu';
-import { fetchMonobankRates, fetchPrivatBankCashRates } from './banks';
+import {
+  fetchMonobankRates,
+  fetchOtpBankCashRates,
+  fetchPrivatBankCardRates,
+  fetchPrivatBankCashRates,
+  fetchPumbCashRates,
+  fetchRaiffeisenRates,
+} from './banks';
 import { fetchKytGroupRates } from './networks/kyt-group';
 import { fetchNamomenteRates } from './networks/namomente';
 import { fetchXChangeRates } from './networks/x-change';
@@ -181,7 +188,7 @@ async function runNetworkAdapter(params: {
 }
 
 export async function runAllSyncAdapters(): Promise<SyncRunSummary[]> {
-  // Фаза 1: Бенчмарки (НБУ, ПриватБанк, Monobank) паралельно — потрібні ДО антифроду відділень
+  // Фаза 1: Бенчмарки та офіційні банки (НБУ, ПриватБанк, Monobank, ПУМБ, Райффайзен, ОТП) паралельно
   const benchmarkSummaries = await Promise.all([
     runBenchmarkAdapter({
       adapterKey: 'nbu_official',
@@ -191,13 +198,33 @@ export async function runAllSyncAdapters(): Promise<SyncRunSummary[]> {
     }),
     runBenchmarkAdapter({
       adapterKey: 'privatbank_cash',
-      label: 'ПриватБанку',
+      label: 'ПриватБанку (готівка)',
       fetchFn: fetchPrivatBankCashRates,
+    }),
+    runBenchmarkAdapter({
+      adapterKey: 'privatbank_card',
+      label: 'ПриватБанку (картка)',
+      fetchFn: fetchPrivatBankCardRates,
     }),
     runBenchmarkAdapter({
       adapterKey: 'monobank_card',
       label: 'Monobank',
       fetchFn: fetchMonobankRates,
+    }),
+    runBenchmarkAdapter({
+      adapterKey: 'pumb_cash',
+      label: 'ПУМБ (готівка)',
+      fetchFn: fetchPumbCashRates,
+    }),
+    runBenchmarkAdapter({
+      adapterKey: 'raiffeisen_bank',
+      label: 'Райффайзен Банку',
+      fetchFn: fetchRaiffeisenRates,
+    }),
+    runBenchmarkAdapter({
+      adapterKey: 'otpbank_cash',
+      label: 'ОТП Банку (готівка)',
+      fetchFn: fetchOtpBankCashRates,
     }),
   ]);
 

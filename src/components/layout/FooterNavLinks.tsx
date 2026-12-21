@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
 const FOOTER_LINKS = [
+  { href: '/banks', label: 'Курс у банках' },
   { href: '/news', label: 'Новини' },
   { href: '/converter', label: 'Конвертер' },
   { href: '/cross-rates', label: 'Крос-курси' },

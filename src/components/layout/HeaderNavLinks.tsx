@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
 const NAV_ITEMS = [
+  { href: '/banks', label: 'Банки' },
   { href: '/converter', label: 'Конвертер' },
   { href: '/cross-rates', label: 'Крос-курси' },
   { href: '/old-dollars', label: 'Старі купюри', desktopOnly: true },

@@ -3,6 +3,7 @@ import { randomBytes } from 'node:crypto';
 import { getDb } from '@/db';
 import {
   analyticsEvents,
+  bankBranches,
   benchmarkRates,
   bookings,
   branches,
@@ -2060,4 +2061,70 @@ export async function respondToBooking(
     .where(and(eq(bookings.code, current.code), eq(bookings.status, 'pending')));
 
   return { booking: await loadBookingRow(code), changed: true };
+}
+
+export interface BankBranchDTO {
+  id: number;
+  bankKey: string;
+  bankName: string;
+  citySlug: string;
+  cityNameUk: string;
+  addressUk: string;
+  lat: number;
+  lng: number;
+  workingHours: string | null;
+}
+
+export async function getBankBranchesForCity(citySlug: string): Promise<BankBranchDTO[]> {
+  const db = getDb();
+  if (!db) return [];
+
+  try {
+    const rows = await db
+      .select({
+        id: bankBranches.id,
+        bankKey: bankBranches.bankKey,
+        bankName: bankBranches.bankName,
+        citySlug: cities.slug,
+        cityNameUk: cities.nameUk,
+        addressUk: bankBranches.addressUk,
+        lat: bankBranches.lat,
+        lng: bankBranches.lng,
+        workingHours: bankBranches.workingHours,
+      })
+      .from(bankBranches)
+      .innerJoin(cities, eq(cities.id, bankBranches.cityId))
+      .where(and(eq(cities.slug, citySlug), eq(bankBranches.isActive, true)));
+
+    return rows;
+  } catch {
+    return [];
+  }
+}
+
+export async function getAllBankBranches(): Promise<BankBranchDTO[]> {
+  const db = getDb();
+  if (!db) return [];
+
+  try {
+    const rows = await db
+      .select({
+        id: bankBranches.id,
+        bankKey: bankBranches.bankKey,
+        bankName: bankBranches.bankName,
+        citySlug: cities.slug,
+        cityNameUk: cities.nameUk,
+        addressUk: bankBranches.addressUk,
+        lat: bankBranches.lat,
+        lng: bankBranches.lng,
+        workingHours: bankBranches.workingHours,
+      })
+      .from(bankBranches)
+      .innerJoin(cities, eq(cities.id, bankBranches.cityId))
+      .where(eq(bankBranches.isActive, true));
+
+    return rows;
+  } catch {
+    return [];
+  }
 }

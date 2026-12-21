@@ -1,12 +1,13 @@
 import Link from 'next/link';
 import { ChevronRight } from 'lucide-react';
 import type { CurrencyCode } from '@/db/seed-data';
-import type {
- BenchmarkDTO,
- BranchWithRatesDTO,
- CityDTO,
- CurrencyDTO,
- DistrictDTO,
+import {
+  getBankBranchesForCity,
+  type BenchmarkDTO,
+  type BranchWithRatesDTO,
+  type CityDTO,
+  type CurrencyDTO,
+  type DistrictDTO,
 } from '@/lib/data/repository';
 import { CityExchangeExplorer } from './CityExchangeExplorer';
 import { CitySeoInsights } from './CitySeoInsights';
@@ -22,7 +23,7 @@ interface CityPageShellProps {
  benchmarks: BenchmarkDTO[];
 }
 
-export function CityPageShell({
+export async function CityPageShell({
  city,
  districts,
  activeDistrict,
@@ -31,6 +32,7 @@ export function CityPageShell({
  branches,
  benchmarks,
 }: CityPageShellProps) {
+ const bankBranches = await getBankBranchesForCity(city.slug).catch(() => []);
  const siteUrl = (
  process.env.NEXT_PUBLIC_SITE_URL || 'https://kursradar.com.ua'
  ).replace(/\/$/, '');
@@ -142,6 +144,7 @@ export function CityPageShell({
  initialCurrency={activeCurrency.code as CurrencyCode}
  initialBranches={branches}
  benchmarks={benchmarks}
+ bankBranches={bankBranches}
  />
 
  <RateHistorySection

@@ -153,7 +153,7 @@ export const benchmarkRates = pgTable(
   'benchmark_rates',
   {
     id: serial('id').primaryKey(),
-    providerKey: text('provider_key').notNull(), // 'nbu' | 'privatbank' | 'monobank'
+    providerKey: text('provider_key').notNull(), // 'nbu' | 'privatbank' | 'privatbank_card' | 'monobank' | 'pumb' | 'raiffeisen' | 'raiffeisen_card' | 'otpbank'
     providerName: text('provider_name').notNull(),
     currencyCode: text('currency_code')
       .notNull()
@@ -167,6 +167,33 @@ export const benchmarkRates = pgTable(
       table.providerKey,
       table.currencyCode
     ),
+  ]
+);
+
+/**
+ * Окрема таблиця офіційних відділень банків (ПриватБанк, ПУМБ, Райффайзен, ОТП).
+ * Зберігається окремо від обмінників, щоб не спотворювати медіани та антифрод ринку готівки.
+ */
+export const bankBranches = pgTable(
+  'bank_branches',
+  {
+    id: serial('id').primaryKey(),
+    bankKey: text('bank_key').notNull(), // 'privatbank' | 'pumb' | 'raiffeisen' | 'otpbank'
+    bankName: text('bank_name').notNull(),
+    cityId: integer('city_id')
+      .notNull()
+      .references(() => cities.id, { onDelete: 'cascade' }),
+    osmId: text('osm_id').notNull().unique(),
+    addressUk: text('address_uk').notNull(),
+    lat: doublePrecision('lat').notNull(),
+    lng: doublePrecision('lng').notNull(),
+    workingHours: text('working_hours'),
+    isActive: boolean('is_active').notNull().default(true),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    index('bank_branches_city_idx').on(table.cityId),
+    index('bank_branches_bank_key_idx').on(table.bankKey),
   ]
 );
 

@@ -25,6 +25,7 @@ import {
 } from 'lucide-react';
 import type { CurrencyCode } from '@/db/seed-data';
 import type {
+ BankBranchDTO,
  BenchmarkDTO,
  BranchWithRatesDTO,
  CityDTO,
@@ -62,6 +63,7 @@ interface CityExchangeExplorerProps {
  initialCurrency: CurrencyCode;
  initialBranches: BranchWithRatesDTO[];
  benchmarks: BenchmarkDTO[];
+ bankBranches?: BankBranchDTO[];
 }
 
 type SortMode = 'best' | 'nearest' | 'optimal';
@@ -78,6 +80,7 @@ export function CityExchangeExplorer({
  initialCurrency,
  initialBranches,
  benchmarks,
+ bankBranches = [],
 }: CityExchangeExplorerProps) {
  const [currency, setCurrency] = useState<CurrencyCode>(initialCurrency);
  const [operation, setOperation] = useState<'buy' | 'sell'>('buy');
@@ -1220,6 +1223,8 @@ export function CityExchangeExplorer({
  selectedBranchId={selectedBranchId}
  onSelectBranch={setSelectedBranchId}
  userLocation={userLocation}
+ bankBranches={bankBranches}
+ benchmarks={benchmarks}
  />
  </div>
  </div>
