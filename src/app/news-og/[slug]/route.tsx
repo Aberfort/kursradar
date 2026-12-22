@@ -285,7 +285,7 @@ export async function GET(
                   />
                 ))}
               </div>
-              <span style={{ fontSize: 14, color: '#9BA8A2' }}>20 міст України</span>
+              <span style={{ fontSize: 14, color: '#9BA8A2' }}>30 міст України</span>
             </div>
           </div>
 

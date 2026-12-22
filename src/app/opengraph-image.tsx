@@ -64,7 +64,7 @@ export default function OpenGraphImage() {
             Найближчі обмінники з чесним курсом валют на карті
           </div>
           <div style={{ fontSize: 24, color: '#C8F169', fontWeight: 600 }}>
-            20 міст України — USD, EUR, PLN, GBP, CHF (Роздріб та Опт)
+            30 міст України — USD, EUR, PLN, GBP, CHF (Роздріб та Опт)
           </div>
         </div>
 

@@ -13,25 +13,39 @@ declare global {
   }
 }
 
-function loadGoogleAnalytics(tagId: string) {
+function ensureGoogleAnalyticsLoaded(tagId: string, initialConsent: ConsentState) {
   if (typeof window === 'undefined' || !tagId) return;
-  if (document.getElementById('kursradar-ga4-script')) return;
 
   const isGtm = tagId.toUpperCase().startsWith('GTM-');
   const dataLayer = (window.dataLayer = window.dataLayer || []);
-  if (isGtm) {
-    dataLayer.push({ 'gtm.start': Date.now(), event: 'gtm.js' });
-  }
-  window.gtag = function gtag() {
-    // Google gtag.js / gtm.js очікує саме об'єкт Arguments, а не звичайний масив
-    // eslint-disable-next-line prefer-rest-params
-    dataLayer.push(arguments);
-  } as (...args: unknown[]) => void;
 
-  window.gtag('js', new Date());
-  if (!isGtm) {
-    window.gtag('config', tagId, { anonymize_ip: true });
+  if (!window.gtag) {
+    window.gtag = function gtag() {
+      // Google gtag.js / gtm.js очікує саме об'єкт Arguments, а не звичайний масив
+      // eslint-disable-next-line prefer-rest-params
+      dataLayer.push(arguments);
+    } as (...args: unknown[]) => void;
+
+    // Google Consent Mode v2: базовий стан до вибору користувача
+    window.gtag('consent', 'default', {
+      ad_storage: 'denied',
+      ad_user_data: 'denied',
+      ad_personalization: 'denied',
+      analytics_storage: initialConsent === 'granted' ? 'granted' : 'denied',
+      wait_for_update: 500,
+    });
+    window.gtag('set', 'url_passthrough', true);
+    window.gtag('set', 'ads_data_redaction', true);
+
+    if (isGtm) {
+      dataLayer.push({ 'gtm.start': Date.now(), event: 'gtm.js' });
+    } else {
+      window.gtag('js', new Date());
+      window.gtag('config', tagId, { anonymize_ip: true });
+    }
   }
+
+  if (document.getElementById('kursradar-ga4-script')) return;
 
   const script = document.createElement('script');
   script.id = 'kursradar-ga4-script';
@@ -42,6 +56,16 @@ function loadGoogleAnalytics(tagId: string) {
   document.head.appendChild(script);
 }
 
+function updateGoogleConsent(choice: ConsentState) {
+  if (typeof window === 'undefined' || typeof window.gtag !== 'function') return;
+  window.gtag('consent', 'update', {
+    ad_storage: 'denied',
+    ad_user_data: 'denied',
+    ad_personalization: 'denied',
+    analytics_storage: choice === 'granted' ? 'granted' : 'denied',
+  });
+}
+
 export function GoogleAnalyticsConsent({ gaId }: { gaId?: string }) {
   const [mounted, setMounted] = useState(false);
   const [consent, setConsent] = useState<ConsentState | null>(null);
@@ -49,16 +73,19 @@ export function GoogleAnalyticsConsent({ gaId }: { gaId?: string }) {
 
   useEffect(() => {
     setMounted(true);
+    let savedChoice: ConsentState | null = null;
     try {
       const saved = localStorage.getItem(CONSENT_KEY);
       if (saved === 'granted' || saved === 'denied') {
+        savedChoice = saved;
         setConsent(saved);
-        if (saved === 'granted' && gaId) {
-          loadGoogleAnalytics(gaId);
-        }
       }
     } catch {
       // Ignore storage errors
+    }
+
+    if (gaId) {
+      ensureGoogleAnalyticsLoaded(gaId, savedChoice ?? 'denied');
     }
 
     const onOpen = () => setForceOpen(true);
@@ -74,8 +101,9 @@ export function GoogleAnalyticsConsent({ gaId }: { gaId?: string }) {
     } catch {
       // Ignore storage errors
     }
-    if (choice === 'granted' && gaId) {
-      loadGoogleAnalytics(gaId);
+    if (gaId) {
+      ensureGoogleAnalyticsLoaded(gaId, choice);
+      updateGoogleConsent(choice);
     }
   };
 
@@ -92,8 +120,8 @@ export function GoogleAnalyticsConsent({ gaId }: { gaId?: string }) {
         Cookies та аналітика
       </p>
       <p className="mt-1.5 text-xs leading-relaxed text-kr-muted">
-        Ми використовуємо Google Analytics 4 лише після вашої згоди, щоб покращувати швидкість і
-        покриття міст. Детальніше — у{' '}
+        Ми використовуємо Google Analytics 4 у режимі Consent Mode v2: до вашої згоди передаються
+        лише анонімні технічні сигнали без cookies. Детальніше — у{' '}
         <Link href="/privacy" className="text-kr-text underline hover:text-kr-accent">
           Політиці конфіденційності
         </Link>

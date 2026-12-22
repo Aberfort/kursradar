@@ -92,9 +92,29 @@ export function SiteFooter({ cities }: SiteFooterProps) {
 
           <div className="md:col-span-4">
             <p className="font-mono text-[11px] font-semibold uppercase tracking-widest text-kr-text">
+              Конвертер валют
+            </p>
+            <div className="mt-3 flex flex-wrap gap-1.5 text-xs">
+              {[
+                { href: '/converter/usd-to-uah', label: '1 USD в грн' },
+                { href: '/converter/eur-to-uah', label: '1 EUR в грн' },
+                { href: '/converter/pln-to-uah', label: '1 PLN в грн' },
+                { href: '/converter/gbp-to-uah', label: '1 GBP в грн' },
+                { href: '/converter/chf-to-uah', label: '1 CHF в грн' },
+              ].map((item) => (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className="rounded-md border border-kr-border bg-kr-bg px-2.5 py-1 font-mono text-[11px] font-medium text-kr-text transition hover:border-kr-accent hover:text-kr-accent"
+                >
+                  {item.label}
+                </Link>
+              ))}
+            </div>
+            <p className="mt-5 font-mono text-[11px] font-semibold uppercase tracking-widest text-kr-text">
               Правовий статус
             </p>
-            <p className="mt-3 text-xs leading-relaxed text-kr-muted">
+            <p className="mt-2 text-xs leading-relaxed text-kr-muted">
               Сервіс має інформаційно-довідковий характер, не є фінансовою установою та не
               здійснює валютно-обмінних операцій. Курси встановлюються безпосередньо
               ліцензованими НБУ установами та можуть змінюватися протягом дня.

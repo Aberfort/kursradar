@@ -184,7 +184,7 @@ function pickTopicCta(text: string): CtaDestination {
   }
   return {
     url: 'https://kursradar.com.ua',
-    anchorText: 'Актуальні курси валют та карта обмінників у 20 містах України →',
+    anchorText: 'Актуальні курси валют та карта обмінників у 30 містах України →',
     buttonText: '🗺 Відкрити карту курсів',
     topicEmoji: '📌',
   };

@@ -212,7 +212,7 @@ export async function runDigestPublish(options?: {
       ? `\n💶 <b>Готівковий EUR (Київ):</b> ${formatRate(kyiv.bestEurBuy)} / ${formatRate(kyiv.bestEurSell)} ₴`
       : '',
     '',
-    '🗺 <a href="https://kursradar.com.ua">Усі 20 міст, карта поруч та індекс актуальності →</a>',
+    '🗺 <a href="https://kursradar.com.ua">Усі 30 міст, карта поруч та індекс актуальності →</a>',
   ].filter((l, i, arr) => !(l === '' && (i === 0 || arr[i - 1] === '')));
 
   const [tgResult, threadsResult] = await Promise.all([

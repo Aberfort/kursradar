@@ -303,7 +303,7 @@ export function formatDigestThreadsConversation(params: {
   }
 
   const replyText = [
-    'Жива карта легальних обмінників (роздріб + опт) по 20 містах України:',
+    'Жива карта легальних обмінників (роздріб + опт) по 30 містах України:',
     'https://kursradar.com.ua',
     '',
     'Оперативні зведення в Telegram: @kursradar_ua',

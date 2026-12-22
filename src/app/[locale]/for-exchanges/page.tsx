@@ -43,7 +43,7 @@ export default async function ForExchangesPage({
  <span className="text-kr-accent">Додайте касу безкоштовно</span>
  </h1>
  <p className="mt-3 max-w-2xl text-sm leading-relaxed text-kr-muted sm:text-base">
- КурсРадар об’єднує реальні готівкові курси по 20 містах України. Ми{' '}
+ КурсРадар об’єднує реальні готівкові курси по 30 містах України. Ми{' '}
  <strong className="text-white">не продаємо перше місце у видачі</strong> —
  сортування завжди чесне за курсом, тому користувачі довіряють нашим цифрам.
  </p>

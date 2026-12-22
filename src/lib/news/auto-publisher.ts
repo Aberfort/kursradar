@@ -463,7 +463,7 @@ async function getLiveMarketSnapshot(): Promise<LiveMarketSnapshot> {
     topCities,
     marketLine:
       marketLineParts.join(' | ') ||
-      'Моніторинг готівкових курсів у 20 містах України — kursradar.com.ua',
+      'Моніторинг готівкових курсів у 30 містах України — kursradar.com.ua',
   };
 }
 

@@ -86,7 +86,7 @@ const SECTION_META: Record<AdminSection, { title: string; subtitle: string }> = 
   },
   branches: {
     title: 'Управління відділеннями',
-    subtitle: 'Пошук, фільтрація по 20 містах, верифікація та додавання нових кас',
+    subtitle: 'Пошук, фільтрація по 30 містах, верифікація та додавання нових кас',
   },
   analytics: {
     title: 'Аналітика лідів',
