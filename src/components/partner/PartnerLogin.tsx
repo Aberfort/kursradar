@@ -37,28 +37,24 @@ export function PartnerLogin() {
   }
 
   return (
-    <div className="mx-auto my-8 max-w-md overflow-hidden rounded-[28px] border border-[#E4E2D9] bg-white shadow-xl">
-      <div className="relative overflow-hidden bg-[#0E1A16] px-7 py-7 text-[#F6F5F0]">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -top-16 -right-16 h-44 w-44 rounded-full bg-[#C8F169]/12 blur-2xl"
-        />
-        <div className="relative flex items-center gap-3">
-          <KursRadarLogo className="h-10 w-10 rounded-xl ring-1 ring-white/10" />
+    <div className="mx-auto my-8 max-w-md overflow-hidden rounded-md border border-kr-border bg-kr-surface">
+      <div className="border-b border-kr-border bg-kr-bg px-7 py-7 text-kr-text">
+        <div className="flex items-center gap-3">
+          <KursRadarLogo className="h-10 w-10" />
           <div>
-            <span className="block font-mono text-[10px] font-bold uppercase tracking-widest text-[#C8F169]">
+            <span className="block font-mono text-[10px] font-bold uppercase tracking-widest text-kr-accent">
               Partner Console
             </span>
-            <h1 className="text-xl font-extrabold tracking-tight text-white">
+            <h1 className="text-xl font-extrabold tracking-tight text-kr-text">
               Кабінет мережі обмінників
             </h1>
           </div>
         </div>
-        <p className="relative mt-3 text-xs leading-relaxed text-[#9BA8A2]">
+        <p className="mt-3 text-xs leading-relaxed text-kr-muted">
           Керуйте запитами курсу, котируваннями, касирами в Telegram та публікаціями. Для
           отримання доступу напишіть на{' '}
           <a
-            className="font-semibold text-[#C8F169] underline underline-offset-2"
+            className="font-semibold text-kr-accent underline underline-offset-2"
             href={`mailto:${CONTACT_EMAIL}`}
           >
             {CONTACT_EMAIL}
@@ -69,7 +65,7 @@ export function PartnerLogin() {
 
       <form onSubmit={submit} className="space-y-4 p-7">
         <div>
-          <label className="block text-xs font-bold text-[#3F4A45]">Email</label>
+          <label className="block text-xs font-bold text-kr-muted">Email</label>
           <input
             type="email"
             required
@@ -77,29 +73,29 @@ export function PartnerLogin() {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             autoComplete="username"
-            className="mt-1.5 w-full rounded-xl border border-[#E4E2D9] bg-[#F6F5F0] px-3.5 py-2.5 text-sm text-[#0E1A16] outline-none focus:border-[#0E1A16] focus:bg-white"
+            className="mt-1.5 w-full rounded-md border border-kr-border bg-kr-bg px-3.5 py-2.5 text-sm text-kr-text outline-none focus:border-kr-accent"
           />
         </div>
         <div>
-          <label className="block text-xs font-bold text-[#3F4A45]">Пароль</label>
+          <label className="block text-xs font-bold text-kr-muted">Пароль</label>
           <input
             type="password"
             required
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             autoComplete="current-password"
-            className="mt-1.5 w-full rounded-xl border border-[#E4E2D9] bg-[#F6F5F0] px-3.5 py-2.5 text-sm text-[#0E1A16] outline-none focus:border-[#0E1A16] focus:bg-white"
+            className="mt-1.5 w-full rounded-md border border-kr-border bg-kr-bg px-3.5 py-2.5 text-sm text-kr-text outline-none focus:border-kr-accent"
           />
         </div>
         {error && (
-          <p className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700">
+          <p className="rounded-md border border-kr-danger/40 bg-kr-danger/10 px-3 py-2 text-xs font-semibold text-kr-danger">
             {error}
           </p>
         )}
         <button
           type="submit"
           disabled={loading}
-          className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#0E1A16] py-3 text-sm font-extrabold text-[#C8F169] transition hover:bg-[#13231E] disabled:opacity-60"
+          className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-md bg-kr-accent py-3 text-sm font-extrabold text-kr-accent-ink transition hover:opacity-90 disabled:opacity-60"
         >
           {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <LogIn className="h-4 w-4" />}
           Увійти в кабінет

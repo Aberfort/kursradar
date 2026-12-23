@@ -108,6 +108,7 @@ export const branches = pgTable(
   (table) => [
     index('branches_city_idx').on(table.cityId),
     index('branches_district_idx').on(table.districtId),
+    index('branches_network_idx').on(table.networkId),
     index('branches_location_gist_idx').using('gist', table.location),
   ]
 );
@@ -222,17 +223,25 @@ export const syncLogs = pgTable('sync_logs', {
   quarantinedCount: integer('quarantined_count').notNull().default(0),
   message: text('message'),
   executedAt: timestamp('executed_at', { withTimezone: true }).defaultNow().notNull(),
-});
+  },
+  (table) => [
+    index('sync_logs_adapter_executed_idx').on(table.adapterKey, table.executedAt),
+  ]
+);
 
-export const analyticsEvents = pgTable('analytics_events', {
-  id: serial('id').primaryKey(),
-  branchId: integer('branch_id').references(() => branches.id, {
-    onDelete: 'set null',
-  }),
-  eventType: text('event_type').notNull(), // 'open_route' | 'reveal_phone' | 'view_branch'
-  citySlug: text('city_slug'),
-  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
-});
+export const analyticsEvents = pgTable(
+  'analytics_events',
+  {
+    id: serial('id').primaryKey(),
+    branchId: integer('branch_id').references(() => branches.id, {
+      onDelete: 'set null',
+    }),
+    eventType: text('event_type').notNull(), // 'open_route' | 'reveal_phone' | 'view_branch'
+    citySlug: text('city_slug'),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [index('analytics_events_created_idx').on(table.createdAt)]
+);
 
 export const rateAlerts = pgTable(
   'rate_alerts',

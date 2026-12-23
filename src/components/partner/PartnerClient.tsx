@@ -57,10 +57,10 @@ const SECTION_META: Record<PartnerSection, { title: string; subtitle: string }> 
 };
 
 const STATUS_LABEL: Record<string, { text: string; cls: string }> = {
-  pending: { text: 'Очікує', cls: 'bg-amber-500/15 text-amber-800' },
-  confirmed: { text: 'Підтверджено', cls: 'bg-[#0F4C3A]/12 text-[#0F4C3A]' },
-  declined: { text: 'Відхилено', cls: 'bg-rose-500/12 text-rose-700' },
-  expired: { text: 'Минуло', cls: 'bg-[#EFECE3] text-[#5A6560]' },
+  pending: { text: 'Очікує', cls: 'bg-amber-500/15 text-amber-300' },
+  confirmed: { text: 'Підтверджено', cls: 'bg-kr-accent/15 text-kr-accent' },
+  declined: { text: 'Відхилено', cls: 'bg-kr-danger/15 text-kr-danger' },
+  expired: { text: 'Минуло', cls: 'bg-kr-bg text-kr-muted' },
 };
 
 const CURRENCIES = ['USD', 'EUR', 'PLN', 'GBP', 'CHF'];
@@ -198,10 +198,10 @@ export function PartnerClient({ data, initialArticles, cities }: PartnerClientPr
   ];
 
   const inputCls =
-    'w-full rounded-xl border border-[#E4E2D9] bg-[#F6F5F0] px-3 py-2 text-xs text-[#0E1A16] outline-none transition focus:border-[#0E1A16] focus:bg-white';
+    'w-full rounded-xl border border-kr-border bg-kr-bg px-3 py-2 text-xs text-kr-text outline-none transition focus:border-kr-accent focus:bg-kr-bg';
 
   const SidebarContent = (
-    <div className="flex h-full flex-col justify-between bg-[#0E1A16] p-4 text-[#F6F5F0]">
+    <div className="flex h-full flex-col justify-between bg-kr-surface p-4 text-kr-text">
       <div>
         {/* Brand + Network */}
         <div className="flex items-center justify-between gap-2 px-2 pb-4">
@@ -213,7 +213,7 @@ export function PartnerClient({ data, initialArticles, cities }: PartnerClientPr
               </span>
               <span
                 className={`inline-flex items-center gap-1 font-mono text-[10px] font-bold ${
-                  isPro ? 'text-[#C8F169]' : 'text-[#9BA8A2]'
+                  isPro ? 'text-kr-accent' : 'text-kr-muted'
                 }`}
               >
                 {isPro && <Crown className="h-3 w-3" />}
@@ -225,7 +225,7 @@ export function PartnerClient({ data, initialArticles, cities }: PartnerClientPr
           <button
             type="button"
             onClick={() => setMobileNavOpen(false)}
-            className="rounded-lg p-1 text-[#9BA8A2] hover:bg-white/10 hover:text-white lg:hidden"
+            className="rounded-lg p-1 text-kr-muted hover:bg-kr-surface/10 hover:text-white lg:hidden"
             aria-label="Закрити меню"
           >
             <X className="h-5 w-5" />
@@ -236,7 +236,7 @@ export function PartnerClient({ data, initialArticles, cities }: PartnerClientPr
         <nav className="mt-2 space-y-5">
           {navGroups.map((group) => (
             <div key={group.label}>
-              <span className="block px-3 font-mono text-[10px] font-bold uppercase tracking-widest text-[#7F8D87]">
+              <span className="block px-3 font-mono text-[10px] font-bold uppercase tracking-widest text-kr-muted">
                 {group.label}
               </span>
               <div className="mt-1.5 space-y-1">
@@ -253,8 +253,8 @@ export function PartnerClient({ data, initialArticles, cities }: PartnerClientPr
                       }}
                       className={`flex w-full cursor-pointer items-center justify-between rounded-xl px-3 py-2.5 text-left text-xs font-bold transition ${
                         active
-                          ? 'bg-[#C8F169] text-[#0E1A16]'
-                          : 'text-[#C9D2CE] hover:bg-white/8 hover:text-white'
+                          ? 'bg-kr-accent text-kr-accent-ink'
+                          : 'text-kr-text hover:bg-kr-surface/8 hover:text-white'
                       }`}
                     >
                       <span className="inline-flex items-center gap-2.5">
@@ -264,7 +264,7 @@ export function PartnerClient({ data, initialArticles, cities }: PartnerClientPr
                       {item.locked ? (
                         <Lock
                           className={`h-3.5 w-3.5 ${
-                            active ? 'text-[#0E1A16]/60' : 'text-[#7F8D87]'
+                            active ? 'text-kr-accent-ink/70' : 'text-kr-muted'
                           }`}
                         />
                       ) : (
@@ -272,10 +272,10 @@ export function PartnerClient({ data, initialArticles, cities }: PartnerClientPr
                           <span
                             className={`rounded-full px-2 py-0.5 font-mono text-[10px] font-extrabold ${
                               active
-                                ? 'bg-[#0E1A16]/15 text-[#0E1A16]'
+                                ? 'bg-kr-accent-ink/15 text-kr-accent-ink'
                                 : item.badgeTone === 'warn'
-                                  ? 'bg-amber-400 text-[#0E1A16]'
-                                  : 'bg-white/10 text-[#C9D2CE]'
+                                  ? 'bg-amber-400 text-kr-accent-ink'
+                                  : 'bg-kr-surface/10 text-kr-text'
                             }`}
                           >
                             {item.badge}
@@ -293,9 +293,9 @@ export function PartnerClient({ data, initialArticles, cities }: PartnerClientPr
 
       {/* Partner Footer */}
       <div className="mt-6 border-t border-white/10 pt-4">
-        <div className="rounded-xl bg-white/5 px-3 py-2.5">
+        <div className="rounded-xl bg-kr-surface/5 px-3 py-2.5">
           <span className="block truncate text-xs font-bold text-white">{data.user.name}</span>
-          <span className="mt-0.5 block truncate text-[11px] text-[#9BA8A2]">
+          <span className="mt-0.5 block truncate text-[11px] text-kr-muted">
             {data.user.email}
           </span>
         </div>
@@ -303,7 +303,7 @@ export function PartnerClient({ data, initialArticles, cities }: PartnerClientPr
         <div className="mt-2 flex items-center gap-2">
           <Link
             href="/"
-            className="flex-1 rounded-xl border border-white/12 px-3 py-2 text-center text-xs font-bold text-[#C9D2CE] transition hover:border-[#C8F169] hover:text-[#C8F169]"
+            className="flex-1 rounded-xl border border-white/12 px-3 py-2 text-center text-xs font-bold text-kr-text transition hover:border-kr-accent hover:text-kr-accent"
           >
             На сайт ↗
           </Link>
@@ -327,7 +327,7 @@ export function PartnerClient({ data, initialArticles, cities }: PartnerClientPr
   const meta = SECTION_META[section];
 
   return (
-    <div className="relative overflow-hidden rounded-[28px] border border-[#E4E2D9] bg-[#F6F5F0] shadow-xl">
+    <div className="relative overflow-hidden rounded-md border border-kr-border bg-kr-bg ">
       {/* Mobile Sidebar Drawer */}
       {mobileNavOpen && (
         <div className="fixed inset-0 z-50 flex lg:hidden">
@@ -341,38 +341,38 @@ export function PartnerClient({ data, initialArticles, cities }: PartnerClientPr
 
       <div className="grid min-h-[720px] lg:grid-cols-[260px_1fr]">
         {/* Desktop Sidebar */}
-        <aside className="hidden border-r border-[#1E332B] lg:block">{SidebarContent}</aside>
+        <aside className="hidden border-r border-kr-border lg:block">{SidebarContent}</aside>
 
         {/* Main Workspace */}
         <div className="flex min-w-0 flex-col">
           {/* Top Bar */}
-          <header className="flex flex-wrap items-center justify-between gap-4 border-b border-[#E4E2D9] bg-white px-5 py-4 sm:px-7">
+          <header className="flex flex-wrap items-center justify-between gap-4 border-b border-kr-border bg-kr-surface px-5 py-4 sm:px-7">
             <div className="flex items-center gap-3">
               <button
                 type="button"
                 onClick={() => setMobileNavOpen(true)}
-                className="inline-flex cursor-pointer items-center justify-center rounded-xl border border-[#E4E2D9] bg-[#F6F5F0] p-2 text-[#0E1A16] lg:hidden"
+                className="inline-flex cursor-pointer items-center justify-center rounded-xl border border-kr-border bg-kr-bg p-2 text-kr-text lg:hidden"
                 aria-label="Відкрити меню"
               >
                 <Menu className="h-4 w-4" />
               </button>
               <div>
-                <h1 className="text-lg font-extrabold tracking-tight text-[#0E1A16] sm:text-xl">
+                <h1 className="text-lg font-extrabold tracking-tight text-kr-text sm:text-xl">
                   {meta.title}
                 </h1>
-                <p className="text-xs text-[#5A6560]">{meta.subtitle}</p>
+                <p className="text-xs text-kr-muted">{meta.subtitle}</p>
               </div>
             </div>
 
             {isPro ? (
-              <span className="inline-flex items-center gap-1.5 rounded-xl bg-[#0E1A16] px-3.5 py-2 font-mono text-xs font-bold text-[#C8F169]">
+              <span className="inline-flex items-center gap-1.5 rounded-xl bg-kr-accent px-3.5 py-2 font-mono text-xs font-bold text-kr-accent-ink">
                 <Crown className="h-3.5 w-3.5" />
                 PRO активний{planUntil ? ` до ${planUntil}` : ''}
               </span>
             ) : (
               <a
                 href="mailto:kursradar.ua@gmail.com?subject=Тариф PRO для мережі"
-                className="inline-flex items-center gap-2 rounded-xl bg-[#0E1A16] px-4 py-2 text-xs font-extrabold text-[#C8F169] transition hover:bg-[#13231E]"
+                className="inline-flex items-center gap-2 rounded-xl bg-kr-accent px-4 py-2 text-xs font-extrabold text-kr-accent-ink transition hover:opacity-90"
               >
                 <Crown className="h-3.5 w-3.5" />
                 Підключити PRO
@@ -386,8 +386,8 @@ export function PartnerClient({ data, initialArticles, cities }: PartnerClientPr
               <div
                 className={`flex items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-xs font-semibold ${
                   toast.ok
-                    ? 'border-[#0F4C3A]/20 bg-[#0F4C3A]/8 text-[#0F4C3A]'
-                    : 'border-rose-300 bg-rose-50 text-rose-700'
+                    ? 'border-kr-accent/30 bg-kr-accent/10 text-kr-accent'
+                    : 'border-kr-danger/40 bg-kr-danger/10 text-kr-danger'
                 }`}
               >
                 <span>{toast.text}</span>
@@ -406,64 +406,64 @@ export function PartnerClient({ data, initialArticles, cities }: PartnerClientPr
               <div className="space-y-6">
                 {/* 4 KPI Cards */}
                 <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                  <div className="rounded-2xl border border-[#E4E2D9] bg-white p-5">
+                  <div className="rounded-2xl border border-kr-border bg-kr-surface p-5">
                     <div className="flex items-center justify-between">
-                      <span className="font-mono text-[10px] font-bold uppercase text-[#5A6560]">
+                      <span className="font-mono text-[10px] font-bold uppercase text-kr-muted">
                         Перегляди (30 дн.)
                       </span>
-                      <Eye className="h-4 w-4 text-[#0F4C3A]" />
+                      <Eye className="h-4 w-4 text-kr-accent" />
                     </div>
-                    <p className="mt-2 font-mono text-3xl font-extrabold tabular-nums text-[#0E1A16]">
+                    <p className="mt-2 font-mono text-3xl font-extrabold tabular-nums text-kr-text">
                       {totals.views}
                     </p>
-                    <p className="mt-1 text-xs text-[#5A6560]">{branches.length} відділень</p>
+                    <p className="mt-1 text-xs text-kr-muted">{branches.length} відділень</p>
                   </div>
 
                   <button
                     type="button"
                     onClick={() => setSection('bookings')}
-                    className="cursor-pointer rounded-2xl border border-[#E4E2D9] bg-white p-5 text-left transition hover:border-[#0E1A16]"
+                    className="cursor-pointer rounded-2xl border border-kr-border bg-kr-surface p-5 text-left transition hover:border-kr-accent"
                   >
                     <div className="flex items-center justify-between">
-                      <span className="font-mono text-[10px] font-bold uppercase text-[#5A6560]">
+                      <span className="font-mono text-[10px] font-bold uppercase text-kr-muted">
                         Бронювання
                       </span>
-                      <Ticket className="h-4 w-4 text-[#0F4C3A]" />
+                      <Ticket className="h-4 w-4 text-kr-accent" />
                     </div>
-                    <p className="mt-2 font-mono text-3xl font-extrabold tabular-nums text-[#0F4C3A]">
+                    <p className="mt-2 font-mono text-3xl font-extrabold tabular-nums text-kr-accent">
                       {totals.bookings}
                     </p>
-                    <p className="mt-1 text-xs text-[#5A6560]">
+                    <p className="mt-1 text-xs text-kr-muted">
                       {totals.confirmed} підтверджено • {pendingBookingsCount} очікує
                     </p>
                   </button>
 
-                  <div className="rounded-2xl border border-[#E4E2D9] bg-white p-5">
+                  <div className="rounded-2xl border border-kr-border bg-kr-surface p-5">
                     <div className="flex items-center justify-between">
-                      <span className="font-mono text-[10px] font-bold uppercase text-[#5A6560]">
+                      <span className="font-mono text-[10px] font-bold uppercase text-kr-muted">
                         Маршрути
                       </span>
-                      <MapPinned className="h-4 w-4 text-[#0F4C3A]" />
+                      <MapPinned className="h-4 w-4 text-kr-accent" />
                     </div>
-                    <p className="mt-2 font-mono text-3xl font-extrabold tabular-nums text-[#0E1A16]">
+                    <p className="mt-2 font-mono text-3xl font-extrabold tabular-nums text-kr-text">
                       {isPro ? totals.routes : '—'}
                     </p>
-                    <p className="mt-1 text-xs text-[#5A6560]">
+                    <p className="mt-1 text-xs text-kr-muted">
                       {isPro ? 'переходи в навігатор' : 'доступно на PRO'}
                     </p>
                   </div>
 
-                  <div className="rounded-2xl border border-[#1E332B] bg-[#0E1A16] p-5 text-[#F6F5F0]">
+                  <div className="rounded-2xl border border-kr-border bg-kr-surface p-5 text-kr-text">
                     <div className="flex items-center justify-between">
-                      <span className="font-mono text-[10px] font-bold uppercase text-[#C8F169]">
+                      <span className="font-mono text-[10px] font-bold uppercase text-kr-accent">
                         Покази телефону
                       </span>
-                      <Phone className="h-4 w-4 text-[#C8F169]" />
+                      <Phone className="h-4 w-4 text-kr-accent" />
                     </div>
-                    <p className="mt-2 font-mono text-3xl font-extrabold tabular-nums text-[#C8F169]">
+                    <p className="mt-2 font-mono text-3xl font-extrabold tabular-nums text-kr-accent">
                       {isPro ? totals.phones : '—'}
                     </p>
-                    <p className="mt-1 text-xs text-[#9BA8A2]">
+                    <p className="mt-1 text-xs text-kr-muted">
                       {isPro ? 'цільові дзвінки клієнтів' : 'доступно на PRO'}
                     </p>
                   </div>
@@ -471,15 +471,15 @@ export function PartnerClient({ data, initialArticles, cities }: PartnerClientPr
 
                 {/* PRO Upgrade Banner for Free */}
                 {!isPro && (
-                  <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#1E332B] bg-[#0E1A16] p-6 text-[#F6F5F0]">
+                  <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-kr-border bg-kr-surface p-6 text-kr-text">
                     <div className="max-w-xl">
-                      <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-bold uppercase tracking-widest text-[#C8F169]">
+                      <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-bold uppercase tracking-widest text-kr-accent">
                         <Crown className="h-3.5 w-3.5" /> Тариф PRO
                       </span>
                       <h2 className="mt-1 text-lg font-extrabold text-white">
                         Отримуйте максимум клієнтів із пошуку та карти
                       </h2>
-                      <ul className="mt-2 space-y-1 text-xs text-[#B4C1BB]">
+                      <ul className="mt-2 space-y-1 text-xs text-kr-muted">
                         <li>• Пріоритетне розміщення у списку міста (позначка «Партнер»)</li>
                         <li>• Повна аналітика маршрутів і показів телефону по кожній касі</li>
                         <li>• Власні касири в Telegram та публікація статей у /news</li>
@@ -487,7 +487,7 @@ export function PartnerClient({ data, initialArticles, cities }: PartnerClientPr
                     </div>
                     <a
                       href="mailto:kursradar.ua@gmail.com?subject=Тариф PRO для мережі"
-                      className="inline-flex items-center gap-2 rounded-xl bg-[#C8F169] px-4 py-2.5 text-xs font-extrabold text-[#0E1A16] transition hover:bg-[#d8fa88]"
+                      className="inline-flex items-center gap-2 rounded-xl bg-kr-accent px-4 py-2.5 text-xs font-extrabold text-kr-accent-ink transition hover:opacity-90"
                     >
                       <Send className="h-3.5 w-3.5" />
                       Підключити PRO
@@ -497,14 +497,14 @@ export function PartnerClient({ data, initialArticles, cities }: PartnerClientPr
 
                 {/* Bento: Quick Rate Update + Recent Bookings */}
                 <div className="grid gap-6 xl:grid-cols-12">
-                  <div className="rounded-2xl border border-[#E4E2D9] bg-white p-6 xl:col-span-5">
+                  <div className="rounded-2xl border border-kr-border bg-kr-surface p-6 xl:col-span-5">
                     <div className="flex items-center gap-2">
-                      <SlidersHorizontal className="h-4 w-4 text-[#0F4C3A]" />
-                      <h2 className="text-base font-extrabold text-[#0E1A16]">
+                      <SlidersHorizontal className="h-4 w-4 text-kr-accent" />
+                      <h2 className="text-base font-extrabold text-kr-text">
                         Швидке оновлення курсу
                       </h2>
                     </div>
-                    <p className="mt-1 text-xs text-[#5A6560]">
+                    <p className="mt-1 text-xs text-kr-muted">
                       Різке відхилення від медіани міста потрапить на модерацію.
                     </p>
 
@@ -573,7 +573,7 @@ export function PartnerClient({ data, initialArticles, cities }: PartnerClientPr
                       <button
                         type="submit"
                         disabled={busy === 'rate'}
-                        className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#0E1A16] py-2.5 text-xs font-extrabold text-[#C8F169] hover:bg-[#13231E] disabled:opacity-60"
+                        className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-kr-accent py-2.5 text-xs font-extrabold text-kr-accent-ink hover:opacity-90 disabled:opacity-60"
                       >
                         {busy === 'rate' && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
                         Оновити курс
@@ -581,26 +581,26 @@ export function PartnerClient({ data, initialArticles, cities }: PartnerClientPr
                     </form>
                   </div>
 
-                  <div className="rounded-2xl border border-[#E4E2D9] bg-white p-6 xl:col-span-7">
+                  <div className="rounded-2xl border border-kr-border bg-kr-surface p-6 xl:col-span-7">
                     <div className="flex items-center justify-between">
-                      <h2 className="text-base font-extrabold text-[#0E1A16]">
+                      <h2 className="text-base font-extrabold text-kr-text">
                         Останні бронювання
                       </h2>
                       <button
                         type="button"
                         onClick={() => setSection('bookings')}
-                        className="cursor-pointer text-xs font-bold text-[#0F4C3A] hover:underline"
+                        className="cursor-pointer text-xs font-bold text-kr-accent hover:underline"
                       >
                         Усі ({bookings.length}) →
                       </button>
                     </div>
 
                     {bookings.length === 0 ? (
-                      <p className="mt-4 rounded-xl bg-[#F6F5F0] py-8 text-center text-xs text-[#5A6560]">
+                      <p className="mt-4 rounded-xl bg-kr-bg py-8 text-center text-xs text-kr-muted">
                         За останні 30 днів бронювань ще не було.
                       </p>
                     ) : (
-                      <div className="mt-3 divide-y divide-[#EFECE3] text-xs">
+                      <div className="mt-3 divide-y divide-kr-border text-xs">
                         {bookings.slice(0, 5).map((b) => {
                           const st = STATUS_LABEL[b.status];
                           return (
@@ -609,9 +609,9 @@ export function PartnerClient({ data, initialArticles, cities }: PartnerClientPr
                               className="flex flex-wrap items-center justify-between gap-2 py-2.5"
                             >
                               <div>
-                                <span className="font-mono font-bold text-[#0E1A16]">{b.code}</span>
-                                <span className="ml-2 text-[#5A6560]">{b.branchAddress}</span>
-                                <p className="mt-0.5 font-mono text-[#0E1A16]">
+                                <span className="font-mono font-bold text-kr-text">{b.code}</span>
+                                <span className="ml-2 text-kr-muted">{b.branchAddress}</span>
+                                <p className="mt-0.5 font-mono text-kr-text">
                                   {b.operation === 'buy' ? 'Купує' : 'Продає'} {b.amount}{' '}
                                   {b.currencyCode} @ {formatRate(b.lockedRate)} ₴
                                 </p>
@@ -631,9 +631,9 @@ export function PartnerClient({ data, initialArticles, cities }: PartnerClientPr
 
             {/* ==================== SECTION: BOOKINGS ==================== */}
             {section === 'bookings' && (
-              <div className="rounded-2xl border border-[#E4E2D9] bg-white p-6">
+              <div className="rounded-2xl border border-kr-border bg-kr-surface p-6">
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                  <h2 className="text-base font-extrabold text-[#0E1A16]">
+                  <h2 className="text-base font-extrabold text-kr-text">
                     Заявки на бронювання ({visibleBookings.length})
                   </h2>
                   <div className="flex gap-1.5">
@@ -650,8 +650,8 @@ export function PartnerClient({ data, initialArticles, cities }: PartnerClientPr
                         onClick={() => setBookingFilter(f.id)}
                         className={`cursor-pointer rounded-full px-3 py-1 text-xs font-bold transition ${
                           bookingFilter === f.id
-                            ? 'bg-[#0E1A16] text-[#C8F169]'
-                            : 'border border-[#E4E2D9] bg-[#F6F5F0] text-[#3F4A45]'
+                            ? 'bg-kr-accent text-kr-accent-ink'
+                            : 'border border-kr-border bg-kr-bg text-kr-muted'
                         }`}
                       >
                         {f.label}
@@ -661,13 +661,13 @@ export function PartnerClient({ data, initialArticles, cities }: PartnerClientPr
                 </div>
 
                 {visibleBookings.length === 0 ? (
-                  <p className="mt-5 rounded-xl bg-[#F6F5F0] py-8 text-center text-xs text-[#5A6560]">
+                  <p className="mt-5 rounded-xl bg-kr-bg py-8 text-center text-xs text-kr-muted">
                     Немає бронювань за обраним фільтром.
                   </p>
                 ) : (
                   <div className="mt-4 overflow-x-auto">
                     <table className="w-full text-left text-xs">
-                      <thead className="bg-[#F6F5F0] font-mono text-[10px] uppercase tracking-wider text-[#5A6560]">
+                      <thead className="bg-kr-bg font-mono text-[10px] uppercase tracking-wider text-kr-muted">
                         <tr>
                           <th className="px-4 py-2.5">Код</th>
                           <th className="px-4 py-2.5">Відділення</th>
@@ -677,27 +677,27 @@ export function PartnerClient({ data, initialArticles, cities }: PartnerClientPr
                           <th className="px-4 py-2.5 text-right">Дія</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-[#EFECE3]">
+                      <tbody className="divide-y divide-kr-border">
                         {visibleBookings.slice(0, 50).map((b) => {
                           const st = STATUS_LABEL[b.status];
                           return (
-                            <tr key={b.code} className="align-top hover:bg-[#F6F5F0]/60">
-                              <td className="px-4 py-3 font-mono font-bold text-[#0E1A16]">
+                            <tr key={b.code} className="align-top hover:bg-kr-bg/60">
+                              <td className="px-4 py-3 font-mono font-bold text-kr-text">
                                 {b.code}
                               </td>
-                              <td className="px-4 py-3 text-[#3F4A45]">{b.branchAddress}</td>
-                              <td className="px-4 py-3 font-mono text-[#0E1A16]">
+                              <td className="px-4 py-3 text-kr-muted">{b.branchAddress}</td>
+                              <td className="px-4 py-3 font-mono text-kr-text">
                                 {b.operation === 'buy' ? 'Купує' : 'Продає'} {b.amount}{' '}
                                 {b.currencyCode}
-                                <span className="block text-[#5A6560]">
+                                <span className="block text-kr-muted">
                                   {formatRate(b.lockedRate)} ₴ = {formatUah(b.totalUah)} ₴
                                 </span>
                               </td>
-                              <td className="px-4 py-3 text-[#3F4A45]">
+                              <td className="px-4 py-3 text-kr-muted">
                                 {b.customerName}
                                 <a
                                   href={`tel:${b.customerPhone}`}
-                                  className="block font-mono font-semibold text-[#0F4C3A]"
+                                  className="block font-mono font-semibold text-kr-accent"
                                 >
                                   {b.customerPhone}
                                 </a>
@@ -727,8 +727,8 @@ export function PartnerClient({ data, initialArticles, cities }: PartnerClientPr
                                         }
                                         className={`cursor-pointer rounded-lg px-2.5 py-1 font-bold transition ${
                                           decision === 'confirmed'
-                                            ? 'bg-[#0E1A16] text-[#C8F169] hover:bg-[#13231E]'
-                                            : 'bg-[#EFECE3] text-[#3F4A45] hover:bg-[#E4E2D9]'
+                                            ? 'bg-kr-accent text-kr-accent-ink hover:opacity-90'
+                                            : 'bg-kr-bg text-kr-muted hover:bg-kr-surface-hover'
                                         }`}
                                       >
                                         {decision === 'confirmed' ? 'Так' : 'Ні'}
@@ -750,23 +750,23 @@ export function PartnerClient({ data, initialArticles, cities }: PartnerClientPr
             {/* ==================== SECTION: BRANCHES ==================== */}
             {section === 'branches' && (
               <div className="space-y-5">
-                <div className="rounded-2xl border border-[#E4E2D9] bg-white p-4">
+                <div className="rounded-2xl border border-kr-border bg-kr-surface p-4">
                   <div className="relative max-w-md">
-                    <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#7F8D87]" />
+                    <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-kr-muted" />
                     <input
                       type="text"
                       value={branchSearch}
                       onChange={(e) => setBranchSearch(e.target.value)}
                       placeholder="Пошук відділення за містом або адресою..."
-                      className="w-full rounded-xl border border-[#E4E2D9] bg-[#F6F5F0] py-2 pr-3 pl-9 text-xs text-[#0E1A16] outline-none focus:border-[#0E1A16] focus:bg-white"
+                      className="w-full rounded-xl border border-kr-border bg-kr-bg py-2 pr-3 pl-9 text-xs text-kr-text outline-none focus:border-kr-accent focus:bg-kr-bg"
                     />
                   </div>
                 </div>
 
-                <div className="overflow-hidden rounded-2xl border border-[#E4E2D9] bg-white">
+                <div className="overflow-hidden rounded-2xl border border-kr-border bg-kr-surface">
                   <div className="overflow-x-auto">
                     <table className="w-full text-left text-xs">
-                      <thead className="bg-[#F6F5F0] font-mono text-[10px] uppercase tracking-wider text-[#5A6560]">
+                      <thead className="bg-kr-bg font-mono text-[10px] uppercase tracking-wider text-kr-muted">
                         <tr>
                           <th className="px-5 py-3">Відділення</th>
                           <th className="px-4 py-3">Довіра</th>
@@ -777,21 +777,21 @@ export function PartnerClient({ data, initialArticles, cities }: PartnerClientPr
                           <th className="px-5 py-3 text-right">Курс USD</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-[#EFECE3]">
+                      <tbody className="divide-y divide-kr-border">
                         {filteredBranches.map((b) => (
-                          <tr key={b.id} className="hover:bg-[#F6F5F0]/60">
+                          <tr key={b.id} className="hover:bg-kr-bg/60">
                             <td className="px-5 py-3">
                               <Link
                                 href={`/${b.citySlug}/branch/${b.slug}`}
                                 target="_blank"
-                                className="inline-flex items-center gap-1 font-bold text-[#0E1A16] hover:text-[#0F4C3A]"
+                                className="inline-flex items-center gap-1 font-bold text-kr-text hover:text-kr-accent"
                               >
                                 {b.cityName}, {b.address}
                                 <ArrowUpRight className="h-3 w-3 opacity-50" />
                               </Link>
                             </td>
                             <td className="px-4 py-3">
-                              <span className="inline-flex items-center gap-1 font-mono font-bold text-[#0F4C3A]">
+                              <span className="inline-flex items-center gap-1 font-mono font-bold text-kr-accent">
                                 {b.isVerified && <BadgeCheck className="h-3.5 w-3.5" />}
                                 {b.trustScore}%
                               </span>
@@ -801,18 +801,18 @@ export function PartnerClient({ data, initialArticles, cities }: PartnerClientPr
                               {isPro ? (
                                 b.routes
                               ) : (
-                                <Lock className="ml-auto h-3.5 w-3.5 text-[#9BA8A2]" />
+                                <Lock className="ml-auto h-3.5 w-3.5 text-kr-muted" />
                               )}
                             </td>
                             <td className="px-4 py-3 text-right font-mono">
                               {isPro ? (
                                 b.phones
                               ) : (
-                                <Lock className="ml-auto h-3.5 w-3.5 text-[#9BA8A2]" />
+                                <Lock className="ml-auto h-3.5 w-3.5 text-kr-muted" />
                               )}
                             </td>
                             <td className="px-4 py-3 text-right font-mono">{b.bookings}</td>
-                            <td className="px-5 py-3 text-right font-mono font-bold text-[#0F4C3A]">
+                            <td className="px-5 py-3 text-right font-mono font-bold text-kr-accent">
                               {b.rates
                                 .filter((r) => r.currencyCode === 'USD')
                                 .map(
@@ -831,22 +831,22 @@ export function PartnerClient({ data, initialArticles, cities }: PartnerClientPr
 
             {/* ==================== SECTION: CASHIERS ==================== */}
             {section === 'cashiers' && (
-              <div className="rounded-2xl border border-[#E4E2D9] bg-white p-6">
+              <div className="rounded-2xl border border-kr-border bg-kr-surface p-6">
                 <div className="flex items-center gap-2">
-                  <Bot className="h-5 w-5 text-[#0F4C3A]" />
-                  <h2 className="text-base font-extrabold text-[#0E1A16]">
+                  <Bot className="h-5 w-5 text-kr-accent" />
+                  <h2 className="text-base font-extrabold text-kr-text">
                     Ваші касири у Telegram
                   </h2>
-                  {!isPro && <Lock className="h-4 w-4 text-[#9BA8A2]" />}
+                  {!isPro && <Lock className="h-4 w-4 text-kr-muted" />}
                 </div>
-                <p className="mt-1 text-xs leading-relaxed text-[#5A6560]">
+                <p className="mt-1 text-xs leading-relaxed text-kr-muted">
                   Запити на бронювання надходитимуть напряму вашим касирам. Попросіть касира
                   написати боту{' '}
                   <a
                     href="https://t.me/kursradar_ua_bot"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="font-semibold text-[#0F4C3A] underline"
+                    className="font-semibold text-kr-accent underline"
                   >
                     @kursradar_ua_bot
                   </a>{' '}
@@ -855,7 +855,7 @@ export function PartnerClient({ data, initialArticles, cities }: PartnerClientPr
                 </p>
 
                 {!isPro ? (
-                  <p className="mt-4 rounded-xl border border-[#EFECE3] bg-[#F6F5F0] px-4 py-3 text-sm text-[#5A6560]">
+                  <p className="mt-4 rounded-xl border border-kr-border bg-kr-bg px-4 py-3 text-sm text-kr-muted">
                     Прив’язка власних касирів доступна на тарифі <strong>PRO</strong>.
                   </p>
                 ) : (
@@ -864,11 +864,11 @@ export function PartnerClient({ data, initialArticles, cities }: PartnerClientPr
                       {cashiers.map((c) => (
                         <li
                           key={c.id}
-                          className="flex items-center justify-between rounded-xl border border-[#EFECE3] bg-[#F6F5F0] px-4 py-2.5 text-sm"
+                          className="flex items-center justify-between rounded-xl border border-kr-border bg-kr-bg px-4 py-2.5 text-sm"
                         >
                           <span>
-                            <strong className="text-[#0E1A16]">{c.label}</strong>{' '}
-                            <span className="font-mono text-xs text-[#5A6560]">
+                            <strong className="text-kr-text">{c.label}</strong>{' '}
+                            <span className="font-mono text-xs text-kr-muted">
                               ID: {c.telegramId}
                             </span>
                           </span>
@@ -880,7 +880,7 @@ export function PartnerClient({ data, initialArticles, cities }: PartnerClientPr
                                 return 'Касира видалено';
                               })
                             }
-                            className="cursor-pointer rounded-lg p-1 text-[#5A6560] hover:bg-rose-50 hover:text-rose-700"
+                            className="cursor-pointer rounded-lg p-1 text-kr-muted hover:bg-rose-50 hover:text-kr-danger"
                             aria-label="Видалити касира"
                           >
                             <Trash2 className="h-4 w-4" />
@@ -888,7 +888,7 @@ export function PartnerClient({ data, initialArticles, cities }: PartnerClientPr
                         </li>
                       ))}
                       {cashiers.length === 0 && (
-                        <li className="rounded-xl bg-[#F6F5F0] px-4 py-4 text-xs text-[#5A6560]">
+                        <li className="rounded-xl bg-kr-bg px-4 py-4 text-xs text-kr-muted">
                           Касирів ще не додано — заявки бронювання поки приходять редакції
                           КурсРадар.
                         </li>
@@ -925,7 +925,7 @@ export function PartnerClient({ data, initialArticles, cities }: PartnerClientPr
                       <button
                         type="submit"
                         disabled={busy === 'cashier'}
-                        className="cursor-pointer rounded-xl bg-[#0E1A16] px-4 py-2 text-xs font-extrabold text-[#C8F169] hover:bg-[#13231E] disabled:opacity-60 sm:col-span-2"
+                        className="cursor-pointer rounded-xl bg-kr-accent px-4 py-2 text-xs font-extrabold text-kr-accent-ink hover:opacity-90 disabled:opacity-60 sm:col-span-2"
                       >
                         Додати
                       </button>

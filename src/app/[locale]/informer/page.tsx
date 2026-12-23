@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { ChevronRight, Code2 } from 'lucide-react';
 import { getCities } from '@/lib/data/repository';
 import { InformerBuilder } from '@/components/informer/InformerBuilder';
-import { buildPageMetadata } from '@/lib/seo';
+import { buildBreadcrumbJsonLd, buildPageMetadata, safeJsonLd } from '@/lib/seo';
 
 export const revalidate = 1800;
 
@@ -33,6 +33,17 @@ export default async function InformerPage({
 
  return (
  <div className="space-y-8">
+ <script
+ type="application/ld+json"
+ dangerouslySetInnerHTML={{
+ __html: safeJsonLd(
+ buildBreadcrumbJsonLd([
+ { name: 'Головна', path: '/' },
+ { name: 'Інформер курсів', path: '/informer' },
+ ])
+ ),
+ }}
+ />
  <nav aria-label="Breadcrumb" className="flex items-center gap-1 text-xs text-kr-muted">
  <Link href="/" className="hover:text-kr-accent">
  Головна

@@ -20,13 +20,25 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: 'Некоректні координати' }, { status: 400 });
   }
 
+  const clampedRadius =
+    maxRadiusMeters && Number.isFinite(maxRadiusMeters) && maxRadiusMeters > 0
+      ? Math.min(Math.max(maxRadiusMeters, 100), 50_000)
+      : null;
+
   const branches = await getBranchesForCity({
     citySlug,
     districtSlug,
     userLat,
     userLng,
-    maxRadiusMeters: maxRadiusMeters && Number.isFinite(maxRadiusMeters) ? maxRadiusMeters : null,
+    maxRadiusMeters: clampedRadius,
   });
 
-  return NextResponse.json({ branches });
+  return NextResponse.json(
+    { branches },
+    {
+      headers: {
+        'Cache-Control': 'public, s-maxage=120, stale-while-revalidate=300',
+      },
+    }
+  );
 }

@@ -681,11 +681,21 @@ export function CityExchangeExplorer({
  >
  Усе місто
  </Link>
- {districts.map((d) => (
+ {districts
+ .filter(
+ (d) =>
+ activeDistrictSlug === d.slug ||
+ initialBranches.filter(
+ (b) =>
+ b.districtSlug === d.slug &&
+ b.rates.some((r) => r.currencyCode === currency)
+ ).length >= 3
+ )
+ .map((d) => (
  <Link
  key={d.slug}
  href={`/${city.slug}/${currency.toLowerCase()}/${d.slug}`}
- className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition ${
+ className={`rounded-md px-2.5 py-1 text-xs font-semibold transition ${
  activeDistrictSlug === d.slug
  ? 'bg-kr-accent text-kr-accent-ink'
  : 'bg-kr-bg text-kr-muted hover:bg-kr-surface hover:text-kr-text'

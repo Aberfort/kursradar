@@ -13,10 +13,10 @@ interface PartnerArticlesPanelProps {
 }
 
 const STATUS_META: Record<string, { label: string; cls: string }> = {
-  pending_review: { label: 'На модерації', cls: 'bg-amber-500/15 text-amber-800' },
-  published: { label: 'Опубліковано', cls: 'bg-[#0F4C3A]/12 text-[#0F4C3A]' },
-  draft: { label: 'Чернетка', cls: 'bg-[#EFECE3] text-[#5A6560]' },
-  rejected: { label: 'Відхилено', cls: 'bg-rose-500/12 text-rose-700' },
+  pending_review: { label: 'На модерації', cls: 'bg-amber-500/15 text-amber-300' },
+  published: { label: 'Опубліковано', cls: 'bg-kr-accent/15 text-kr-accent' },
+  draft: { label: 'Чернетка', cls: 'bg-kr-bg text-kr-muted' },
+  rejected: { label: 'Відхилено', cls: 'bg-kr-danger/15 text-kr-danger' },
 };
 
 export function PartnerArticlesPanel({
@@ -74,38 +74,38 @@ export function PartnerArticlesPanel({
   }
 
   const field =
-    'rounded-xl border border-[#E4E2D9] bg-[#F6F5F0] px-3.5 py-2.5 text-sm outline-none focus:border-[#0E1A16]';
+    'rounded-md border border-kr-border bg-kr-bg px-3.5 py-2.5 text-sm text-kr-text outline-none focus:border-kr-accent';
 
   return (
-    <section className="rounded-2xl border border-[#E4E2D9] bg-white p-6">
+    <section className="rounded-md border border-kr-border bg-kr-surface p-6">
       <div className="flex items-center gap-2">
-        <Newspaper className="h-5 w-5 text-[#0F4C3A]" />
-        <h2 className="text-xl font-extrabold tracking-tight text-[#0E1A16]">
+        <Newspaper className="h-5 w-5 text-kr-accent" />
+        <h2 className="text-xl font-extrabold tracking-tight text-kr-text">
           Публікації у стрічці новин
         </h2>
-        {!isPro && <Lock className="h-4 w-4 text-[#9BA8A2]" />}
+        {!isPro && <Lock className="h-4 w-4 text-kr-muted" />}
       </div>
-      <p className="mt-1 text-xs leading-relaxed text-[#5A6560]">
+      <p className="mt-1 text-xs leading-relaxed text-kr-muted">
         Діліться новинами мережі, відкриттям нових відділень або аналітикою ринку. Усі
         публікації проходять премодерацію редакції перед появою на{' '}
-        <Link href="/news" className="font-semibold text-[#0F4C3A] underline">
+        <Link href="/news" className="font-semibold text-kr-accent underline">
           /news
         </Link>
         .
       </p>
 
       {!isPro ? (
-        <p className="mt-4 rounded-xl border border-[#EFECE3] bg-[#F6F5F0] px-4 py-3 text-sm text-[#5A6560]">
-          Подання власних статей доступне партнерам на тарифі <strong>PRO</strong>.
+        <p className="mt-4 rounded-md border border-kr-border bg-kr-bg px-4 py-3 text-sm text-kr-muted">
+          Подання власних статей доступне партнерам на тарифі <strong className="text-kr-text">PRO</strong>.
         </p>
       ) : (
         <>
           {notice && (
             <p
-              className={`mt-4 rounded-xl border px-4 py-2.5 text-sm font-semibold ${
+              className={`mt-4 rounded-md border px-4 py-2.5 text-sm font-semibold ${
                 notice.ok
-                  ? 'border-[#0F4C3A]/20 bg-[#0F4C3A]/8 text-[#0F4C3A]'
-                  : 'border-rose-300 bg-rose-50 text-rose-700'
+                  ? 'border-kr-accent/30 bg-kr-accent/10 text-kr-accent'
+                  : 'border-kr-danger/40 bg-kr-danger/10 text-kr-danger'
               }`}
             >
               {notice.text}
@@ -171,7 +171,7 @@ export function PartnerArticlesPanel({
             <button
               type="submit"
               disabled={busy}
-              className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-[#0E1A16] px-4 py-2.5 text-sm font-extrabold text-[#C8F169] transition hover:bg-[#13231E] disabled:opacity-60"
+              className="inline-flex cursor-pointer items-center gap-2 rounded-md bg-kr-accent px-4 py-2.5 text-sm font-extrabold text-kr-accent-ink transition hover:opacity-90 disabled:opacity-60"
             >
               {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
               Надіслати на модерацію
@@ -179,8 +179,8 @@ export function PartnerArticlesPanel({
           </form>
 
           {articles.length > 0 && (
-            <div className="mt-6 space-y-2.5 border-t border-[#EFECE3] pt-5">
-              <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#5A6560]">
+            <div className="mt-6 space-y-2.5 border-t border-kr-border pt-5">
+              <h3 className="text-xs font-extrabold uppercase tracking-wider text-kr-muted">
                 Ваші подані статті
               </h3>
               {articles.map((art) => {
@@ -188,18 +188,18 @@ export function PartnerArticlesPanel({
                 return (
                   <div
                     key={art.id}
-                    className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#EFECE3] bg-[#F6F5F0] px-4 py-3 text-xs"
+                    className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-kr-border bg-kr-bg px-4 py-3 text-xs"
                   >
                     <div>
-                      <span className={`rounded-full px-2 py-0.5 font-bold ${st.cls}`}>
+                      <span className={`rounded-md px-2 py-0.5 font-bold ${st.cls}`}>
                         {st.label}
                       </span>
-                      <span className="ml-2 font-mono text-[#5A6560]">
+                      <span className="ml-2 font-mono text-kr-muted">
                         {ARTICLE_CATEGORIES[art.category]}
                       </span>
-                      <p className="mt-1 text-sm font-bold text-[#0E1A16]">{art.title}</p>
+                      <p className="mt-1 text-sm font-bold text-kr-text">{art.title}</p>
                       {art.moderationNote && (
-                        <p className="mt-0.5 text-xs text-rose-700">
+                        <p className="mt-0.5 text-xs text-kr-danger">
                           Модератор: {art.moderationNote}
                         </p>
                       )}
@@ -208,7 +208,7 @@ export function PartnerArticlesPanel({
                       <Link
                         href={`/news/${art.slug}`}
                         target="_blank"
-                        className="inline-flex items-center gap-1 font-bold text-[#0F4C3A] hover:underline"
+                        className="inline-flex items-center gap-1 font-bold text-kr-accent hover:underline"
                       >
                         Читати
                         <ExternalLink className="h-3.5 w-3.5" />

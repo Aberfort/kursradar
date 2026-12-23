@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { setRequestLocale } from 'next-intl/server';
 import { CheckCircle2, ChevronRight, Code2, ShieldCheck, Store } from 'lucide-react';
 import { CONTACT_EMAIL } from '@/lib/contact';
-import { buildPageMetadata } from '@/lib/seo';
+import { buildBreadcrumbJsonLd, buildPageMetadata, safeJsonLd } from '@/lib/seo';
 
 export const revalidate = 86400;
 
@@ -24,6 +24,17 @@ export default async function ForExchangesPage({
 
  return (
  <div className="space-y-8">
+ <script
+ type="application/ld+json"
+ dangerouslySetInnerHTML={{
+ __html: safeJsonLd(
+ buildBreadcrumbJsonLd([
+ { name: 'Головна', path: '/' },
+ { name: 'Для обмінників', path: '/for-exchanges' },
+ ])
+ ),
+ }}
+ />
  <nav aria-label="Breadcrumb" className="flex items-center gap-1 text-xs text-kr-muted">
  <Link href="/" className="hover:text-kr-accent">
  Головна
@@ -43,9 +54,10 @@ export default async function ForExchangesPage({
  <span className="text-kr-accent">Додайте касу безкоштовно</span>
  </h1>
  <p className="mt-3 max-w-2xl text-sm leading-relaxed text-kr-muted sm:text-base">
- КурсРадар об’єднує реальні готівкові курси по 30 містах України. Ми{' '}
- <strong className="text-white">не продаємо перше місце у видачі</strong> —
- сортування завжди чесне за курсом, тому користувачі довіряють нашим цифрам.
+ КурсРадар об’єднує реальні готівкові курси по 30 містах України. Базове сортування
+ завжди йде за найвигіднішим курсом, а PRO-партнери можуть закріплюватися вгорі
+ списку з чіткою позначкою <strong className="text-white">«Партнер»</strong> — без
+ прихованої реклами.
  </p>
  </section>
 

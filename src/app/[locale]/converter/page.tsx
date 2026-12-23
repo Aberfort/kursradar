@@ -4,7 +4,7 @@ import { setRequestLocale } from 'next-intl/server';
 import { ChevronRight } from 'lucide-react';
 import { CONVERTER_PAIRS, getConverterPageData } from '@/lib/data/converter-data';
 import { CurrencyConverterClient } from '@/components/converter/CurrencyConverterClient';
-import { buildPageMetadata } from '@/lib/seo';
+import { buildBreadcrumbJsonLd, buildPageMetadata, safeJsonLd } from '@/lib/seo';
 
 export const revalidate = 1800;
 
@@ -26,6 +26,17 @@ export default async function ConverterIndexPage({
 
  return (
  <div className="space-y-8">
+ <script
+ type="application/ld+json"
+ dangerouslySetInnerHTML={{
+ __html: safeJsonLd(
+ buildBreadcrumbJsonLd([
+ { name: 'Головна', path: '/' },
+ { name: 'Конвертер валют', path: '/converter' },
+ ])
+ ),
+ }}
+ />
  <nav aria-label="Breadcrumb" className="flex items-center gap-1 text-xs text-kr-muted">
  <Link href="/" className="hover:text-kr-accent">
  Головна

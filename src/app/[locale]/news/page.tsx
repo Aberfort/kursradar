@@ -4,7 +4,7 @@ import { setRequestLocale } from 'next-intl/server';
 import { ChevronRight, Newspaper } from 'lucide-react';
 import { getPublishedArticles } from '@/lib/data/articles';
 import { NewsDirectoryClient } from '@/components/news/NewsDirectoryClient';
-import { buildPageMetadata } from '@/lib/seo';
+import { buildBreadcrumbJsonLd, buildPageMetadata, safeJsonLd } from '@/lib/seo';
 
 export const revalidate = 1800;
 
@@ -27,6 +27,17 @@ export default async function NewsPage({
 
  return (
  <div className="space-y-8">
+ <script
+ type="application/ld+json"
+ dangerouslySetInnerHTML={{
+ __html: safeJsonLd(
+ buildBreadcrumbJsonLd([
+ { name: 'Головна', path: '/' },
+ { name: 'Новини та аналітика', path: '/news' },
+ ])
+ ),
+ }}
+ />
  <nav aria-label="Breadcrumb" className="flex items-center gap-1 text-xs text-kr-muted">
  <Link href="/" className="hover:text-kr-accent">
  Головна

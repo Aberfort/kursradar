@@ -16,7 +16,7 @@ import {
  Zap,
 } from 'lucide-react';
 import { getBenchmarks, getCities } from '@/lib/data/repository';
-import { buildPageMetadata } from '@/lib/seo';
+import { buildBreadcrumbJsonLd, buildPageMetadata, safeJsonLd } from '@/lib/seo';
 import { formatRate } from '@/lib/utils';
 
 export const revalidate = 1800;
@@ -77,6 +77,17 @@ export default async function AboutPage({
 
  return (
  <div className="space-y-10">
+ <script
+ type="application/ld+json"
+ dangerouslySetInnerHTML={{
+ __html: safeJsonLd(
+ buildBreadcrumbJsonLd([
+ { name: 'Головна', path: '/' },
+ { name: 'Про сервіс', path: '/about' },
+ ])
+ ),
+ }}
+ />
  {/* Editorial Dark Hero */}
  <section className="relative overflow-hidden rounded-md border border-kr-border bg-kr-surface px-6 py-10 text-kr-text sm:px-10 sm:py-12">
  <div

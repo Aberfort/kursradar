@@ -18,7 +18,15 @@ const createSchema = z.object({
   content: z.string().trim().min(30).max(20000),
   category: z.enum(['market', 'nbu', 'tips', 'partners']).default('market'),
   citySlug: z.string().trim().max(40).nullable().optional(),
-  imageUrl: z.string().trim().url().max(1000).nullable().optional().or(z.literal('')),
+  imageUrl: z
+    .string()
+    .trim()
+    .url()
+    .max(1000)
+    .refine((v) => v.startsWith('https://'), 'URL зображення має починатися з https://')
+    .nullable()
+    .optional()
+    .or(z.literal('')),
   publishNow: z.boolean().default(true),
 });
 
