@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getDb } from '@/db';
 import { networks } from '@/db/schema';
+import { getAdminUrl } from '@/lib/auth';
 import { createArticle, getPartnerArticles } from '@/lib/data/articles';
 import { isProActive } from '@/lib/data/partners';
 import { getPartnerSession } from '@/lib/partner-auth';
@@ -69,7 +70,7 @@ export async function POST(request: Request) {
         '📰 Нова стаття від PRO-партнера на модерацію',
         `Мережа: ${network.name}`,
         `Заголовок: ${article.title}`,
-        'Перевірити та схвалити: https://kursradar.com.ua/admin',
+        `Перевірити та схвалити: ${getAdminUrl()}`,
       ].join('\n')
     );
 

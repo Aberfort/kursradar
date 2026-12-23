@@ -1,6 +1,7 @@
 import { and, desc, eq, gte, isNotNull } from 'drizzle-orm';
 import { getDb } from '@/db';
 import { articles } from '@/db/schema';
+import { getAdminUrl } from '@/lib/auth';
 import { createArticle, type ArticleCategory } from '@/lib/data/articles';
 import { getCityMarketSummaries } from '@/lib/data/city-summaries';
 import { getBenchmarks, recordSyncLog } from '@/lib/data/repository';
@@ -1052,7 +1053,7 @@ export async function runAutoNewsPublish(options?: {
         '📰 Нова стаття на модерацію',
         `Заголовок: ${created.title}`,
         `Джерело: ${fresh.sourceName} (${fresh.link})`,
-        'Перевірити та опублікувати: https://kursradar.com.ua/admin',
+        `Перевірити та опублікувати: ${getAdminUrl()}`,
       ].join('\n')
     ).catch(() => null);
   }

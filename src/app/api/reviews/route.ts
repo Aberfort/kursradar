@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
+import { getAdminUrl } from '@/lib/auth';
 import { createPendingReview } from '@/lib/data/reviews';
 import { hashClientIp } from '@/lib/ip-hash';
 import { sendAdminAlert } from '@/lib/telegram';
@@ -63,7 +64,7 @@ export async function POST(request: Request) {
         `Відділення: ${created.branchTitle}`,
         `Автор: ${parsed.data.authorName}`,
         `Текст: ${parsed.data.comment.slice(0, 220)}`,
-        'Схвалити: https://kursradar.com.ua/admin',
+        `Схвалити: ${getAdminUrl()}`,
       ].join('\n')
     );
 

@@ -110,7 +110,7 @@ export async function POST(request: Request) {
 
     if (newCount === MAX_ATTEMPTS) {
       await sendAdminAlert(
-        `🔐 Заблоковано ${MAX_ATTEMPTS} невдалих спроб входу в /admin (IP-хеш: ${ipKey.slice(0, 8)}…) на 15 хв.`
+        `🔐 Заблоковано ${MAX_ATTEMPTS} невдалих спроб входу в адмін-панель (IP-хеш: ${ipKey.slice(0, 8)}…) на 15 хв.`
       ).catch(() => null);
     }
 

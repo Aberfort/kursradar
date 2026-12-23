@@ -5,6 +5,15 @@ const SESSION_COOKIE_NAME = 'kr_admin_session';
 const SESSION_TTL_SECONDS = 60 * 60 * 24 * 7; // 7 days
 const DEV_FALLBACK_SECRET = 'local-dev-session-secret-not-for-production';
 
+export const ADMIN_PATH = '/kr-ops-b484c3bce781';
+
+export function getAdminUrl(): string {
+  const siteUrl = (
+    process.env.NEXT_PUBLIC_SITE_URL || 'https://kursradar.com.ua'
+  ).replace(/\/$/, '');
+  return `${siteUrl}${ADMIN_PATH}`;
+}
+
 function getSessionSecret(): string | null {
   const configured = process.env.ADMIN_SESSION_SECRET?.trim();
   if (configured && configured.length >= 16) {
