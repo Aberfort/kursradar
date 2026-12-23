@@ -28,6 +28,7 @@ export interface ArticleDTO {
   moderationNote: string | null;
   sourceUrl: string | null;
   sourceName: string | null;
+  imageUrl: string | null;
   publishedAt: string | null;
   createdAt: string;
   updatedAt: string;
@@ -75,6 +76,7 @@ function mapRow(
     moderationNote: row.moderationNote,
     sourceUrl: row.sourceUrl,
     sourceName: row.sourceName,
+    imageUrl: row.imageUrl,
     publishedAt: row.publishedAt?.toISOString() ?? null,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
@@ -179,6 +181,7 @@ export async function createArticle(input: {
   status: ArticleStatus;
   sourceUrl?: string | null;
   sourceName?: string | null;
+  imageUrl?: string | null;
 }): Promise<ArticleDTO> {
   const db = getDb();
   if (!db) throw new Error('База даних недоступна');
@@ -201,6 +204,7 @@ export async function createArticle(input: {
       status: input.status,
       sourceUrl: input.sourceUrl ?? null,
       sourceName: input.sourceName ?? null,
+      imageUrl: input.imageUrl?.trim() || null,
       publishedAt: input.status === 'published' ? now : null,
       createdAt: now,
       updatedAt: now,

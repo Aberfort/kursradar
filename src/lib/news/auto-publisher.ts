@@ -25,6 +25,7 @@ interface ParsedRssItem {
   link: string;
   description: string;
   fullTextSnippet?: string;
+  imageUrl?: string | null;
   pubDate: Date;
 }
 
@@ -67,6 +68,67 @@ function extractTag(block: string, tag: string): string {
   return m ? decodeEntities(m[1]) : '';
 }
 
+const INVALID_IMAGE_URL_PATTERNS = [
+  /favicon/i,
+  /sprite/i,
+  /1x1/i,
+  /pixel\.(gif|png)/i,
+  /spacer\.(gif|png)/i,
+  /blank\.(gif|png)/i,
+  /\.svg(\?|$)/i,
+  /\.ico(\?|$)/i,
+];
+
+export function normalizeSourceImageUrl(
+  rawUrl: string | undefined | null,
+  baseUrl?: string
+): string | null {
+  if (!rawUrl || typeof rawUrl !== 'string') return null;
+  const cleaned = rawUrl
+    .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
+    .replace(/&amp;/g, '&')
+    .trim()
+    .replace(/^['"]|['"]$/g, '');
+
+  if (!cleaned || cleaned.startsWith('data:') || cleaned.startsWith('blob:')) {
+    return null;
+  }
+
+  try {
+    const resolved = baseUrl ? new URL(cleaned, baseUrl) : new URL(cleaned);
+    if (resolved.protocol !== 'https:' && resolved.protocol !== 'http:') {
+      return null;
+    }
+    if (resolved.protocol === 'http:') {
+      resolved.protocol = 'https:';
+    }
+    const finalUrl = resolved.toString();
+    if (INVALID_IMAGE_URL_PATTERNS.some((re) => re.test(finalUrl))) {
+      return null;
+    }
+    return finalUrl;
+  } catch {
+    return null;
+  }
+}
+
+function extractRssItemImage(block: string, link: string): string | null {
+  const patterns = [
+    /<enclosure\b[^>]*\burl=["']([^"']+)["'][^>]*\btype=["']image\/[^"']+["'][^>]*>/i,
+    /<enclosure\b[^>]*\btype=["']image\/[^"']+["'][^>]*\burl=["']([^"']+)["'][^>]*>/i,
+    /<media:content\b[^>]*\burl=["']([^"']+)["'][^>]*>/i,
+    /<media:thumbnail\b[^>]*\burl=["']([^"']+)["'][^>]*>/i,
+    /<enclosure\b[^>]*\burl=["']([^"']+\.(?:jpe?g|png|webp)(?:\?[^"']*)?)["'][^>]*>/i,
+    /<img\b[^>]*\bsrc=["']([^"']+)["'][^>]*>/i,
+  ];
+  for (const re of patterns) {
+    const match = block.match(re);
+    const normalized = normalizeSourceImageUrl(match?.[1], link);
+    if (normalized) return normalized;
+  }
+  return null;
+}
+
 function parseRssXml(xml: string, sourceName: string): ParsedRssItem[] {
   const items: ParsedRssItem[] = [];
   const itemMatches = xml.matchAll(/<item\b[^>]*>([\s\S]*?)<\/item>/gi);
@@ -86,6 +148,7 @@ function parseRssXml(xml: string, sourceName: string): ParsedRssItem[] {
       link,
       description,
       fullTextSnippet: contentEncoded.length > description.length ? contentEncoded : undefined,
+      imageUrl: extractRssItemImage(block, link),
       pubDate: Number.isNaN(pubDate.getTime()) ? new Date() : pubDate,
     });
   }
@@ -312,11 +375,160 @@ function extractFromArticleContainer(html: string): string[] {
   return paragraphs;
 }
 
+function extractImageFromJsonLdNode(node: unknown, pageUrl: string): string | null {
+  if (!node || typeof node !== 'object') return null;
+  const obj = node as Record<string, unknown>;
+
+  if (Array.isArray(obj['@graph'])) {
+    for (const item of obj['@graph']) {
+      const found = extractImageFromJsonLdNode(item, pageUrl);
+      if (found) return found;
+    }
+  }
+
+  const img = obj.image ?? obj.thumbnailUrl;
+  if (typeof img === 'string') {
+    return normalizeSourceImageUrl(img, pageUrl);
+  }
+  if (Array.isArray(img)) {
+    for (const entry of img) {
+      if (typeof entry === 'string') {
+        const u = normalizeSourceImageUrl(entry, pageUrl);
+        if (u) return u;
+      } else if (entry && typeof entry === 'object' && typeof (entry as { url?: unknown }).url === 'string') {
+        const u = normalizeSourceImageUrl((entry as { url: string }).url, pageUrl);
+        if (u) return u;
+      }
+    }
+  } else if (img && typeof img === 'object' && typeof (img as { url?: unknown }).url === 'string') {
+    return normalizeSourceImageUrl((img as { url: string }).url, pageUrl);
+  }
+  return null;
+}
+
+function extractImageFromNextData(html: string, pageUrl: string): string | null {
+  const match = html.match(/<script\s+id=["']__NEXT_DATA__["'][^>]*>([\s\S]*?)<\/script>/i);
+  if (!match) return null;
+  try {
+    const data = JSON.parse(match[1]) as {
+      props?: {
+        pageProps?: {
+          content?: Record<string, unknown>;
+          dehydratedState?: {
+            queries?: Array<{
+              state?: { data?: { pages?: Array<{ data?: Record<string, unknown> }> } };
+            }>;
+          };
+        };
+      };
+    };
+
+    const content =
+      data.props?.pageProps?.content ??
+      data.props?.pageProps?.dehydratedState?.queries?.[0]?.state?.data?.pages?.[0]?.data;
+
+    if (!content) return null;
+
+    const directCandidates = [
+      content.Image,
+      content.image,
+      content.Cover,
+      content.cover,
+      content.MainImage,
+      content.mainImage,
+      content.PreviewImage,
+      content.previewImage,
+      content.Thumbnail,
+      content.thumbnail,
+    ];
+    for (const cand of directCandidates) {
+      if (typeof cand === 'string') {
+        const u = normalizeSourceImageUrl(cand, pageUrl);
+        if (u) return u;
+      } else if (cand && typeof cand === 'object' && typeof (cand as { url?: unknown }).url === 'string') {
+        const u = normalizeSourceImageUrl((cand as { url: string }).url, pageUrl);
+        if (u) return u;
+      }
+    }
+
+    const rawBody = content.Body ?? content.body;
+    if (typeof rawBody === 'string') {
+      const editorObj = JSON.parse(rawBody) as {
+        blocks?: Array<{ type?: string; data?: { file?: { url?: string }; url?: string } }>;
+      };
+      if (Array.isArray(editorObj.blocks)) {
+        for (const block of editorObj.blocks) {
+          if (block.type === 'image') {
+            const u = normalizeSourceImageUrl(block.data?.file?.url ?? block.data?.url, pageUrl);
+            if (u) return u;
+          }
+        }
+      }
+    }
+  } catch {
+    // ignore
+  }
+  return null;
+}
+
 /**
- * Завантажує повний текст першоджерела (спочатку зі структурованих даних __NEXT_DATA__ / JSON-LD,
- * потім із контейнера тіла статті), щоб формувати повноцінний матеріал без сміття із сайдбарів.
+ * Витягує головне зображення статті зі сторінки першоджерела:
+ * og:image -> twitter:image -> JSON-LD image -> __NEXT_DATA__ -> link[rel=image_src].
  */
-export async function fetchSourceArticleParagraphs(url: string): Promise<string[]> {
+export function extractImageFromHtml(html: string, pageUrl: string): string | null {
+  const metaKeys = ['og:image:secure_url', 'og:image', 'twitter:image', 'twitter:image:src'];
+
+  for (const key of metaKeys) {
+    const escapedKey = key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const metaMatch =
+      html.match(
+        new RegExp(
+          `<meta\\b[^>]*(?:property|name)=["']${escapedKey}["'][^>]*content=["']([^"']+)["'][^>]*>`,
+          'i'
+        )
+      ) ??
+      html.match(
+        new RegExp(
+          `<meta\\b[^>]*content=["']([^"']+)["'][^>]*(?:property|name)=["']${escapedKey}["'][^>]*>`,
+          'i'
+        )
+      );
+    const normalized = normalizeSourceImageUrl(metaMatch?.[1], pageUrl);
+    if (normalized) return normalized;
+  }
+
+  const ldMatches = html.matchAll(
+    /<script[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi
+  );
+  for (const m of ldMatches) {
+    try {
+      const parsed = JSON.parse(m[1]);
+      const items = Array.isArray(parsed) ? parsed : [parsed];
+      for (const item of items) {
+        const u = extractImageFromJsonLdNode(item, pageUrl);
+        if (u) return u;
+      }
+    } catch {
+      // ignore invalid JSON-LD
+    }
+  }
+
+  const fromNext = extractImageFromNextData(html, pageUrl);
+  if (fromNext) return fromNext;
+
+  const linkMatch =
+    html.match(/<link\b[^>]*rel=["']image_src["'][^>]*href=["']([^"']+)["'][^>]*>/i) ??
+    html.match(/<link\b[^>]*href=["']([^"']+)["'][^>]*rel=["']image_src["'][^>]*>/i);
+  return normalizeSourceImageUrl(linkMatch?.[1], pageUrl);
+}
+
+/**
+ * Завантажує повний текст та головне зображення першоджерела за один HTTP-запит.
+ */
+export async function fetchSourceArticleData(url: string): Promise<{
+  paragraphs: string[];
+  imageUrl: string | null;
+}> {
   try {
     const res = await fetch(url, {
       headers: {
@@ -327,19 +539,29 @@ export async function fetchSourceArticleParagraphs(url: string): Promise<string[
       signal: AbortSignal.timeout(8500),
       cache: 'no-store',
     });
-    if (!res.ok) return [];
+    if (!res.ok) return { paragraphs: [], imageUrl: null };
     const html = await res.text();
+    const imageUrl = extractImageFromHtml(html, url);
 
     const fromNext = extractFromNextData(html);
-    if (fromNext.length > 0) return fromNext;
+    if (fromNext.length > 0) return { paragraphs: fromNext, imageUrl };
 
     const fromLd = extractFromJsonLd(html);
-    if (fromLd.length > 0) return fromLd;
+    if (fromLd.length > 0) return { paragraphs: fromLd, imageUrl };
 
-    return extractFromArticleContainer(html);
+    return { paragraphs: extractFromArticleContainer(html), imageUrl };
   } catch {
-    return [];
+    return { paragraphs: [], imageUrl: null };
   }
+}
+
+/**
+ * Завантажує повний текст першоджерела (спочатку зі структурованих даних __NEXT_DATA__ / JSON-LD,
+ * потім із контейнера тіла статті), щоб формувати повноцінний матеріал без сміття із сайдбарів.
+ */
+export async function fetchSourceArticleParagraphs(url: string): Promise<string[]> {
+  const { paragraphs } = await fetchSourceArticleData(url);
+  return paragraphs;
 }
 
 function cleanHeadline(rawTitle: string): string {
@@ -985,11 +1207,13 @@ export async function runAutoNewsPublish(options?: {
     return { published: false, reason: 'Усі релевантні новини з RSS вже опубліковано' };
   }
 
-  // 4. Завантажуємо повні абзаци першоджерела + живий зріз ринку паралельно
-  const [sourceParagraphs, market] = await Promise.all([
-    fetchSourceArticleParagraphs(fresh.link),
+  // 4. Завантажуємо повні абзаци та картинку першоджерела + живий зріз ринку паралельно
+  const [sourceData, market] = await Promise.all([
+    fetchSourceArticleData(fresh.link),
     getLiveMarketSnapshot(),
   ]);
+  const sourceParagraphs = sourceData.paragraphs;
+  const sourceImageUrl = sourceData.imageUrl ?? fresh.imageUrl ?? null;
 
   const category = detectCategory(fresh, sourceParagraphs.join(' '));
 
@@ -1016,6 +1240,7 @@ export async function runAutoNewsPublish(options?: {
     status: shouldPublishImmediately ? 'published' : 'pending_review',
     sourceUrl: fresh.link,
     sourceName: fresh.sourceName,
+    imageUrl: sourceImageUrl,
   });
 
   let threadsOutcome: ThreadsPublishResult | undefined;
@@ -1029,6 +1254,7 @@ export async function runAutoNewsPublish(options?: {
         excerpt: created.excerpt,
         content: created.content,
         slug: created.slug,
+        imageUrl: created.imageUrl,
         hookPost: pkg.threadsHook,
         insightReply: pkg.threadsInsight,
         marketLine: market.marketLine,

@@ -57,6 +57,13 @@
       "when": 1797409025485,
       "tag": "0007_branch_reviews",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798014931612,
+      "tag": "0008_article_image_url",
+      "breakpoints": true
     }
   ]
 }

@@ -18,6 +18,7 @@ const createSchema = z.object({
   content: z.string().trim().min(30).max(20000),
   category: z.enum(['market', 'nbu', 'tips', 'partners']).default('market'),
   citySlug: z.string().trim().max(40).nullable().optional(),
+  imageUrl: z.string().trim().url().max(1000).nullable().optional().or(z.literal('')),
   publishNow: z.boolean().default(true),
 });
 
@@ -32,6 +33,7 @@ async function postArticleToChannel(article: {
   excerpt: string;
   content?: string;
   slug: string;
+  imageUrl?: string | null;
 }) {
   return sendChannelArticlePost(article);
 }
@@ -66,6 +68,7 @@ export async function POST(request: Request) {
       citySlug: parsed.data.citySlug || null,
       authorType: 'admin',
       authorName: 'Редакція КурсРадар',
+      imageUrl: parsed.data.imageUrl || null,
       status: parsed.data.publishNow ? 'published' : 'draft',
     });
 

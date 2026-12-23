@@ -430,6 +430,13 @@ export async function sendTelegramPhoto(
   const token = process.env.TELEGRAM_BOT_TOKEN;
   if (!token || !chatId || !photoUrl) return false;
 
+  const replyMarkup = options?.button
+    ? {
+        inline_keyboard: [[{ text: options.button.text, url: options.button.url }]],
+      }
+    : undefined;
+
+  // 1) Спроба передати URL напряму (найшвидше для публічних CDN)
   try {
     const res = await fetch(`https://api.telegram.org/bot${token}/sendPhoto`, {
       method: 'POST',
@@ -439,25 +446,88 @@ export async function sendTelegramPhoto(
         photo: photoUrl,
         caption,
         ...(options?.parseMode ? { parse_mode: options.parseMode } : {}),
-        ...(options?.button
-          ? {
-              reply_markup: {
-                inline_keyboard: [[{ text: options.button.text, url: options.button.url }]],
-              },
-            }
-          : {}),
+        ...(replyMarkup ? { reply_markup: replyMarkup } : {}),
       }),
       signal: AbortSignal.timeout(12000),
     });
-    if (!res.ok) {
-      const errText = await res.text().catch(() => '');
-      console.error('[Telegram Photo HTTP Error]', res.status, errText);
-    }
-    return res.ok;
+    if (res.ok) return true;
+    const errText = await res.text().catch(() => '');
+    console.warn('[Telegram Photo URL fallback to upload]', res.status, errText);
   } catch (err) {
-    console.error('[Telegram Photo Error]', err);
+    console.warn('[Telegram Photo URL Error]', err);
+  }
+
+  // 2) Фолбек: завантажуємо картинку першоджерела на сервері й передаємо файлом (обходить hotlink-захист)
+  try {
+    const imgRes = await fetch(photoUrl, {
+      headers: {
+        'User-Agent':
+          'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36',
+        Accept: 'image/avif,image/webp,image/apng,image/*,*/*;q=0.8',
+      },
+      signal: AbortSignal.timeout(10000),
+      cache: 'no-store',
+    });
+    if (!imgRes.ok) return false;
+
+    const contentType = imgRes.headers.get('content-type') || 'image/jpeg';
+    if (!contentType.toLowerCase().startsWith('image/')) return false;
+
+    const arrayBuf = await imgRes.arrayBuffer();
+    if (arrayBuf.byteLength === 0 || arrayBuf.byteLength > 9 * 1024 * 1024) {
+      return false;
+    }
+
+    const ext = contentType.includes('png')
+      ? 'png'
+      : contentType.includes('webp')
+        ? 'webp'
+        : 'jpg';
+    const form = new FormData();
+    form.append('chat_id', chatId);
+    form.append('photo', new Blob([arrayBuf], { type: contentType }), `source.${ext}`);
+    form.append('caption', caption);
+    if (options?.parseMode) form.append('parse_mode', options.parseMode);
+    if (replyMarkup) form.append('reply_markup', JSON.stringify(replyMarkup));
+
+    const uploadRes = await fetch(`https://api.telegram.org/bot${token}/sendPhoto`, {
+      method: 'POST',
+      body: form,
+      signal: AbortSignal.timeout(15000),
+    });
+    if (!uploadRes.ok) {
+      const errText = await uploadRes.text().catch(() => '');
+      console.error('[Telegram Photo Upload HTTP Error]', uploadRes.status, errText);
+    }
+    return uploadRes.ok;
+  } catch (err) {
+    console.error('[Telegram Photo Upload Error]', err);
     return false;
   }
+}
+
+export async function sendChannelPhoto(
+  photoUrl: string,
+  caption: string,
+  options?: {
+    parseMode?: 'HTML';
+    button?: { text: string; url: string };
+  }
+): Promise<{
+  sent: boolean;
+  reason?: string;
+}> {
+  const channelId = process.env.TELEGRAM_CHANNEL_ID?.trim();
+  if (!channelId) {
+    return {
+      sent: false,
+      reason: 'TELEGRAM_CHANNEL_ID не задано у змінних середовища Vercel',
+    };
+  }
+  const ok = await sendTelegramPhoto(channelId, photoUrl, caption, options);
+  return ok
+    ? { sent: true }
+    : { sent: false, reason: 'Не вдалося опублікувати фото-пост у Telegram-канал' };
 }
 
 export async function sendAdminAlert(text: string): Promise<void> {
@@ -520,7 +590,7 @@ function extractArticleHighlights(content: string, maxBullets = 3): string[] {
 }
 
 /**
- * Публікує повноцінний медіа-пост статті у Telegram-канал із головною картинкою (sendPhoto),
+ * Публікує повноцінний медіа-пост статті у Telegram-канал із картинкою з першоджерела (якщо є),
  * ключовими тезами та кнопкою переходу на повний текст (із надійним фолбеком на sendMessage).
  */
 export async function sendChannelArticlePost(article: {
@@ -528,6 +598,7 @@ export async function sendChannelArticlePost(article: {
   excerpt: string;
   content?: string;
   slug: string;
+  imageUrl?: string | null;
   highlights?: string[];
   marketLine?: string | null;
 }): Promise<{ sent: boolean; withPhoto?: boolean; reason?: string }> {
@@ -544,7 +615,7 @@ export async function sendChannelArticlePost(article: {
     ''
   );
   const articleUrl = `${siteUrl}/news/${article.slug}`;
-  const coverPhotoUrl = `${siteUrl}/news-og/${article.slug}?v=${Date.now().toString(36).slice(-4)}`;
+  const coverPhotoUrl = article.imageUrl?.trim() || null;
 
   const bullets =
     article.highlights && article.highlights.length > 0
@@ -564,7 +635,7 @@ export async function sendChannelArticlePost(article: {
     : '';
   const footerHtml = `👉 <a href="${articleUrl}">Читати повністю на КурсРадар</a>`;
 
-  let captionParts = [titleHtml, '', excerptHtml];
+  const captionParts = [titleHtml, '', excerptHtml];
   if (bulletsHtml) captionParts.push('', bulletsHtml);
   if (marketHtml) captionParts.push('', marketHtml);
   captionParts.push('', footerHtml);
@@ -578,12 +649,14 @@ export async function sendChannelArticlePost(article: {
 
   const button = { text: '📖 Читати статтю повністю', url: articleUrl };
 
-  const photoSent = await sendTelegramPhoto(channelId, coverPhotoUrl, caption, {
-    parseMode: 'HTML',
-    button,
-  });
-  if (photoSent) {
-    return { sent: true, withPhoto: true };
+  if (coverPhotoUrl) {
+    const photoSent = await sendTelegramPhoto(channelId, coverPhotoUrl, caption, {
+      parseMode: 'HTML',
+      button,
+    });
+    if (photoSent) {
+      return { sent: true, withPhoto: true };
+    }
   }
 
   const textFallback = await sendTelegramMessage(channelId, caption, {

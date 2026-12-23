@@ -34,7 +34,7 @@ export async function generateMetadata({
  type: 'article',
  publishedTime: article.publishedAt ?? article.createdAt,
  modifiedTime: article.updatedAt,
- image: `/news-og/${article.slug}`,
+ ...(article.imageUrl ? { image: article.imageUrl } : {}),
  imageAlt: article.title,
  });
 }
@@ -61,8 +61,6 @@ export default async function NewsArticlePage({
  ''
  );
 
- const articleImageUrl = `${siteUrl}/news-og/${article.slug}`;
-
  const articleJsonLd = {
  '@context': 'https://schema.org',
  '@graph': [
@@ -70,7 +68,7 @@ export default async function NewsArticlePage({
  '@type': 'Article',
  headline: article.title,
  description: article.excerpt,
- image: [articleImageUrl],
+ ...(article.imageUrl ? { image: [article.imageUrl] } : {}),
  datePublished: article.publishedAt ?? article.createdAt,
  dateModified: article.updatedAt,
  author: {
@@ -142,16 +140,19 @@ export default async function NewsArticlePage({
  </nav>
 
  <header className="overflow-hidden rounded-md border border-kr-border bg-kr-surface">
+ {article.imageUrl && (
  <div className="aspect-[1200/630] w-full overflow-hidden border-b border-kr-border bg-kr-surface">
  <img
- src={`/news-og/${article.slug}?variant=cover`}
+ src={article.imageUrl}
  alt={article.title}
  width={1200}
  height={630}
  loading="eager"
+ referrerPolicy="no-referrer"
  className="h-full w-full object-cover"
  />
  </div>
+ )}
 
  <div className="p-6 sm:p-10">
  <div className="flex flex-wrap items-center gap-2">

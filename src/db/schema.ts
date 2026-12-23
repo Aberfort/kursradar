@@ -344,6 +344,7 @@ export const articles = pgTable(
     moderationNote: text('moderation_note'),
     sourceUrl: text('source_url'),
     sourceName: text('source_name'),
+    imageUrl: text('image_url'),
     publishedAt: timestamp('published_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),

@@ -4,7 +4,7 @@ import { syncLogs } from '@/db/schema';
 import { getCityMarketSummaries } from '@/lib/data/city-summaries';
 import { getBenchmarks, recordSyncLog } from '@/lib/data/repository';
 import { getKyivClock } from '@/lib/digest';
-import { escapeTelegramHtml, sendChannelPost } from '@/lib/telegram';
+import { escapeTelegramHtml, sendChannelPhoto, sendChannelPost } from '@/lib/telegram';
 import { formatRate } from '@/lib/utils';
 
 const SOURCE_CHANNEL_USERNAME = 'mpg_finance';
@@ -21,6 +21,7 @@ export interface ParsedTelegramChannelPost {
   rawText: string;
   cleanText: string;
   hasPhoto: boolean;
+  photoUrl: string | null;
 }
 
 function decodeHtmlEntities(input: string): string {
@@ -98,6 +99,23 @@ function getContentFingerprint(text: string): string {
     .slice(0, 56);
 }
 
+function extractTelegramPostPhotoUrl(block: string): string | null {
+  const classPatterns = [
+    /class="[^"]*tgme_widget_message_photo_wrap[^"]*"[^>]*style="[^"]*background-image:\s*url\((['"]?)(https?:\/\/[^)'"]+)\1\)/i,
+    /style="[^"]*background-image:\s*url\((['"]?)(https?:\/\/[^)'"]+)\1\)[^"]*"[^>]*class="[^"]*tgme_widget_message_photo_wrap[^"]*"/i,
+    /class="[^"]*link_preview_image[^"]*"[^>]*style="[^"]*background-image:\s*url\((['"]?)(https?:\/\/[^)'"]+)\1\)/i,
+    /class="[^"]*tgme_widget_message_video_thumb[^"]*"[^>]*style="[^"]*background-image:\s*url\((['"]?)(https?:\/\/[^)'"]+)\1\)/i,
+  ];
+
+  for (const re of classPatterns) {
+    const m = block.match(re);
+    if (m?.[2]) {
+      return m[2].replace(/&amp;/g, '&').trim();
+    }
+  }
+  return null;
+}
+
 /**
  * Парсить останні публічні пости каналу @mpg_finance через https://t.me/s/mpg_finance.
  */
@@ -134,7 +152,8 @@ export async function fetchMpgFinancePosts(): Promise<ParsedTelegramChannelPost[
 
     const rawText = decodeHtmlEntities(textMatch[1]);
     const cleanText = stripChannelSignatures(rawText);
-    const hasPhoto = block.includes('tgme_widget_message_photo_wrap');
+    const photoUrl = extractTelegramPostPhotoUrl(block);
+    const hasPhoto = Boolean(photoUrl) || block.includes('tgme_widget_message_photo_wrap');
 
     posts.push({
       postId,
@@ -142,6 +161,7 @@ export async function fetchMpgFinancePosts(): Promise<ParsedTelegramChannelPost[
       rawText,
       cleanText,
       hasPhoto,
+      photoUrl,
     });
   }
 
@@ -514,10 +534,61 @@ async function wasPostAlreadyPublished(
   return false;
 }
 
+function getVisibleTelegramHtmlLength(html: string): number {
+  return html
+    .replace(/<[^>]+>/g, '')
+    .replace(/&(?:amp|lt|gt|quot);/g, 'x').length;
+}
+
+/**
+ * Повертає підпис до фото, який гарантовано вкладається в ліміт Telegram sendPhoto (≤ 1024 символи).
+ */
+function buildPhotoCaptionWithinLimit(
+  rewritten: RewrittenTelegramPost,
+  cta: CtaDestination
+): string {
+  const full = formatTelegramStyledPost(rewritten, cta);
+  if (getVisibleTelegramHtmlLength(full) <= 1000) return full;
+
+  // Спроба 1: обмежуємо до 2 булітів і трохи коротшого takeaway
+  const compact1 = formatTelegramStyledPost(
+    {
+      ...rewritten,
+      bullets: rewritten.bullets.slice(0, 2),
+      takeaway: rewritten.takeaway.slice(0, 180),
+    },
+    cta
+  );
+  if (getVisibleTelegramHtmlLength(compact1) <= 1000) return compact1;
+
+  // Спроба 2: без булітів, лише заголовок + лід + takeaway + CTA
+  const compact2 = formatTelegramStyledPost(
+    {
+      ...rewritten,
+      lead: rewritten.lead.slice(0, 320),
+      bullets: [],
+      takeaway: rewritten.takeaway.slice(0, 160),
+      closingQuestion: '',
+    },
+    cta
+  );
+  if (getVisibleTelegramHtmlLength(compact2) <= 1000) return compact2;
+
+  // Фінальний компактний підпис
+  return [
+    `${cta.topicEmoji} <b>${escapeTelegramHtml(rewritten.headline.slice(0, 140))}</b>`,
+    '',
+    escapeTelegramHtml(rewritten.lead.slice(0, 420)),
+    '',
+    `📍 <a href="${cta.url}">${escapeTelegramHtml(cta.anchorText)}</a>`,
+  ].join('\n');
+}
+
 export interface TelegramNewsSyncResult {
   ok: boolean;
   published: boolean;
   publishedCount?: number;
+  withPhoto?: boolean;
   skipped?: boolean;
   reason: string;
   sourcePostId?: string;
@@ -625,6 +696,7 @@ export async function runTelegramMpgNewsPublish(options?: {
   let lastHeadline: string | undefined;
   let lastPostId: string | undefined;
   let lastAiProvider: string | null = null;
+  let lastWithPhoto = false;
   let publishedCount = 0;
 
   for (const { post, fp } of toPublish) {
@@ -633,11 +705,28 @@ export async function runTelegramMpgNewsPublish(options?: {
     const cta = pickTopicCta(`${rewritten.headline} ${rewritten.lead}`);
     const htmlMessage = formatTelegramStyledPost(rewritten, cta);
 
-    const sendResult = await sendChannelPost(htmlMessage, {
-      parseMode: 'HTML',
-      disableWebPagePreview: true,
-      button: { text: cta.buttonText, url: cta.url },
-    });
+    let sentWithPhoto = false;
+    let sendResult: { sent: boolean; reason?: string } = { sent: false };
+
+    if (post.photoUrl) {
+      const caption = buildPhotoCaptionWithinLimit(rewritten, cta);
+      const photoRes = await sendChannelPhoto(post.photoUrl, caption, {
+        parseMode: 'HTML',
+        button: { text: cta.buttonText, url: cta.url },
+      });
+      if (photoRes.sent) {
+        sendResult = photoRes;
+        sentWithPhoto = true;
+      }
+    }
+
+    if (!sendResult.sent) {
+      sendResult = await sendChannelPost(htmlMessage, {
+        parseMode: 'HTML',
+        disableWebPagePreview: true,
+        button: { text: cta.buttonText, url: cta.url },
+      });
+    }
 
     if (!sendResult.sent) {
       if (publishedCount === 0) {
@@ -657,25 +746,27 @@ export async function runTelegramMpgNewsPublish(options?: {
       status: 'success',
       updatedCount: 1,
       quarantinedCount: 0,
-      message: `[${post.postId}] fp:${fp.slice(0, 40)} | ${rewritten.headline.slice(0, 80)} (${rewritten.aiProvider ?? 'структурний рерайт'})`,
+      message: `[${post.postId}] fp:${fp.slice(0, 40)} | ${sentWithPhoto ? '[photo] ' : ''}${rewritten.headline.slice(0, 80)} (${rewritten.aiProvider ?? 'структурний рерайт'})`,
     }).catch(() => null);
 
     publishedCount++;
     lastHeadline = rewritten.headline;
     lastPostId = post.postId;
     lastAiProvider = rewritten.aiProvider;
+    lastWithPhoto = sentWithPhoto;
   }
 
   return {
     ok: true,
     published: publishedCount > 0,
     publishedCount,
+    withPhoto: lastWithPhoto,
     sourcePostId: lastPostId,
     headline: lastHeadline,
     aiProvider: lastAiProvider,
     reason: lastAiProvider
-      ? `Опубліковано ${publishedCount} пост(ів) у Telegram-канал з AI-рерайтом (${lastAiProvider})`
-      : `Опубліковано ${publishedCount} пост(ів) у Telegram-канал`,
+      ? `Опубліковано ${publishedCount} пост(ів) у Telegram-канал${lastWithPhoto ? ' із фото першоджерела' : ''} з AI-рерайтом (${lastAiProvider})`
+      : `Опубліковано ${publishedCount} пост(ів) у Telegram-канал${lastWithPhoto ? ' із фото першоджерела' : ''}`,
   };
 }
 

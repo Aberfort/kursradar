@@ -367,6 +367,7 @@ export function formatArticleThreadsConversation(article: {
   excerpt: string;
   content?: string;
   slug: string;
+  imageUrl?: string | null;
   hookPost?: string | null;
   insightReply?: string | null;
   marketLine?: string | null;
@@ -375,7 +376,7 @@ export function formatArticleThreadsConversation(article: {
     /\/$/,
     ''
   );
-  const coverImageUrl = `${siteUrl}/news-og/${article.slug}`;
+  const coverImageUrl = article.imageUrl?.trim() || undefined;
 
   // Пост 1: Живий розмовний початок треду + головна обкладинка
   const post1Text = article.hookPost?.trim()

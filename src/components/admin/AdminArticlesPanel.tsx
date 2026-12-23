@@ -58,6 +58,7 @@ export function AdminArticlesPanel({
   const [title, setTitle] = useState('');
   const [excerpt, setExcerpt] = useState('');
   const [content, setContent] = useState('');
+  const [imageUrl, setImageUrl] = useState('');
   const [category, setCategory] = useState<ArticleCategory>('market');
   const [citySlug, setCitySlug] = useState('');
   const [publishNow, setPublishNow] = useState(true);
@@ -167,6 +168,7 @@ export function AdminArticlesPanel({
           title,
           excerpt,
           content,
+          imageUrl: imageUrl.trim() || null,
           category,
           citySlug: citySlug || null,
           publishNow,
@@ -178,6 +180,7 @@ export function AdminArticlesPanel({
       setTitle('');
       setExcerpt('');
       setContent('');
+      setImageUrl('');
       setCitySlug('');
       setNotice({
         ok: true,
@@ -372,6 +375,15 @@ export function AdminArticlesPanel({
           placeholder="Короткий анонс (1–2 речення для стрічки та SEO-опису)"
           value={excerpt}
           onChange={(e) => setExcerpt(e.target.value)}
+          className={`${field} w-full`}
+        />
+
+        <input
+          type="url"
+          maxLength={1000}
+          placeholder="URL зображення статті (необов’язково, для автостатей підтягується з першоджерела)"
+          value={imageUrl}
+          onChange={(e) => setImageUrl(e.target.value)}
           className={`${field} w-full`}
         />
 

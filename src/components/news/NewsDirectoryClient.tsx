@@ -77,16 +77,23 @@ export function NewsDirectoryClient({ articles }: { articles: ArticleDTO[] }) {
  className="group flex flex-col justify-between overflow-hidden rounded-md border border-kr-border bg-kr-surface transition duration-200 hover:-translate-y-0.5 hover:border-kr-accent hover:shadow-[0_12px_30px_rgba(14,26,22,0.08)]"
  >
  <div>
+ {article.imageUrl && (
  <div className="aspect-[1200/630] w-full overflow-hidden border-b border-kr-border bg-kr-bg">
  <img
- src={`/news-og/${article.slug}?variant=cover`}
+ src={article.imageUrl}
  alt={article.title}
  width={1200}
  height={630}
  loading="lazy"
+ referrerPolicy="no-referrer"
+ onError={(e) => {
+ const parent = e.currentTarget.parentElement;
+ if (parent) parent.style.display = 'none';
+ }}
  className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.02]"
  />
  </div>
+ )}
 
  <div className="p-6 pb-0">
  <div className="flex flex-wrap items-center gap-2">
