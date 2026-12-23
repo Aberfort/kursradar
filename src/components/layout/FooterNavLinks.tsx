@@ -3,27 +3,63 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
-const FOOTER_LINKS = [
-  { href: '/banks', label: 'Курс у банках' },
-  { href: '/news', label: 'Новини' },
-  { href: '/converter', label: 'Конвертер' },
-  { href: '/cross-rates', label: 'Крос-курси' },
-  { href: '/old-dollars', label: 'Старі купюри' },
-  { href: '/border-exchange', label: 'Курс на кордоні' },
-  { href: '/informer', label: 'Інформер' },
-  { href: '/for-exchanges', label: 'Для обмінників' },
-  { href: '/about', label: 'Про сервіс' },
+export interface FooterNavItem {
+  href: string;
+  label: string;
+}
+
+const LEGAL_LINKS: FooterNavItem[] = [
   { href: '/terms', label: 'Умови' },
   { href: '/privacy', label: 'Конфіденційність' },
-] as const;
+];
 
-export function FooterNavLinks() {
+function useNormalizedPath() {
   const pathname = usePathname() || '/';
-  const normalized = pathname.replace(/^\/uk(?=\/|$)/, '') || '/';
+  return pathname.replace(/^\/uk(?=\/|$)/, '') || '/';
+}
+
+export function FooterLinkList({
+  items,
+  ariaLabel,
+}: {
+  items: readonly FooterNavItem[];
+  ariaLabel: string;
+}) {
+  const normalized = useNormalizedPath();
 
   return (
-    <nav aria-label="Навігація у футері" className="flex flex-wrap items-center gap-4">
-      {FOOTER_LINKS.map((item) => {
+    <nav aria-label={ariaLabel} className="mt-3">
+      <ul className="space-y-2 text-xs">
+        {items.map((item) => {
+          const isActive =
+            normalized === item.href || normalized.startsWith(`${item.href}/`);
+          return (
+            <li key={item.href}>
+              <Link
+                href={item.href}
+                aria-current={isActive ? 'page' : undefined}
+                className={`transition ${
+                  isActive
+                    ? 'font-semibold text-kr-accent underline decoration-kr-accent underline-offset-4'
+                    : 'text-kr-muted hover:text-kr-text'
+                }`}
+              >
+                {item.label}
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
+  );
+}
+
+export function FooterNavLinks() {
+  const normalized = useNormalizedPath();
+
+  return (
+    <nav aria-label="Правова інформація" className="flex flex-wrap items-center gap-5">
+      {LEGAL_LINKS.map((item) => {
         const isActive =
           normalized === item.href || normalized.startsWith(`${item.href}/`);
         return (
