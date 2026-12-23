@@ -4,7 +4,7 @@ import { notFound } from 'next/navigation';
 import { setRequestLocale } from 'next-intl/server';
 import { Building2, ChevronRight, ExternalLink, MapPin, ShieldCheck } from 'lucide-react';
 import { getNetworkDetailBySlug } from '@/lib/data/networks';
-import { buildPageMetadata, truncateAtWord } from '@/lib/seo';
+import { buildPageMetadata, safeJsonLd, truncateAtWord } from '@/lib/seo';
 import { formatRate } from '@/lib/utils';
 
 export const revalidate = 300;
@@ -82,6 +82,7 @@ export default async function NetworkDetailPage({
  '@type': 'FinancialService',
  name: network.name,
  url: `${siteUrl}/network/${network.slug}`,
+ image: `${siteUrl}/opengraph-image`,
  ...(network.website ? { sameAs: [network.website] } : {}),
  areaServed: cityGroups.map((g) => g.cityNameUk),
  },
@@ -104,7 +105,7 @@ export default async function NetworkDetailPage({
  <div className="space-y-8">
  <script
  type="application/ld+json"
- dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+ dangerouslySetInnerHTML={{ __html: safeJsonLd(jsonLd) }}
  />
 
  <nav aria-label="Breadcrumb" className="flex items-center gap-1 text-xs text-kr-muted">

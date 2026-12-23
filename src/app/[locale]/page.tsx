@@ -3,11 +3,14 @@ import Link from 'next/link';
 import { setRequestLocale } from 'next-intl/server';
 import { ARTICLE_CATEGORIES, getPublishedArticles } from '@/lib/data/articles';
 import { getLatestApprovedReviews } from '@/lib/data/reviews';
-import { getAllBankBranches, getBenchmarks, getCurrencies } from '@/lib/data/repository';
+import { getBankBranchesCount, getBenchmarks, getCurrencies } from '@/lib/data/repository';
 import { getCityMarketSummaries } from '@/lib/data/city-summaries';
 import { DEFAULT_ROBOTS } from '@/lib/seo';
 import { RadarCrosshair } from '@/components/brand/KursRadarLogo';
-import { HeroInstantConverter } from '@/components/home/HeroInstantConverter';
+import {
+  HeroInstantConverter,
+  type HeroConverterBranchItem,
+} from '@/components/home/HeroInstantConverter';
 import { HeroCityQuickJump } from '@/components/home/HeroCityQuickJump';
 import { CityMatrixSection } from '@/components/home/CityMatrixSection';
 import { MarketAdvantageBar } from '@/components/home/MarketAdvantageBar';
@@ -35,15 +38,34 @@ export default async function HomePage({
     benchmarks,
     latestNews,
     latestReviews,
-    allBankBranches,
+    bankBranchCount,
   ] = await Promise.all([
     getCityMarketSummaries(),
     getCurrencies(),
     getBenchmarks(),
     getPublishedArticles().catch(() => []),
     getLatestApprovedReviews(3).catch(() => []),
-    getAllBankBranches().catch(() => []),
+    getBankBranchesCount().catch(() => 0),
   ]);
+
+  // Передаємо у клієнтський HeroInstantConverter лише компактний зріз полів (без розкладу, фіч, ліцензій)
+  const converterBranchesByCity: Record<string, HeroConverterBranchItem[]> = {};
+  for (const [slug, list] of Object.entries(branchesByCity)) {
+    converterBranchesByCity[slug] = list.map((b) => ({
+      citySlug: b.citySlug,
+      slug: b.slug,
+      networkName: b.networkName,
+      addressUk: b.addressUk,
+      rates: b.rates.map((r) => ({
+        currencyCode: r.currencyCode,
+        buyRate: r.buyRate,
+        sellRate: r.sellRate,
+        wholesaleBuyRate: r.wholesaleBuyRate,
+        wholesaleSellRate: r.wholesaleSellRate,
+        wholesaleMinAmount: r.wholesaleMinAmount,
+      })),
+    }));
+  }
 
   const kyivSummary = summaries.find((s) => s.city.slug === 'kyiv');
   const bestExchangerUsd =
@@ -122,7 +144,7 @@ export default async function HomePage({
             <HeroInstantConverter
               cities={cities}
               currencies={currencies}
-              branchesByCity={branchesByCity}
+              branchesByCity={converterBranchesByCity}
               benchmarks={benchmarks}
             />
           </div>
@@ -143,7 +165,7 @@ export default async function HomePage({
       {/* Official Bank Rates Summary */}
       <BanksSummaryBlock
         benchmarks={benchmarks}
-        bankBranchCount={allBankBranches.length}
+        bankBranchCount={bankBranchCount}
         bestExchangerUsd={bestExchangerUsd}
       />
 

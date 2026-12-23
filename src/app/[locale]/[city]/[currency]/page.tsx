@@ -40,8 +40,8 @@ export async function generateMetadata({
 
   return buildPageMetadata({
     title: minSell
-      ? `Курс ${currency.nameGenitiveUk} (${currency.code}) ${city.nameLocativeUk} сьогодні — від ${formatRate(minSell)} ₴`
-      : `Курс ${currency.nameGenitiveUk} (${currency.code}) в обмінниках ${city.nameLocativeUk}`,
+      ? `Курс ${currency.code} ${city.nameLocativeUk} сьогодні — від ${formatRate(minSell)} ₴`
+      : `Курс ${currency.nameGenitiveUk} (${currency.code}) ${city.nameLocativeUk}`,
     description: `Актуальний готівковий курс ${currency.nameGenitiveUk} ${city.nameLocativeUk}: роздріб та опт, обмінники поруч на карті, час перевірки та індекс актуальності.`,
     path: `/${city.slug}/${currency.code.toLowerCase()}`,
   });

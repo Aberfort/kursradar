@@ -5,7 +5,7 @@ import { setRequestLocale } from 'next-intl/server';
 import { ChevronRight } from 'lucide-react';
 import { CONVERTER_PAIRS, getConverterPageData } from '@/lib/data/converter-data';
 import { CurrencyConverterClient } from '@/components/converter/CurrencyConverterClient';
-import { buildPageMetadata, truncateAtWord } from '@/lib/seo';
+import { buildPageMetadata, safeJsonLd, truncateAtWord } from '@/lib/seo';
 import { formatRate } from '@/lib/utils';
 import type { CurrencyCode } from '@/db/seed-data';
 
@@ -180,7 +180,7 @@ export default async function ConverterPairPage({
     <div className="space-y-8">
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: safeJsonLd(jsonLd) }}
       />
       <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1 text-xs text-kr-muted">
         <Link href="/" className="hover:text-kr-accent">

@@ -544,10 +544,10 @@ export function CityExchangeExplorer({
  key={preset}
  type="button"
  onClick={() => setAmountInput(String(preset))}
- className={`cursor-pointer rounded-lg px-2 py-1.5 font-mono text-[11px] font-bold transition ${
+ className={`cursor-pointer rounded-md px-2 py-1.5 font-mono text-[11px] font-bold transition ${
  parsedAmount === preset
- ? 'bg-kr-accent text-kr-accent'
- : 'bg-kr-bg text-kr-muted hover:bg-kr-surface'
+ ? 'bg-kr-accent text-kr-accent-ink'
+ : 'bg-kr-bg text-kr-muted hover:bg-kr-surface-hover'
  }`}
  >
  {preset}
@@ -561,8 +561,8 @@ export function CityExchangeExplorer({
  disabled={geoLoading}
  className={`inline-flex cursor-pointer items-center gap-1.5 rounded-md px-3.5 py-2 text-xs font-bold transition ${
  userLocation
- ? 'bg-blue-50 text-blue-700 ring-1 ring-blue-200'
- : 'bg-kr-accent text-kr-accent hover:opacity-90'
+ ? 'border border-kr-accent/50 bg-kr-accent/15 text-kr-accent'
+ : 'bg-kr-accent text-kr-accent-ink hover:opacity-90'
  }`}
  >
  <LocateFixed className="h-4 w-4" />
@@ -766,7 +766,7 @@ export function CityExchangeExplorer({
  })()}
  target="_blank"
  rel="noopener noreferrer"
- className="inline-flex items-center rounded-md bg-kr-accent px-3.5 py-1.5 font-extrabold text-kr-text transition hover:opacity-90"
+ className="inline-flex items-center rounded-md bg-kr-accent px-3.5 py-1.5 font-extrabold text-kr-accent-ink transition hover:opacity-90"
  >
  Активувати в 1 клік →
  </a>
@@ -1066,24 +1066,24 @@ export function CityExchangeExplorer({
  </span>
 
  <span
- className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-semibold ${
+ className={`inline-flex items-center gap-1 rounded-md px-2.5 py-0.5 font-semibold ${
  freshness.tier === 'fresh'
- ? 'bg-sky-50 text-sky-800'
+ ? 'bg-kr-accent/15 text-kr-accent'
  : freshness.tier === 'normal'
  ? 'bg-kr-bg text-kr-muted'
- : 'bg-amber-500/10 text-amber-300'
+ : 'bg-kr-danger/15 text-kr-danger'
  }`}
  >
  {freshness.label}
  </span>
 
- <span className="inline-flex items-center gap-1 rounded-full bg-kr-bg px-2.5 py-0.5 font-semibold text-kr-muted">
+ <span className="inline-flex items-center gap-1 rounded-md bg-kr-bg px-2.5 py-0.5 font-semibold text-kr-muted">
  <ShieldCheck className="h-3 w-3 text-kr-accent" />
  Актуальність {branch.trustScore}%
  </span>
 
  {distLabel && (
- <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-2.5 py-0.5 font-mono font-bold text-blue-800">
+ <span className="inline-flex items-center gap-1 rounded-md border border-kr-border bg-kr-bg px-2.5 py-0.5 font-mono font-bold text-kr-text">
  📍 {distLabel}
  </span>
  )}
@@ -1102,7 +1102,7 @@ export function CityExchangeExplorer({
  )}
 
  {mounted && Date.now() - Date.parse(rate.updatedAt) > 24 * 3600 * 1000 && (
- <span className="inline-flex items-center rounded-full bg-amber-100 px-2.5 py-0.5 font-bold text-amber-900">
+ <span className="inline-flex items-center rounded-md bg-kr-danger/15 px-2.5 py-0.5 font-bold text-kr-danger">
  Дані &gt; 24 год — уточніть в касі
  </span>
  )}
@@ -1135,7 +1135,7 @@ export function CityExchangeExplorer({
  e.stopPropagation();
  trackBranchEvent(branch.id, 'open_route', branch.citySlug);
  }}
- className="inline-flex items-center gap-1.5 rounded-md bg-kr-surface px-3.5 py-1.5 text-xs font-bold text-kr-accent transition hover:bg-kr-accent"
+ className="inline-flex items-center gap-1.5 rounded-md border border-kr-accent/40 bg-kr-surface px-3.5 py-1.5 text-xs font-bold text-kr-accent transition hover:bg-kr-accent hover:text-kr-accent-ink"
  >
  <Navigation className="h-3.5 w-3.5" />
  Маршрут

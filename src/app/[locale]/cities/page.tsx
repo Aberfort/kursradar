@@ -4,7 +4,7 @@ import { setRequestLocale } from 'next-intl/server';
 import { ChevronRight, Globe2, Mail } from 'lucide-react';
 import { getCityMarketSummaries } from '@/lib/data/city-summaries';
 import { CityMatrixSection } from '@/components/home/CityMatrixSection';
-import { buildPageMetadata } from '@/lib/seo';
+import { buildPageMetadata, safeJsonLd } from '@/lib/seo';
 
 export const revalidate = 300;
 
@@ -61,7 +61,7 @@ export default async function CitiesDirectoryPage({
  <div className="space-y-10">
  <script
  type="application/ld+json"
- dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+ dangerouslySetInnerHTML={{ __html: safeJsonLd(jsonLd) }}
  />
  {/* Breadcrumbs */}
  <nav aria-label="Breadcrumb" className="flex items-center gap-1 text-xs text-kr-muted">

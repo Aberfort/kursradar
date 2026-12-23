@@ -141,7 +141,7 @@ export function BookingPanel({
         ? 'border-kr-accent/60 bg-kr-accent/10'
         : effectiveStatus === 'pending'
           ? 'border-kr-border bg-white/5'
-          : 'border-rose-400/40 bg-kr-danger/100/10';
+          : 'border-kr-danger/40 bg-kr-danger/10';
 
     return (
       <div className={`mt-4 rounded-2xl border p-4 ${tone}`}>

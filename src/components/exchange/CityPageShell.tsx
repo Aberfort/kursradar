@@ -12,6 +12,7 @@ import {
 import { CityExchangeExplorer } from './CityExchangeExplorer';
 import { CitySeoInsights } from './CitySeoInsights';
 import { RateHistorySection } from './RateHistorySection';
+import { safeJsonLd } from '@/lib/seo';
 
 interface CityPageShellProps {
  city: CityDTO;
@@ -81,7 +82,7 @@ export async function CityPageShell({
  <div className="space-y-6">
  <script
  type="application/ld+json"
- dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
+ dangerouslySetInnerHTML={{ __html: safeJsonLd(breadcrumbJsonLd) }}
  />
 
  {/* Breadcrumbs */}

@@ -11,7 +11,7 @@ import {
 } from '@/lib/data/articles';
 import { getCityBySlug } from '@/lib/data/repository';
 import { ArticleComments } from '@/components/news/ArticleComments';
-import { buildPageMetadata, truncateAtWord } from '@/lib/seo';
+import { buildPageMetadata, safeJsonLd, truncateAtWord } from '@/lib/seo';
 
 export const revalidate = 300;
 export function generateStaticParams() {
@@ -34,7 +34,7 @@ export async function generateMetadata({
  type: 'article',
  publishedTime: article.publishedAt ?? article.createdAt,
  modifiedTime: article.updatedAt,
- ...(article.imageUrl ? { image: article.imageUrl } : {}),
+ image: article.imageUrl || `/news-og/${article.slug}`,
  imageAlt: article.title,
  });
 }
@@ -61,14 +61,20 @@ export default async function NewsArticlePage({
  ''
  );
 
+ const articleImageUrl = article.imageUrl
+ ? article.imageUrl.startsWith('http')
+ ? article.imageUrl
+ : `${siteUrl}${article.imageUrl}`
+ : `${siteUrl}/news-og/${article.slug}`;
+
  const articleJsonLd = {
  '@context': 'https://schema.org',
  '@graph': [
  {
- '@type': 'Article',
+ '@type': 'NewsArticle',
  headline: article.title,
  description: article.excerpt,
- ...(article.imageUrl ? { image: [article.imageUrl] } : {}),
+ image: [articleImageUrl],
  datePublished: article.publishedAt ?? article.createdAt,
  dateModified: article.updatedAt,
  author: {
@@ -79,7 +85,10 @@ export default async function NewsArticlePage({
  '@type': 'Organization',
  name: 'КурсРадар',
  url: siteUrl,
- logo: `${siteUrl}/icon-512.png`,
+ logo: {
+ '@type': 'ImageObject',
+ url: `${siteUrl}/icon-512.png`,
+ },
  },
  mainEntityOfPage: `${siteUrl}/news/${article.slug}`,
  },
@@ -124,7 +133,7 @@ export default async function NewsArticlePage({
  <article className="mx-auto max-w-3xl space-y-6">
  <script
  type="application/ld+json"
- dangerouslySetInnerHTML={{ __html: JSON.stringify(articleJsonLd) }}
+ dangerouslySetInnerHTML={{ __html: safeJsonLd(articleJsonLd) }}
  />
 
  <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1 text-xs text-kr-muted">

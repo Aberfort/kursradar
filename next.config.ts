@@ -42,8 +42,13 @@ const nextConfig: NextConfig = {
         headers: [{ key: 'X-Frame-Options', value: 'SAMEORIGIN' }],
       },
       {
+        // Allow crawling of /embed/* so backlinks pass equity, but keep embeds out of search index
+        source: '/embed/(.*)',
+        headers: [{ key: 'X-Robots-Tag', value: 'noindex, follow' }],
+      },
+      {
         // Hard HTTP-level noindex on internal admin & partner panels
-        source: '/(admin|partner)(.*)',
+        source: '/(admin|partner|kr-ops-b484c3bce781)(.*)',
         headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }],
       },
     ];

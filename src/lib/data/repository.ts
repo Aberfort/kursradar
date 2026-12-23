@@ -537,10 +537,16 @@ export async function getBranchesForCity(params: {
 
   if (branchRows.length === 0) return [];
 
+  const branchIds = branchRows.map((b) => b.id);
   const rateRows = await db
     .select()
     .from(currentRates)
-    .where(eq(currentRates.isQuarantined, false));
+    .where(
+      and(
+        eq(currentRates.isQuarantined, false),
+        inArray(currentRates.branchId, branchIds)
+      )
+    );
 
   const ratesByBranch = new Map<number, RateDTO[]>();
   for (const r of rateRows) {
@@ -568,6 +574,91 @@ export async function getBranchesForCity(params: {
       : null,
     rates: ratesByBranch.get(b.id) ?? [],
   }));
+}
+
+export async function getAllActiveBranchesWithRates(): Promise<BranchWithRatesDTO[]> {
+  const db = getDb();
+  if (!db) {
+    return getMemoryStore().branches.map((b) => ({
+      ...b,
+      rates: b.rates.filter((r) => !r.isQuarantined),
+    }));
+  }
+
+  const [branchRows, rateRows] = await Promise.all([
+    db
+      .select({
+        id: branches.id,
+        slug: branches.slug,
+        citySlug: cities.slug,
+        cityNameUk: cities.nameUk,
+        districtSlug: districts.slug,
+        districtNameUk: districts.nameUk,
+        networkName: networks.name,
+        networkSlug: networks.slug,
+        legalEntity: networks.legalEntity,
+        nbuLicense: networks.nbuLicense,
+        nbuRegistryVerified: networks.nbuRegistryVerified,
+        nbuRegistryCheckedAt: networks.nbuRegistryCheckedAt,
+        addressUk: branches.addressUk,
+        landmarkUk: branches.landmarkUk,
+        externalDeskId: branches.externalDeskId,
+        lat: branches.lat,
+        lng: branches.lng,
+        phone: branches.phone,
+        workingHours: branches.workingHours,
+        features: branches.features,
+        trustScore: branches.trustScore,
+        isVerified: branches.isVerified,
+        isPartner: networks.isPartner,
+        isPinned: sql<boolean>`(${branches.isPinned} OR (${networks.partnerTier} = 'pro' AND (${networks.planUntil} IS NULL OR ${networks.planUntil} > now())))`,
+      })
+      .from(branches)
+      .innerJoin(cities, eq(cities.id, branches.cityId))
+      .innerJoin(networks, eq(networks.id, branches.networkId))
+      .leftJoin(districts, eq(districts.id, branches.districtId))
+      .where(eq(branches.isActive, true)),
+    db.select().from(currentRates).where(eq(currentRates.isQuarantined, false)),
+  ]);
+
+  if (branchRows.length === 0) return [];
+
+  const ratesByBranch = new Map<number, RateDTO[]>();
+  for (const r of rateRows) {
+    const arr = ratesByBranch.get(r.branchId) ?? [];
+    arr.push({
+      currencyCode: r.currencyCode as CurrencyCode,
+      buyRate: Number(r.buyRate),
+      sellRate: Number(r.sellRate),
+      wholesaleBuyRate: r.wholesaleBuyRate ? Number(r.wholesaleBuyRate) : null,
+      wholesaleSellRate: r.wholesaleSellRate ? Number(r.wholesaleSellRate) : null,
+      wholesaleMinAmount: r.wholesaleMinAmount ?? 1000,
+      source: r.source,
+      isQuarantined: r.isQuarantined,
+      updatedAt: r.updatedAt.toISOString(),
+      rateChangedAt: r.rateChangedAt?.toISOString() ?? r.updatedAt.toISOString(),
+    });
+    ratesByBranch.set(r.branchId, arr);
+  }
+
+  return branchRows.map((b) => ({
+    ...b,
+    distanceMeters: null,
+    phone: sanitizeBranchPhone(b.phone),
+    nbuRegistryCheckedAt: b.nbuRegistryCheckedAt
+      ? b.nbuRegistryCheckedAt.toISOString()
+      : null,
+    rates: ratesByBranch.get(b.id) ?? [],
+  }));
+}
+
+export async function getBankBranchesCount(): Promise<number> {
+  const db = getDb();
+  if (!db) return 0;
+  const [row] = await db
+    .select({ count: sql<number>`count(*)::int` })
+    .from(bankBranches);
+  return row?.count ?? 0;
 }
 
 export async function getBranchBySlug(slug: string): Promise<BranchWithRatesDTO | null> {
@@ -721,17 +812,38 @@ export async function submitRateReport(input: {
     })
     .returning({ id: rateReports.id });
 
-  const recentReports = await db
-    .select()
-    .from(rateReports)
-    .where(eq(rateReports.branchId, input.branchId));
+  const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+  const [recentReports, latestRate] = await Promise.all([
+    db
+      .select({
+        reportType: rateReports.reportType,
+        status: rateReports.status,
+      })
+      .from(rateReports)
+      .where(
+        and(
+          eq(rateReports.branchId, input.branchId),
+          gte(rateReports.createdAt, sevenDaysAgo)
+        )
+      ),
+    db
+      .select({ updatedAt: currentRates.updatedAt })
+      .from(currentRates)
+      .where(eq(currentRates.branchId, input.branchId))
+      .orderBy(desc(currentRates.updatedAt))
+      .limit(1),
+  ]);
+
+  const minutesSinceUpdate = latestRate[0]?.updatedAt
+    ? Math.max(1, Math.round((Date.now() - latestRate[0].updatedAt.getTime()) / 60_000))
+    : 15;
 
   const newTrustScore = computeTrustScore({
     isVerified: branchRow.isVerified,
     hasNbuLicense: Boolean(branchRow.nbuLicense),
-    minutesSinceUpdate: 15,
+    minutesSinceUpdate,
     recentMismatchReports: recentReports.filter(
-      (r) => r.reportType !== 'confirmed' && r.status === 'resolved'
+      (r) => r.reportType !== 'confirmed' && r.status === 'new'
     ).length,
     recentConfirmations: recentReports.filter((r) => r.reportType === 'confirmed').length,
   });
@@ -913,6 +1025,159 @@ export async function updateBranchRate(input: {
     });
 
   return { quarantined: anomaly.isAnomaly, reason: anomaly.reason };
+}
+
+export async function batchUpdateBranchRates(
+  tasks: Array<{
+    branchId: number;
+    currencyCode: CurrencyCode;
+    buyRate: number;
+    sellRate: number;
+    wholesaleBuyRate?: number | null;
+    wholesaleSellRate?: number | null;
+    wholesaleMinAmount?: number | null;
+    source: 'scraper' | 'telegram' | 'admin' | 'partner';
+  }>
+): Promise<Array<{ quarantined: boolean; reason?: string }>> {
+  if (tasks.length === 0) return [];
+
+  const db = getDb();
+  if (!db) {
+    const out: Array<{ quarantined: boolean; reason?: string }> = [];
+    for (const t of tasks) {
+      out.push(await updateBranchRate(t));
+    }
+    return out;
+  }
+
+  // Дедуплікація в межах батчу за (branchId, currencyCode) — залишаємо останній запис
+  const dedupedMap = new Map<string, (typeof tasks)[number]>();
+  for (const t of tasks) {
+    dedupedMap.set(`${t.branchId}:${t.currencyCode}`, t);
+  }
+  const uniqueTasks = Array.from(dedupedMap.values());
+  const branchIds = Array.from(new Set(uniqueTasks.map((t) => t.branchId)));
+
+  const [branchRows, nbuRows] = await Promise.all([
+    db
+      .select({ id: branches.id, cityId: branches.cityId })
+      .from(branches)
+      .where(inArray(branches.id, branchIds)),
+    db
+      .select({
+        currencyCode: benchmarkRates.currencyCode,
+        buyRate: benchmarkRates.buyRate,
+      })
+      .from(benchmarkRates)
+      .where(eq(benchmarkRates.providerKey, 'nbu')),
+  ]);
+
+  const branchCityMap = new Map<number, number>();
+  const cityIds = new Set<number>();
+  for (const b of branchRows) {
+    branchCityMap.set(b.id, b.cityId);
+    cityIds.add(b.cityId);
+  }
+
+  const peerRows =
+    cityIds.size > 0
+      ? await db
+          .select({
+            cityId: branches.cityId,
+            currencyCode: currentRates.currencyCode,
+            buyRate: currentRates.buyRate,
+            sellRate: currentRates.sellRate,
+          })
+          .from(currentRates)
+          .innerJoin(branches, eq(branches.id, currentRates.branchId))
+          .where(
+            and(
+              inArray(branches.cityId, Array.from(cityIds)),
+              eq(currentRates.isQuarantined, false)
+            )
+          )
+      : [];
+
+  const peersByCityCurrency = new Map<string, { buys: number[]; sells: number[] }>();
+  for (const p of peerRows) {
+    const key = `${p.cityId}:${p.currencyCode}`;
+    const entry = peersByCityCurrency.get(key) ?? { buys: [], sells: [] };
+    entry.buys.push(Number(p.buyRate));
+    entry.sells.push(Number(p.sellRate));
+    peersByCityCurrency.set(key, entry);
+  }
+
+  const nbuMap = new Map<string, number>();
+  for (const r of nbuRows) {
+    nbuMap.set(r.currencyCode, Number(r.buyRate));
+  }
+
+  const now = new Date();
+  const results: Array<{ quarantined: boolean; reason?: string }> = [];
+  const rowsToUpsert: Array<typeof currentRates.$inferInsert> = [];
+
+  for (const input of uniqueTasks) {
+    const cityId = branchCityMap.get(input.branchId);
+    if (!cityId) continue;
+
+    const peers = peersByCityCurrency.get(`${cityId}:${input.currencyCode}`);
+    const hasEnoughPeers = (peers?.buys.length ?? 0) >= 4;
+    const maxDeviationPercent =
+      input.currencyCode === 'USD' || input.currencyCode === 'EUR' ? 3.5 : 8.0;
+    const maxSpreadPercent =
+      input.currencyCode === 'USD' || input.currencyCode === 'EUR' ? 4.5 : 14.0;
+
+    const anomaly = detectRateAnomaly({
+      buyRate: input.buyRate,
+      sellRate: input.sellRate,
+      wholesaleBuyRate: input.wholesaleBuyRate,
+      wholesaleSellRate: input.wholesaleSellRate,
+      marketMedianBuy: hasEnoughPeers && peers ? calculateMedian(peers.buys) : null,
+      marketMedianSell: hasEnoughPeers && peers ? calculateMedian(peers.sells) : null,
+      nbuReferenceRate: hasEnoughPeers ? null : (nbuMap.get(input.currencyCode) ?? null),
+      maxDeviationPercent,
+      maxSpreadPercent,
+    });
+
+    results.push({ quarantined: anomaly.isAnomaly, reason: anomaly.reason });
+    rowsToUpsert.push({
+      branchId: input.branchId,
+      currencyCode: input.currencyCode,
+      buyRate: input.buyRate.toFixed(4),
+      sellRate: input.sellRate.toFixed(4),
+      wholesaleBuyRate: input.wholesaleBuyRate ? input.wholesaleBuyRate.toFixed(4) : null,
+      wholesaleSellRate: input.wholesaleSellRate ? input.wholesaleSellRate.toFixed(4) : null,
+      wholesaleMinAmount: input.wholesaleMinAmount ?? 1000,
+      source: input.source,
+      isQuarantined: anomaly.isAnomaly,
+      updatedAt: now,
+      rateChangedAt: now,
+    });
+  }
+
+  const CHUNK_SIZE = 150;
+  for (let i = 0; i < rowsToUpsert.length; i += CHUNK_SIZE) {
+    const chunk = rowsToUpsert.slice(i, i + CHUNK_SIZE);
+    await db
+      .insert(currentRates)
+      .values(chunk)
+      .onConflictDoUpdate({
+        target: [currentRates.branchId, currentRates.currencyCode],
+        set: {
+          buyRate: sql`excluded.buy_rate`,
+          sellRate: sql`excluded.sell_rate`,
+          wholesaleBuyRate: sql`excluded.wholesale_buy_rate`,
+          wholesaleSellRate: sql`excluded.wholesale_sell_rate`,
+          wholesaleMinAmount: sql`excluded.wholesale_min_amount`,
+          source: sql`excluded.source`,
+          isQuarantined: sql`excluded.is_quarantined`,
+          updatedAt: sql`excluded.updated_at`,
+          rateChangedAt: sql`CASE WHEN ${currentRates.buyRate} <> excluded.buy_rate OR ${currentRates.sellRate} <> excluded.sell_rate THEN now() ELSE ${currentRates.rateChangedAt} END`,
+        },
+      });
+  }
+
+  return results;
 }
 
 export async function upsertBenchmarks(
@@ -1728,58 +1993,59 @@ export async function recordRateHistorySnapshots(): Promise<{ inserted: number }
   const db = getDb();
   if (!db) return { inserted: 0 };
 
-  const cityRows = await db.select({ slug: cities.slug }).from(cities);
-  let inserted = 0;
+  const cutoff = new Date(Date.now() - HISTORY_MIN_INTERVAL_MINUTES * 60_000);
+  const [allBranches, recentSnapshots] = await Promise.all([
+    getAllActiveBranchesWithRates(),
+    db
+      .select({
+        citySlug: rateHistory.citySlug,
+        currencyCode: rateHistory.currencyCode,
+      })
+      .from(rateHistory)
+      .where(gte(rateHistory.capturedAt, cutoff)),
+  ]);
 
-  for (const city of cityRows) {
-    const branchList = await getBranchesForCity({ citySlug: city.slug });
-    const byCurrency = new Map<string, RateDTO[]>();
-    for (const b of branchList) {
-      for (const r of b.rates) {
-        if (r.isQuarantined) continue;
-        const arr = byCurrency.get(r.currencyCode) ?? [];
-        arr.push(r);
-        byCurrency.set(r.currencyCode, arr);
-      }
-    }
+  const recentSet = new Set(
+    recentSnapshots.map((s) => `${s.citySlug}:${s.currencyCode}`)
+  );
 
-    for (const [currencyCode, rates] of byCurrency) {
-      if (rates.length === 0) continue;
-
-      const [last] = await db
-        .select({ capturedAt: rateHistory.capturedAt })
-        .from(rateHistory)
-        .where(
-          and(eq(rateHistory.citySlug, city.slug), eq(rateHistory.currencyCode, currencyCode))
-        )
-        .orderBy(desc(rateHistory.capturedAt))
-        .limit(1);
-
-      if (
-        last &&
-        Date.now() - last.capturedAt.getTime() < HISTORY_MIN_INTERVAL_MINUTES * 60_000
-      ) {
-        continue;
-      }
-
-      const buys = rates.map((r) => r.buyRate);
-      const sells = rates.map((r) => r.sellRate);
-      const avg = (v: number[]) => v.reduce((s, n) => s + n, 0) / v.length;
-
-      await db.insert(rateHistory).values({
-        citySlug: city.slug,
-        currencyCode,
-        bestBuy: Math.max(...buys).toFixed(4),
-        bestSell: Math.min(...sells).toFixed(4),
-        avgBuy: avg(buys).toFixed(4),
-        avgSell: avg(sells).toFixed(4),
-        branchCount: rates.length,
-      });
-      inserted++;
+  const byCityCurrency = new Map<string, RateDTO[]>();
+  for (const b of allBranches) {
+    for (const r of b.rates) {
+      if (r.isQuarantined) continue;
+      const key = `${b.citySlug}:${r.currencyCode}`;
+      if (recentSet.has(key)) continue;
+      const arr = byCityCurrency.get(key) ?? [];
+      arr.push(r);
+      byCityCurrency.set(key, arr);
     }
   }
 
-  return { inserted };
+  const avg = (v: number[]) => v.reduce((s, n) => s + n, 0) / v.length;
+  const rowsToInsert: Array<typeof rateHistory.$inferInsert> = [];
+
+  for (const [key, rates] of byCityCurrency) {
+    if (rates.length === 0) continue;
+    const [citySlug, currencyCode] = key.split(':');
+    const buys = rates.map((r) => r.buyRate);
+    const sells = rates.map((r) => r.sellRate);
+
+    rowsToInsert.push({
+      citySlug,
+      currencyCode,
+      bestBuy: Math.max(...buys).toFixed(4),
+      bestSell: Math.min(...sells).toFixed(4),
+      avgBuy: avg(buys).toFixed(4),
+      avgSell: avg(sells).toFixed(4),
+      branchCount: rates.length,
+    });
+  }
+
+  if (rowsToInsert.length > 0) {
+    await db.insert(rateHistory).values(rowsToInsert);
+  }
+
+  return { inserted: rowsToInsert.length };
 }
 
 /**

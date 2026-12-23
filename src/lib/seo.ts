@@ -23,6 +23,10 @@ export const DEFAULT_ROBOTS: Metadata['robots'] = {
   },
 };
 
+export function safeJsonLd(data: unknown): string {
+  return JSON.stringify(data).replace(/</g, '\\u003c');
+}
+
 export function truncateAtWord(text: string, maxLen: number): string {
   const clean = text.replace(/\s+/g, ' ').trim();
   if (clean.length <= maxLen) return clean;

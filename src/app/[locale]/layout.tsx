@@ -9,7 +9,7 @@ import { SiteHeader } from '@/components/layout/SiteHeader';
 import { SiteFooter } from '@/components/layout/SiteFooter';
 import { PwaRegistrar } from '@/components/pwa/PwaRegistrar';
 import { GoogleAnalyticsConsent } from '@/components/analytics/GoogleAnalyticsConsent';
-import { DEFAULT_OG_IMAGE } from '@/lib/seo';
+import { DEFAULT_OG_IMAGE, safeJsonLd } from '@/lib/seo';
 import '../globals.css';
 
 const siteUrl = (
@@ -89,7 +89,7 @@ export default async function LocaleLayout({
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
-            __html: JSON.stringify({
+            __html: safeJsonLd({
               '@context': 'https://schema.org',
               '@graph': [
                 {

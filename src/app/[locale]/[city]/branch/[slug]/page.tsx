@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { notFound } from 'next/navigation';
+import { notFound, permanentRedirect } from 'next/navigation';
 import { setRequestLocale } from 'next-intl/server';
 import {
  ArrowLeft,
@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 import { getBranchBySlug } from '@/lib/data/repository';
 import { getApprovedReviewsForBranch } from '@/lib/data/reviews';
-import { buildPageMetadata } from '@/lib/seo';
+import { buildPageMetadata, safeJsonLd, truncateAtWord } from '@/lib/seo';
 import { formatFreshnessUk, isBranchOpenNow } from '@/lib/geo';
 import { formatRate } from '@/lib/utils';
 import { BranchCalculator } from '@/components/branch/BranchCalculator';
@@ -37,7 +37,10 @@ export async function generateMetadata({
 
  const usd = branch.rates.find((r) => r.currencyCode === 'USD');
 
- const title = `${branch.networkName}, ${branch.addressUk} — ${branch.cityNameUk}`;
+ const title = truncateAtWord(
+ `Обмінник ${branch.networkName}, ${branch.addressUk} (${branch.cityNameUk}) — курс валют`,
+ 58
+ );
  const description = usd
  ? `Актуальний курс валют у ${branch.networkName} за адресою ${branch.addressUk}, ${branch.cityNameUk}: USD ${formatRate(usd.buyRate)} / ${formatRate(usd.sellRate)} ₴. Графік роботи, маршрут та індекс актуальності.`
  : `Курс валют, графік роботи та маршрут до відділення ${branch.networkName} (${branch.addressUk}).`;
@@ -54,10 +57,13 @@ export default async function BranchDetailPage({
 }: {
  params: Promise<{ locale: string; city: string; slug: string }>;
 }) {
- const { locale, slug } = await params;
+ const { locale, city, slug } = await params;
  setRequestLocale(locale);
  const branch = await getBranchBySlug(slug);
  if (!branch) notFound();
+ if (branch.citySlug !== city.toLowerCase()) {
+ permanentRedirect(`/${branch.citySlug}/branch/${branch.slug}`);
+ }
 
  const { reviews, averageRating, reviewCount } =
  await getApprovedReviewsForBranch(branch.id).catch(() => ({
@@ -82,6 +88,7 @@ export default async function BranchDetailPage({
  '@type': 'FinancialService',
  name: `${branch.networkName} — ${branch.addressUk}`,
  url: branchUrl,
+ image: `${siteUrl}/opengraph-image`,
  priceRange: '$$',
  address: {
  '@type': 'PostalAddress',
@@ -140,52 +147,57 @@ export default async function BranchDetailPage({
  <div className="mx-auto max-w-4xl space-y-6">
  <script
  type="application/ld+json"
- dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+ dangerouslySetInnerHTML={{ __html: safeJsonLd(jsonLd) }}
  />
 
  <Link
  href={`/${branch.citySlug}/usd`}
- className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 hover:text-kr-accent"
+ className="inline-flex items-center gap-1.5 text-sm font-medium text-kr-muted transition hover:text-kr-accent"
  >
  <ArrowLeft className="h-4 w-4" />
  Усі обмінники — {branch.cityNameUk}
  </Link>
 
  {/* Header Card */}
- <div className="rounded-md border border-slate-200 bg-kr-surface p-6 ">
+ <div className="rounded-md border border-kr-border bg-kr-surface p-6">
  <div className="flex flex-wrap items-start justify-between gap-4">
  <div>
  <div className="flex flex-wrap items-center gap-2">
- <h1 className="text-2xl font-extrabold text-slate-900">
+ <h1 className="text-2xl font-extrabold text-kr-text">
+ Обмінник{' '}
  <Link
  href={`/network/${branch.networkSlug}`}
  className="transition hover:text-kr-accent"
  >
  {branch.networkName}
  </Link>
+ <span className="font-normal text-kr-muted">
+ {' '}
+ — {branch.addressUk}, {branch.cityNameUk}
+ </span>
  </h1>
  {branch.isVerified && (
- <span className="inline-flex items-center gap-1 rounded-full bg-kr-accent/10 px-2.5 py-0.5 text-xs font-semibold text-kr-accent">
+ <span className="inline-flex items-center gap-1 rounded-md bg-kr-accent/15 px-2.5 py-0.5 text-xs font-semibold text-kr-accent">
  <BadgeCheck className="h-3.5 w-3.5" />
  Верифіковано
  </span>
  )}
  </div>
 
- <p className="mt-2 flex items-center gap-1.5 text-base font-medium text-slate-700">
- <MapPin className="h-4 w-4 text-emerald-600" />
+ <p className="mt-2 flex items-center gap-1.5 text-base font-medium text-kr-text">
+ <MapPin className="h-4 w-4 text-kr-accent" />
  {branch.cityNameUk}, {branch.addressUk}
  </p>
  {branch.landmarkUk && (
- <p className="mt-0.5 text-sm text-slate-500">{branch.landmarkUk}</p>
+ <p className="mt-0.5 text-sm text-kr-muted">{branch.landmarkUk}</p>
  )}
  </div>
 
  <span
- className={`rounded-full px-3 py-1 text-xs font-semibold ${
+ className={`rounded-md px-3 py-1 text-xs font-semibold ${
  openInfo.isOpen
- ? 'bg-emerald-100 text-kr-accent'
- : 'bg-rose-100 text-kr-danger'
+ ? 'bg-kr-accent/15 text-kr-accent'
+ : 'bg-kr-danger/15 text-kr-danger'
  }`}
  >
  {openInfo.isOpen ? `Відчинено сьогодні: ${openInfo.todayHours}` : 'Зараз зачинено'}
@@ -199,7 +211,7 @@ export default async function BranchDetailPage({
  href="https://bank.gov.ua/ua/supervision/ree-pov"
  target="_blank"
  rel="noopener noreferrer"
- className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-kr-accent/10 px-2.5 py-1 font-semibold text-emerald-900 transition hover:bg-kr-accent/20"
+ className="inline-flex items-center gap-1.5 rounded-md border border-kr-accent/30 bg-kr-accent/10 px-2.5 py-1 font-semibold text-kr-accent transition hover:bg-kr-accent/20"
  >
  <ShieldCheck className="h-3.5 w-3.5 text-kr-accent" />
  Є в реєстрі ПОВ НБУ • перевірено{' '}
@@ -214,9 +226,9 @@ export default async function BranchDetailPage({
  href="https://bank.gov.ua/ua/supervision/ree-pov"
  target="_blank"
  rel="noopener noreferrer"
- className="inline-flex items-center gap-1.5 rounded-lg bg-slate-100 px-2.5 py-1 font-medium text-slate-700 transition hover:bg-slate-200"
+ className="inline-flex items-center gap-1.5 rounded-md border border-kr-border bg-kr-bg px-2.5 py-1 font-medium text-kr-muted transition hover:border-kr-accent hover:text-kr-text"
  >
- <Building2 className="h-3.5 w-3.5 text-slate-500" />
+ <Building2 className="h-3.5 w-3.5 text-kr-muted" />
  {branch.legalEntity || branch.networkName}
  {branch.nbuRegistryCheckedAt
  ? ` • звірка НБУ ${new Intl.DateTimeFormat('uk-UA', {
@@ -228,17 +240,17 @@ export default async function BranchDetailPage({
  </a>
  )}
  {branch.features.wholesale && (
- <span className="rounded-lg bg-kr-accent/10 px-2.5 py-1 font-medium text-kr-accent">
+ <span className="rounded-md bg-kr-accent/10 px-2.5 py-1 font-medium text-kr-accent">
  Оптовий обмін
  </span>
  )}
  {branch.features.new_bills && (
- <span className="rounded-lg bg-blue-50 px-2.5 py-1 font-medium text-blue-800">
+ <span className="rounded-md border border-kr-border bg-kr-bg px-2.5 py-1 font-medium text-kr-text">
  Купюри нового зразка
  </span>
  )}
  {branch.features.generator && (
- <span className="inline-flex items-center gap-1 rounded-lg bg-amber-500/10 px-2.5 py-1 font-medium text-amber-300">
+ <span className="inline-flex items-center gap-1 rounded-md bg-amber-500/15 px-2.5 py-1 font-medium text-amber-300">
  <Zap className="h-3.5 w-3.5" />
  Працює з генератором
  </span>
@@ -302,16 +314,16 @@ export default async function BranchDetailPage({
  )}
 
  {/* Full Rates Table */}
- <div className="overflow-hidden rounded-md border border-slate-200 bg-kr-surface ">
- <div className="border-b border-slate-100 px-6 py-4">
- <h2 className="text-lg font-bold text-slate-900">
+ <div className="overflow-hidden rounded-md border border-kr-border bg-kr-surface">
+ <div className="border-b border-kr-border px-6 py-4">
+ <h2 className="text-lg font-bold text-kr-text">
  Актуальна таблиця курсів (роздріб та опт)
  </h2>
  </div>
 
  <div className="overflow-x-auto">
  <table className="w-full text-left text-sm">
- <thead className="bg-slate-50 text-xs font-semibold uppercase text-slate-500">
+ <thead className="bg-kr-bg text-xs font-semibold uppercase text-kr-muted">
  <tr>
  <th className="px-6 py-3">Валюта</th>
  <th className="px-6 py-3">Купівля</th>
@@ -320,35 +332,35 @@ export default async function BranchDetailPage({
  <th className="px-6 py-3">Оновлено</th>
  </tr>
  </thead>
- <tbody className="divide-y divide-slate-100">
+ <tbody className="divide-y divide-kr-border">
  {branch.rates.map((r) => {
  const fresh = formatFreshnessUk(r.updatedAt);
  return (
- <tr key={r.currencyCode} className="hover:bg-slate-50/70">
- <td className="px-6 py-3.5 font-bold text-slate-900">
+ <tr key={r.currencyCode} className="hover:bg-kr-surface-hover">
+ <td className="px-6 py-3.5 font-bold text-kr-text">
  {r.currencyCode}
  </td>
- <td className="px-6 py-3.5 font-mono text-base font-bold text-slate-800">
+ <td className="px-6 py-3.5 font-mono text-base font-bold tabular-nums text-kr-text">
  {formatRate(r.buyRate)} ₴
  </td>
- <td className="px-6 py-3.5 font-mono text-base font-bold text-kr-accent">
+ <td className="px-6 py-3.5 font-mono text-base font-bold tabular-nums text-kr-accent">
  {formatRate(r.sellRate)} ₴
  </td>
- <td className="px-6 py-3.5 font-mono text-xs text-slate-700">
+ <td className="px-6 py-3.5 font-mono text-xs tabular-nums text-kr-muted">
  {r.wholesaleBuyRate && r.wholesaleSellRate ? (
  <div>
- <span className="font-semibold text-slate-900">
+ <span className="font-semibold text-kr-text">
  {formatRate(r.wholesaleBuyRate)} / {formatRate(r.wholesaleSellRate)} ₴
  </span>
- <span className="ml-1.5 text-slate-500">
+ <span className="ml-1.5 text-kr-muted">
  (від {r.wholesaleMinAmount})
  </span>
  </div>
  ) : (
- <span className="text-slate-400">—</span>
+ <span className="text-kr-muted">—</span>
  )}
  </td>
- <td className="px-6 py-3.5 text-xs text-slate-500">{fresh.label}</td>
+ <td className="px-6 py-3.5 text-xs text-kr-muted">{fresh.label}</td>
  </tr>
  );
  })}
@@ -358,27 +370,27 @@ export default async function BranchDetailPage({
  </div>
 
  {/* Working Hours */}
- <div className="rounded-md border border-slate-200 bg-kr-surface p-6 ">
+ <div className="rounded-md border border-kr-border bg-kr-surface p-6">
  <div className="flex items-center gap-2">
- <Clock className="h-4 w-4 text-emerald-600" />
- <h2 className="text-base font-bold text-slate-900">Графік роботи</h2>
+ <Clock className="h-4 w-4 text-kr-accent" />
+ <h2 className="text-base font-bold text-kr-text">Графік роботи</h2>
  </div>
  <dl className="mt-3 grid gap-2 text-sm sm:grid-cols-3">
- <div className="rounded-md bg-slate-50 p-3">
- <dt className="text-xs text-slate-500">Пн – Пт</dt>
- <dd className="mt-0.5 font-semibold text-slate-900">
+ <div className="rounded-md border border-kr-border bg-kr-bg p-3">
+ <dt className="text-xs text-kr-muted">Пн – Пт</dt>
+ <dd className="mt-0.5 font-semibold text-kr-text">
  {branch.workingHours.mon_fri}
  </dd>
  </div>
- <div className="rounded-md bg-slate-50 p-3">
- <dt className="text-xs text-slate-500">Субота</dt>
- <dd className="mt-0.5 font-semibold text-slate-900">
+ <div className="rounded-md border border-kr-border bg-kr-bg p-3">
+ <dt className="text-xs text-kr-muted">Субота</dt>
+ <dd className="mt-0.5 font-semibold text-kr-text">
  {branch.workingHours.sat}
  </dd>
  </div>
- <div className="rounded-md bg-slate-50 p-3">
- <dt className="text-xs text-slate-500">Неділя</dt>
- <dd className="mt-0.5 font-semibold text-slate-900">
+ <div className="rounded-md border border-kr-border bg-kr-bg p-3">
+ <dt className="text-xs text-kr-muted">Неділя</dt>
+ <dd className="mt-0.5 font-semibold text-kr-text">
  {branch.workingHours.sun}
  </dd>
  </div>
@@ -400,8 +412,8 @@ export default async function BranchDetailPage({
  averageRating={averageRating}
  />
 
- <div className="flex items-start gap-2 rounded-md border border-slate-200 bg-slate-100/70 p-4 text-xs text-slate-600">
- <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-slate-500" />
+ <div className="flex items-start gap-2 rounded-md border border-kr-border bg-kr-surface p-4 text-xs text-kr-muted">
+ <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-kr-accent" />
  <p>
  Перед обміном великої суми рекомендуємо уточнити наявність готівки та актуальний
  оптовий курс за телефоном відділення.

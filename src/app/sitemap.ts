@@ -3,11 +3,13 @@ import { getPublishedArticles } from '@/lib/data/articles';
 import { CONVERTER_PAIRS } from '@/lib/data/converter-data';
 import { getAllNetworksWithStats } from '@/lib/data/networks';
 import {
-  getBranchesForCity,
+  getAllActiveBranchesWithRates,
   getCities,
   getCurrencies,
   getDistrictsByCity,
 } from '@/lib/data/repository';
+
+export const revalidate = 3600;
 
 function latestDate(dates: Array<string | Date | null | undefined>): Date | undefined {
   let max = 0;
@@ -24,23 +26,29 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     process.env.NEXT_PUBLIC_SITE_URL || 'https://kursradar.com.ua'
   ).replace(/\/$/, '');
 
-  const [cities, currencies, publishedArticles, networkList] = await Promise.all([
+  const [cities, currencies, publishedArticles, networkList, allBranches] = await Promise.all([
     getCities(),
     getCurrencies(),
     getPublishedArticles().catch(() => []),
     getAllNetworksWithStats().catch(() => []),
+    getAllActiveBranchesWithRates(),
   ]);
 
   const latestArticleDate = latestDate(
     publishedArticles.map((a) => a.updatedAt ?? a.publishedAt ?? a.createdAt)
   );
 
+  const branchesByCity = new Map<string, typeof allBranches>();
+  for (const b of allBranches) {
+    const arr = branchesByCity.get(b.citySlug) ?? [];
+    arr.push(b);
+    branchesByCity.set(b.citySlug, arr);
+  }
+
   const cityData = await Promise.all(
     cities.map(async (city) => {
-      const [districts, branches] = await Promise.all([
-        getDistrictsByCity(city.slug),
-        getBranchesForCity({ citySlug: city.slug }),
-      ]);
+      const districts = await getDistrictsByCity(city.slug);
+      const branches = branchesByCity.get(city.slug) ?? [];
       return { city, districts, branches };
     })
   );

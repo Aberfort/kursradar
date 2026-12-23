@@ -1,6 +1,6 @@
 import {
-  getBranchesForCity,
-  getCities,
+  batchUpdateBranchRates,
+  getAllActiveBranchesWithRates,
   recordSyncLog,
   updateBranchRate,
   upsertBenchmarks,
@@ -131,20 +131,18 @@ async function runNetworkAdapter(params: {
 }): Promise<SyncRunSummary> {
   try {
     const tasks = await params.collectTasks();
-    const results = await Promise.all(
-      tasks.map((task) =>
-        params.dbLimit(() =>
-          updateBranchRate({
-            branchId: task.branchId,
-            currencyCode: task.currencyCode,
-            buyRate: task.buyRate,
-            sellRate: task.sellRate,
-            wholesaleBuyRate: task.wholesaleBuyRate,
-            wholesaleSellRate: task.wholesaleSellRate,
-            wholesaleMinAmount: task.wholesaleMinAmount,
-            source: 'scraper',
-          })
-        )
+    const results = await params.dbLimit(() =>
+      batchUpdateBranchRates(
+        tasks.map((task) => ({
+          branchId: task.branchId,
+          currencyCode: task.currencyCode,
+          buyRate: task.buyRate,
+          sellRate: task.sellRate,
+          wholesaleBuyRate: task.wholesaleBuyRate,
+          wholesaleSellRate: task.wholesaleSellRate,
+          wholesaleMinAmount: task.wholesaleMinAmount,
+          source: 'scraper' as const,
+        }))
       )
     );
 
@@ -228,12 +226,8 @@ export async function runAllSyncAdapters(): Promise<SyncRunSummary[]> {
     }),
   ]);
 
-  // Завантажуємо всі активні відділення по містах для мапінгу курсів мереж
-  const allCities = await getCities();
-  const branchGroups = await Promise.all(
-    allCities.map((c) => getBranchesForCity({ citySlug: c.slug }))
-  );
-  const allBranches = branchGroups.flat();
+  // Завантажуємо всі активні відділення одним батч-запитом для мапінгу курсів мереж
+  const allBranches = await getAllActiveBranchesWithRates();
 
   // Спільний лімітер на одночасні записи у Neon (оптимально для serverless HTTP)
   const dbLimit = createConcurrencyLimiter(20);

@@ -89,7 +89,7 @@ export function SiteHeader({ cities, benchmarks = [] }: SiteHeaderProps) {
       </div>
 
       {/* Main Navigation Bar — без backdrop-blur, чиста 1px лінійка */}
-      <div className="border-b border-kr-border bg-kr-bg">
+      <div className="relative border-b border-kr-border bg-kr-bg">
         <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
           <Link href="/" className="group flex items-center gap-2.5">
             <KursRadarLogo className="h-8 w-8" />

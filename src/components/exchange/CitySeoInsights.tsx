@@ -8,6 +8,7 @@ import type {
  DistrictDTO,
 } from '@/lib/data/repository';
 import { formatRate } from '@/lib/utils';
+import { safeJsonLd } from '@/lib/seo';
 
 interface CitySeoInsightsProps {
  city: CityDTO;
@@ -120,7 +121,7 @@ export function CitySeoInsights({
  <section className="mt-10 space-y-6">
  <script
  type="application/ld+json"
- dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }}
+ dangerouslySetInnerHTML={{ __html: safeJsonLd(faqJsonLd) }}
  />
 
  {/* Dynamic Market Summary */}
@@ -240,9 +241,17 @@ export function CitySeoInsights({
  </div>
  )}
 
- {districts.length > 0 && (
+ {(() => {
+ // Не ставимо внутрішні SEO-посилання на «тонкі» райони (< 3 відділень з активною валютою),
+ // оскільки вони мають noindex, follow і не входять у sitemap.xml
+ const indexableDistricts = districts.filter(
+ (d) =>
+ validPairs.filter((p) => p.branch.districtSlug === d.slug).length >= 3
+ );
+ if (indexableDistricts.length === 0) return null;
+ return (
  <div className="mt-3 flex flex-wrap gap-1.5 border-t border-kr-border pt-3">
- {districts.map((d) => (
+ {indexableDistricts.map((d) => (
  <Link
  key={d.slug}
  href={`/${city.slug}/${activeCurrency.code.toLowerCase()}/${d.slug}`}
@@ -252,7 +261,8 @@ export function CitySeoInsights({
  </Link>
  ))}
  </div>
- )}
+ );
+ })()}
  </div>
  </section>
  );

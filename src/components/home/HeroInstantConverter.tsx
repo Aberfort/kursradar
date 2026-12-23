@@ -5,17 +5,31 @@ import Link from 'next/link';
 import type { CurrencyCode } from '@/db/seed-data';
 import type {
   BenchmarkDTO,
-  BranchWithRatesDTO,
   CityDTO,
   CurrencyDTO,
 } from '@/lib/data/repository';
 import { RadarCrosshair } from '@/components/brand/KursRadarLogo';
 import { formatRate, formatUah } from '@/lib/utils';
 
+export interface HeroConverterBranchItem {
+  citySlug: string;
+  slug: string;
+  networkName: string;
+  addressUk: string;
+  rates: Array<{
+    currencyCode: CurrencyCode;
+    buyRate: number;
+    sellRate: number;
+    wholesaleBuyRate: number | null;
+    wholesaleSellRate: number | null;
+    wholesaleMinAmount: number;
+  }>;
+}
+
 interface HeroInstantConverterProps {
   cities: CityDTO[];
   currencies: CurrencyDTO[];
-  branchesByCity: Record<string, BranchWithRatesDTO[]>;
+  branchesByCity: Record<string, HeroConverterBranchItem[]>;
   benchmarks: BenchmarkDTO[];
 }
 
@@ -43,7 +57,7 @@ export function HeroInstantConverter({
   const bestOffer = useMemo(() => {
     const list = branchesByCity[citySlug] ?? [];
     let best: {
-      branch: BranchWithRatesDTO;
+      branch: HeroConverterBranchItem;
       rate: number;
       isWholesale: boolean;
       minWholesale: number;

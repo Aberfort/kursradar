@@ -1,5 +1,5 @@
 import {
-  getBranchesForCity,
+  getAllActiveBranchesWithRates,
   getCities,
   type BranchWithRatesDTO,
   type CityDTO,
@@ -22,16 +22,27 @@ export async function getCityMarketSummaries(): Promise<{
   summaries: CityMarketSummary[];
   branchesByCity: Record<string, BranchWithRatesDTO[]>;
 }> {
-  const rawCities = await getCities();
+  const [rawCities, allBranches] = await Promise.all([
+    getCities(),
+    getAllActiveBranchesWithRates(),
+  ]);
   const cities = [...rawCities].sort(
     (a, b) => b.branchCount - a.branchCount || b.population - a.population
   );
 
   const branchesByCity: Record<string, BranchWithRatesDTO[]> = {};
-  const summaries = await Promise.all(
-    cities.map(async (city) => {
-      const branches = await getBranchesForCity({ citySlug: city.slug });
-      branchesByCity[city.slug] = branches;
+  for (const city of cities) {
+    branchesByCity[city.slug] = [];
+  }
+  for (const branch of allBranches) {
+    if (!branchesByCity[branch.citySlug]) {
+      branchesByCity[branch.citySlug] = [];
+    }
+    branchesByCity[branch.citySlug].push(branch);
+  }
+
+  const summaries = cities.map((city) => {
+    const branches = branchesByCity[city.slug] ?? [];
 
       const usdRates = branches
         .map((b) => b.rates.find((r) => r.currencyCode === 'USD'))
@@ -79,14 +90,13 @@ export async function getCityMarketSummaries(): Promise<{
         bestEurBuy,
         bestEurSell,
         bestPlnSell,
-        spread:
-          bestUsdBuy != null && bestUsdSell != null
-            ? Math.max(0, bestUsdSell - bestUsdBuy)
-            : null,
-        generatorCount: branches.filter((b) => b.features.generator).length,
-      };
-    })
-  );
+      spread:
+        bestUsdBuy != null && bestUsdSell != null
+          ? Math.max(0, bestUsdSell - bestUsdBuy)
+          : null,
+      generatorCount: branches.filter((b) => b.features.generator).length,
+    };
+  });
 
   return { cities, summaries, branchesByCity };
 }

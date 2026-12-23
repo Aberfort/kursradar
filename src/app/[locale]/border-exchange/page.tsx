@@ -8,7 +8,7 @@ import {
  getCities,
 } from '@/lib/data/repository';
 import { formatRate } from '@/lib/utils';
-import { buildPageMetadata } from '@/lib/seo';
+import { buildPageMetadata, safeJsonLd } from '@/lib/seo';
 
 const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://kursradar.com.ua').replace(/\/$/, '');
 
@@ -168,10 +168,10 @@ export default async function BorderExchangePage({
  <div className="bg-kr-bg text-kr-text">
  <script
  type="application/ld+json"
- dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+ dangerouslySetInnerHTML={{ __html: safeJsonLd(jsonLd) }}
  />
 
- <main className="mx-auto max-w-5xl px-4 py-10 sm:px-6">
+ <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6">
  <nav aria-label="Хлібні крихти" className="mb-4 text-xs text-kr-muted">
  <Link href="/" className="hover:text-kr-text">
  Головна
@@ -353,7 +353,7 @@ export default async function BorderExchangePage({
  </p>
  </div>
  </section>
- </main>
+ </div>
  </div>
  );
 }

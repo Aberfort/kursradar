@@ -4,7 +4,7 @@ import { setRequestLocale } from 'next-intl/server';
 import { Building2 } from 'lucide-react';
 import { getAllBankBranches, getBenchmarks, getCities } from '@/lib/data/repository';
 import { getCityMarketSummaries } from '@/lib/data/city-summaries';
-import { buildPageMetadata } from '@/lib/seo';
+import { buildPageMetadata, safeJsonLd } from '@/lib/seo';
 import { BanksExplorer } from '@/components/banks/BanksExplorer';
 import type { CurrencyCode } from '@/db/seed-data';
 
@@ -97,7 +97,7 @@ export default async function BanksPage({
     <div className="space-y-10">
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: safeJsonLd(jsonLd) }}
       />
 
       <header className="border-b border-kr-border pb-6">

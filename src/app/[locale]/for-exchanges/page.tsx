@@ -118,7 +118,7 @@ export default async function ForExchangesPage({
  </div>
  <Link
  href="/informer"
- className="mt-6 inline-flex items-center justify-center gap-2 rounded-md bg-kr-accent px-4 py-2.5 text-xs font-extrabold text-kr-text transition hover:opacity-90"
+ className="mt-6 inline-flex items-center justify-center gap-2 rounded-md bg-kr-accent px-4 py-2.5 text-xs font-extrabold text-kr-accent-ink transition hover:opacity-90"
  >
  <Code2 className="h-4 w-4" />
  Взяти код інформера →

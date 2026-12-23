@@ -352,7 +352,7 @@ export default async function AboutPage({
  href="https://t.me/kursradar_ua_bot"
  target="_blank"
  rel="noopener noreferrer"
- className="inline-flex items-center gap-2 rounded-md bg-kr-accent px-4 py-2.5 text-sm font-extrabold text-kr-text transition hover:opacity-90"
+ className="inline-flex items-center gap-2 rounded-md bg-kr-accent px-4 py-2.5 text-sm font-extrabold text-kr-accent-ink transition hover:opacity-90"
  >
  Відкрити бота в Telegram
  <ArrowRight className="h-4 w-4" />

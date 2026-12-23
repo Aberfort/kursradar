@@ -188,9 +188,9 @@ export function BranchReviewsSection({
  <button
  type="button"
  onClick={() => setRateMatched(true)}
- className={`cursor-pointer rounded-full px-3 py-1 text-xs font-bold transition ${
+ className={`cursor-pointer rounded-md px-3 py-1 text-xs font-bold transition ${
  rateMatched === true
- ? 'bg-kr-accent text-kr-accent'
+ ? 'bg-kr-accent text-kr-accent-ink'
  : 'border border-kr-border bg-kr-bg text-kr-muted'
  }`}
  >

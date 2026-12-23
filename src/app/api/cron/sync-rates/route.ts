@@ -37,6 +37,9 @@ async function handleSyncRates(request: Request, allowAdminCookie: boolean) {
     if (ok) alertsSent++;
   }
 
+  // Ревалідуємо кеш одразу після оновлення курсів, до необов'язкових catch-up задач
+  revalidatePath('/', 'layout');
+
   // Самовідновлюваний catch-up для ранкового/вечірнього дайджесту, автостатей (сайт+Threads) та TG-новин (@mpg_finance)
   let digestCatchUp: Awaited<ReturnType<typeof runDigestCatchUpIfMissed>> = null;
   let autoNewsCatchUp: Awaited<ReturnType<typeof runAutoNewsCatchUpIfDue>> = null;
@@ -49,8 +52,6 @@ async function handleSyncRates(request: Request, allowAdminCookie: boolean) {
       runTelegramMpgNewsCatchUp(oidcToken).catch(() => null),
     ]);
   }
-
-  revalidatePath('/', 'layout');
 
   return NextResponse.json({
     ok: true,
