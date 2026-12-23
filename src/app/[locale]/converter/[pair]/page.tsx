@@ -9,7 +9,7 @@ import { buildPageMetadata, safeJsonLd, truncateAtWord } from '@/lib/seo';
 import { formatRate } from '@/lib/utils';
 import type { CurrencyCode } from '@/db/seed-data';
 
-export const revalidate = 300;
+export const revalidate = 1800;
 
 const SINGULAR_LABEL_UK: Record<CurrencyCode, string> = {
   USD: 'долар',

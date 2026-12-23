@@ -27,11 +27,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   ).replace(/\/$/, '');
 
   const [cities, currencies, publishedArticles, networkList, allBranches] = await Promise.all([
-    getCities(),
-    getCurrencies(),
+    getCities().catch(() => []),
+    getCurrencies().catch(() => []),
     getPublishedArticles().catch(() => []),
     getAllNetworksWithStats().catch(() => []),
-    getAllActiveBranchesWithRates(),
+    getAllActiveBranchesWithRates().catch(() => []),
   ]);
 
   const latestArticleDate = latestDate(
@@ -47,7 +47,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   const cityData = await Promise.all(
     cities.map(async (city) => {
-      const districts = await getDistrictsByCity(city.slug);
+      const districts = await getDistrictsByCity(city.slug).catch(() => []);
       const branches = branchesByCity.get(city.slug) ?? [];
       return { city, districts, branches };
     })

@@ -7,7 +7,7 @@ import { getNetworkDetailBySlug } from '@/lib/data/networks';
 import { buildPageMetadata, safeJsonLd, truncateAtWord } from '@/lib/seo';
 import { formatRate } from '@/lib/utils';
 
-export const revalidate = 300;
+export const revalidate = 1800;
 export function generateStaticParams() {
  return [];
 }

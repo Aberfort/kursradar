@@ -6,7 +6,7 @@ import { getPublishedArticles } from '@/lib/data/articles';
 import { NewsDirectoryClient } from '@/components/news/NewsDirectoryClient';
 import { buildPageMetadata } from '@/lib/seo';
 
-export const revalidate = 300;
+export const revalidate = 1800;
 
 export const metadata: Metadata = buildPageMetadata({
  title: 'Новини та аналітика валютного ринку України',

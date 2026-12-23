@@ -22,6 +22,12 @@ const nextConfig: NextConfig = {
   images: {
     unoptimized: true,
   },
+  experimental: {
+    // Обмежуємо кількість воркерів пререндеру під час білду, щоб не перевантажувати пулер Supabase Free
+    cpus: 2,
+    staticGenerationMaxConcurrency: 2,
+    staticGenerationRetryCount: 2,
+  },
   async headers() {
     return [
       {

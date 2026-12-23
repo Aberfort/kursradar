@@ -206,6 +206,7 @@ async function main() {
   }
 
   console.log('Seed успішно завершено!');
+  process.exit(0);
 }
 
 main().catch((err) => {

@@ -21,7 +21,7 @@ import { BranchDetailActions } from '@/components/branch/BranchDetailActions';
 import { BranchReviewsSection } from '@/components/branch/BranchReviewsSection';
 import { ReportRateWidget } from '@/components/branch/ReportRateWidget';
 
-export const revalidate = 300;
+export const revalidate = 1800;
 export function generateStaticParams() {
  return [];
 }

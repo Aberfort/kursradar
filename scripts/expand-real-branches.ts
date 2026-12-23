@@ -551,6 +551,7 @@ async function main() {
     console.log(r.slug.padEnd(18), String(r.cnt).padStart(3), r.name_uk);
   }
   console.log('GRAND TOTAL ACTIVE BRANCHES:', grandTotal);
+  process.exit(0);
 }
 
 main().catch((e) => {

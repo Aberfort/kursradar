@@ -18,9 +18,8 @@ import {
 import {
   ARTICLE_CATEGORIES,
   type ArticleCategory,
-  type ArticleCommentDTO,
-  type ArticleDTO,
-} from '@/lib/data/articles';
+} from '@/lib/data/article-constants';
+import type { ArticleCommentDTO, ArticleDTO } from '@/lib/data/articles';
 
 interface AdminArticlesPanelProps {
   initialArticles: ArticleDTO[];

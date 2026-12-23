@@ -1,16 +1,13 @@
 import { and, asc, desc, eq } from 'drizzle-orm';
 import { getDb } from '@/db';
 import { articleComments, articles, networks } from '@/db/schema';
+import {
+  ARTICLE_CATEGORIES,
+  type ArticleCategory,
+  type ArticleStatus,
+} from './article-constants';
 
-export type ArticleCategory = 'market' | 'nbu' | 'tips' | 'partners';
-export type ArticleStatus = 'draft' | 'pending_review' | 'published' | 'rejected';
-
-export const ARTICLE_CATEGORIES: Record<ArticleCategory, string> = {
-  market: 'Аналітика ринку',
-  nbu: 'Рішення НБУ',
-  tips: 'Поради щодо обміну',
-  partners: 'Новини партнерів',
-};
+export { ARTICLE_CATEGORIES, type ArticleCategory, type ArticleStatus };
 
 export interface ArticleDTO {
   id: number;

@@ -6,7 +6,7 @@ import { getCityMarketSummaries } from '@/lib/data/city-summaries';
 import { CityMatrixSection } from '@/components/home/CityMatrixSection';
 import { buildPageMetadata, safeJsonLd } from '@/lib/seo';
 
-export const revalidate = 300;
+export const revalidate = 1800;
 
 export const metadata: Metadata = buildPageMetadata({
  title: 'Усі міста України — курс валют в обмінниках',

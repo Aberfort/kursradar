@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { getBranchBySlug } from '@/lib/data/repository';
 import { RadarCrosshair } from '@/components/brand/KursRadarLogo';
 
-export const revalidate = 300;
+export const revalidate = 1800;
 
 export const metadata: Metadata = {
   title: 'Бейдж актуальності — КурсРадар',

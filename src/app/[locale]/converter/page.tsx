@@ -6,7 +6,7 @@ import { CONVERTER_PAIRS, getConverterPageData } from '@/lib/data/converter-data
 import { CurrencyConverterClient } from '@/components/converter/CurrencyConverterClient';
 import { buildPageMetadata } from '@/lib/seo';
 
-export const revalidate = 300;
+export const revalidate = 1800;
 
 export const metadata: Metadata = buildPageMetadata({
  title: 'Конвертер валют онлайн — курс НБУ, банків та обмінників України',

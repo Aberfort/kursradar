@@ -11,7 +11,7 @@ import { buildPageMetadata, safeJsonLd } from '@/lib/seo';
 
 const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://kursradar.com.ua').replace(/\/$/, '');
 
-export const revalidate = 300;
+export const revalidate = 1800;
 
 export function generateStaticParams() {
  return [{ locale: 'uk' }];

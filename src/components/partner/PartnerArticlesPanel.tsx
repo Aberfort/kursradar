@@ -3,7 +3,8 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { ExternalLink, Loader2, Lock, Newspaper, Send } from 'lucide-react';
-import { ARTICLE_CATEGORIES, type ArticleDTO } from '@/lib/data/articles';
+import { ARTICLE_CATEGORIES } from '@/lib/data/article-constants';
+import type { ArticleDTO } from '@/lib/data/articles';
 
 interface PartnerArticlesPanelProps {
   isPro: boolean;

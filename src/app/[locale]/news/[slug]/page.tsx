@@ -13,7 +13,7 @@ import { getCityBySlug } from '@/lib/data/repository';
 import { ArticleComments } from '@/components/news/ArticleComments';
 import { buildPageMetadata, safeJsonLd, truncateAtWord } from '@/lib/seo';
 
-export const revalidate = 300;
+export const revalidate = 1800;
 export function generateStaticParams() {
  return [];
 }

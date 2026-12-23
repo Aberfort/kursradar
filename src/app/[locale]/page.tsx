@@ -16,7 +16,7 @@ import { CityMatrixSection } from '@/components/home/CityMatrixSection';
 import { MarketAdvantageBar } from '@/components/home/MarketAdvantageBar';
 import { BanksSummaryBlock } from '@/components/banks/BanksSummaryBlock';
 
-export const revalidate = 300;
+export const revalidate = 1800;
 
 export const metadata: Metadata = {
   alternates: {

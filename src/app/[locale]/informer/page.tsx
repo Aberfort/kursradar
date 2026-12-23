@@ -6,7 +6,7 @@ import { getCities } from '@/lib/data/repository';
 import { InformerBuilder } from '@/components/informer/InformerBuilder';
 import { buildPageMetadata } from '@/lib/seo';
 
-export const revalidate = 300;
+export const revalidate = 1800;
 
 export const metadata: Metadata = buildPageMetadata({
  title: 'Інформер курсів валют для сайту — безкоштовний віджет',

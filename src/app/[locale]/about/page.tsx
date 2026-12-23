@@ -19,7 +19,7 @@ import { getBenchmarks, getCities } from '@/lib/data/repository';
 import { buildPageMetadata } from '@/lib/seo';
 import { formatRate } from '@/lib/utils';
 
-export const revalidate = 300;
+export const revalidate = 1800;
 
 export const metadata: Metadata = buildPageMetadata({
  title: 'Про сервіс та методологію перевірки курсів',

@@ -216,6 +216,7 @@ async function main() {
   for (const r of byCity.rows as any[]) {
     console.log(r.slug.padEnd(18), String(r.cnt).padStart(4), r.name_uk);
   }
+  process.exit(0);
 }
 
 main().catch((e) => {

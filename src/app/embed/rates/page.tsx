@@ -3,7 +3,7 @@ import { getBranchesForCity, getCities } from '@/lib/data/repository';
 import { RadarCrosshair } from '@/components/brand/KursRadarLogo';
 import { formatRate } from '@/lib/utils';
 
-export const revalidate = 300;
+export const revalidate = 1800;
 
 export const metadata: Metadata = {
   title: 'Інформер курсів валют — КурсРадар',

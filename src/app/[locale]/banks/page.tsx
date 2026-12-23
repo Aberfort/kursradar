@@ -8,7 +8,7 @@ import { buildPageMetadata, safeJsonLd } from '@/lib/seo';
 import { BanksExplorer } from '@/components/banks/BanksExplorer';
 import type { CurrencyCode } from '@/db/seed-data';
 
-export const revalidate = 300;
+export const revalidate = 1800;
 
 export async function generateMetadata(): Promise<Metadata> {
   return buildPageMetadata({
