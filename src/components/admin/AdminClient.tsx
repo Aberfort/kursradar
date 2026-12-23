@@ -468,36 +468,34 @@ export function AdminClient({
   };
 
   // -------------------------------------------------------------------------
-  // MODERN LOGIN SCREEN
+  // OBSIDIAN GRID LOGIN SCREEN
   // -------------------------------------------------------------------------
   if (!isAuthenticated || !data) {
     return (
-      <div className="mx-auto my-8 max-w-md overflow-hidden rounded-[28px] border border-[#E4E2D9] bg-white shadow-xl">
-        <div className="relative overflow-hidden bg-[#0E1A16] px-7 py-7 text-[#F6F5F0]">
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -top-16 -right-16 h-44 w-44 rounded-full bg-[#C8F169]/12 blur-2xl"
-          />
-          <div className="relative flex items-center gap-3">
-            <KursRadarLogo className="h-10 w-10 rounded-xl ring-1 ring-white/10" />
+      <div className="mx-auto my-8 max-w-md overflow-hidden rounded-md border border-kr-border bg-kr-surface">
+        <div className="border-b border-kr-border bg-kr-bg px-6 py-6">
+          <div className="flex items-center gap-3">
+            <KursRadarLogo className="h-10 w-10 rounded-md border border-kr-border" />
             <div>
-              <span className="block font-mono text-[10px] font-bold uppercase tracking-widest text-[#C8F169]">
+              <span className="block font-mono text-[10px] font-bold uppercase tracking-wider text-kr-accent">
                 Admin Console
               </span>
-              <h1 className="text-xl font-extrabold tracking-tight text-white">
+              <h1 className="text-xl font-bold tracking-tight text-kr-text">
                 КурсРадар
               </h1>
             </div>
           </div>
-          <p className="relative mt-3 text-xs leading-relaxed text-[#9BA8A2]">
+          <p className="mt-3 text-xs leading-relaxed text-kr-muted">
             Увійдіть для керування відділеннями, антифрод-карантином, B2B-партнерами та
             новинною стрічкою.
           </p>
         </div>
 
-        <form onSubmit={handleLogin} className="space-y-4 p-7">
+        <form onSubmit={handleLogin} className="space-y-4 p-6">
           <div>
-            <label className="block text-xs font-bold text-[#3F4A45]">Email</label>
+            <label className="block font-mono text-[11px] uppercase tracking-wider text-kr-muted">
+              Email
+            </label>
             <input
               type="email"
               required
@@ -505,29 +503,31 @@ export function AdminClient({
               placeholder="kursradar.ua@gmail.com"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="mt-1.5 w-full rounded-xl border border-[#E4E2D9] bg-[#F6F5F0] px-3.5 py-2.5 text-sm text-[#0E1A16] outline-none focus:border-[#0E1A16] focus:bg-white"
+              className="mt-1.5 w-full rounded-md border border-kr-border bg-kr-bg px-3 py-2 text-sm text-kr-text placeholder:text-kr-muted outline-none focus:border-kr-accent"
             />
           </div>
           <div>
-            <label className="block text-xs font-bold text-[#3F4A45]">Пароль</label>
+            <label className="block font-mono text-[11px] uppercase tracking-wider text-kr-muted">
+              Пароль
+            </label>
             <input
               type="password"
               required
               autoComplete="current-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="mt-1.5 w-full rounded-xl border border-[#E4E2D9] bg-[#F6F5F0] px-3.5 py-2.5 text-sm text-[#0E1A16] outline-none focus:border-[#0E1A16] focus:bg-white"
+              className="mt-1.5 w-full rounded-md border border-kr-border bg-kr-bg px-3 py-2 text-sm text-kr-text placeholder:text-kr-muted outline-none focus:border-kr-accent"
             />
           </div>
           {loginError && (
-            <p className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700">
+            <p className="rounded-md border border-kr-danger/30 bg-kr-danger/10 px-3 py-2 text-xs font-semibold text-kr-danger">
               {loginError}
             </p>
           )}
           <button
             type="submit"
             disabled={loggingIn}
-            className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#0E1A16] py-3 text-sm font-extrabold text-[#C8F169] transition hover:bg-[#13231E] disabled:opacity-60"
+            className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-md bg-kr-accent py-2.5 text-sm font-bold text-kr-accent-ink transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-45"
           >
             {loggingIn ? (
               <Loader2 className="h-4 w-4 animate-spin" />
@@ -615,21 +615,21 @@ export function AdminClient({
   ];
 
   const inputCls =
-    'w-full rounded-xl border border-[#E4E2D9] bg-[#F6F5F0] px-3 py-2 text-xs text-[#0E1A16] outline-none transition focus:border-[#0E1A16] focus:bg-white';
+    'w-full rounded-md border border-kr-border bg-kr-bg px-3 py-2 text-xs text-kr-text placeholder:text-kr-muted outline-none transition focus:border-kr-accent';
 
   const SidebarContent = (
-    <div className="flex h-full flex-col justify-between bg-[#0E1A16] p-4 text-[#F6F5F0]">
+    <div className="flex h-full flex-col justify-between bg-kr-bg p-4 text-kr-text">
       <div>
         {/* Brand */}
-        <div className="flex items-center justify-between gap-2 px-2 pb-4">
+        <div className="flex items-center justify-between gap-2 border-b border-kr-border px-2 pb-4">
           <div className="flex items-center gap-2.5">
-            <KursRadarLogo className="h-8 w-8 rounded-lg ring-1 ring-white/10" />
+            <KursRadarLogo className="h-8 w-8 rounded-md border border-kr-border" />
             <div>
-              <span className="block text-sm font-extrabold tracking-tight text-white">
+              <span className="block text-sm font-bold tracking-tight text-kr-text">
                 КурсРадар
               </span>
-              <span className="inline-flex items-center gap-1 font-mono text-[10px] font-semibold text-[#C8F169]">
-                <span className="h-1.5 w-1.5 rounded-full bg-[#C8F169]" />
+              <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-semibold text-kr-accent">
+                <span className="h-1.5 w-1.5 rounded-full bg-kr-accent" />
                 {data.mode === 'postgres' ? 'Neon PostGIS' : 'Memory mode'}
               </span>
             </div>
@@ -638,7 +638,7 @@ export function AdminClient({
           <button
             type="button"
             onClick={() => setMobileNavOpen(false)}
-            className="rounded-lg p-1 text-[#9BA8A2] hover:bg-white/10 hover:text-white lg:hidden"
+            className="rounded-md p-1 text-kr-muted hover:bg-kr-surface-hover hover:text-kr-text lg:hidden"
             aria-label="Закрити меню"
           >
             <X className="h-5 w-5" />
@@ -646,10 +646,10 @@ export function AdminClient({
         </div>
 
         {/* Grouped Navigation */}
-        <nav className="mt-2 space-y-5">
+        <nav className="mt-4 space-y-5">
           {navGroups.map((group) => (
             <div key={group.label}>
-              <span className="block px-3 font-mono text-[10px] font-bold uppercase tracking-widest text-[#7F8D87]">
+              <span className="block px-3 font-mono text-[10px] font-bold uppercase tracking-wider text-kr-muted">
                 {group.label}
               </span>
               <div className="mt-1.5 space-y-1">
@@ -664,24 +664,26 @@ export function AdminClient({
                         setSection(item.id);
                         setMobileNavOpen(false);
                       }}
-                      className={`flex w-full cursor-pointer items-center justify-between rounded-xl px-3 py-2.5 text-left text-xs font-bold transition ${
+                      className={`flex w-full cursor-pointer items-center justify-between rounded-md px-3 py-2 text-left text-xs font-bold transition ${
                         active
-                          ? 'bg-[#C8F169] text-[#0E1A16]'
-                          : 'text-[#C9D2CE] hover:bg-white/8 hover:text-white'
+                          ? 'border-l-2 border-l-kr-accent bg-kr-surface text-kr-text'
+                          : 'text-kr-muted hover:bg-kr-surface-hover hover:text-kr-text'
                       }`}
                     >
                       <span className="inline-flex items-center gap-2.5">
-                        <Icon className="h-4 w-4 shrink-0" />
+                        <Icon
+                          className={`h-4 w-4 shrink-0 ${active ? 'text-kr-accent' : ''}`}
+                        />
                         {item.label}
                       </span>
                       {item.badge != null && (
                         <span
-                          className={`rounded-full px-2 py-0.5 font-mono text-[10px] font-extrabold ${
-                            active
-                              ? 'bg-[#0E1A16]/15 text-[#0E1A16]'
-                              : item.badgeTone === 'warn'
-                                ? 'bg-amber-400 text-[#0E1A16]'
-                                : 'bg-white/10 text-[#C9D2CE]'
+                          className={`rounded-md px-1.5 py-0.5 font-mono text-[10px] font-bold tabular-nums ${
+                            item.badgeTone === 'warn'
+                              ? 'border border-amber-400/30 bg-amber-400/15 text-amber-300'
+                              : active
+                                ? 'bg-kr-accent/15 text-kr-accent'
+                                : 'bg-kr-surface text-kr-muted'
                           }`}
                         >
                           {item.badge}
@@ -697,12 +699,12 @@ export function AdminClient({
       </div>
 
       {/* Admin Footer */}
-      <div className="mt-6 border-t border-white/10 pt-4">
-        <div className="rounded-xl bg-white/5 px-3 py-2.5">
-          <span className="block font-mono text-[10px] uppercase text-[#7F8D87]">
+      <div className="mt-6 border-t border-kr-border pt-4">
+        <div className="rounded-md border border-kr-border bg-kr-surface px-3 py-2.5">
+          <span className="block font-mono text-[10px] uppercase tracking-wider text-kr-muted">
             Адміністратор
           </span>
-          <span className="mt-0.5 block truncate text-xs font-semibold text-white">
+          <span className="mt-0.5 block truncate text-xs font-semibold text-kr-text">
             {adminEmail}
           </span>
         </div>
@@ -710,14 +712,14 @@ export function AdminClient({
         <div className="mt-2 flex items-center gap-2">
           <Link
             href="/"
-            className="flex-1 rounded-xl border border-white/12 px-3 py-2 text-center text-xs font-bold text-[#C9D2CE] transition hover:border-[#C8F169] hover:text-[#C8F169]"
+            className="flex-1 rounded-md border border-kr-border bg-kr-surface px-3 py-2 text-center text-xs font-bold text-kr-muted transition hover:border-kr-accent hover:text-kr-text"
           >
             На сайт ↗
           </Link>
           <button
             type="button"
             onClick={handleLogout}
-            className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-white/12 px-3 py-2 text-xs font-bold text-rose-300 transition hover:border-rose-400/50 hover:bg-rose-500/10"
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-kr-danger/30 bg-kr-danger/10 px-3 py-2 text-xs font-bold text-kr-danger transition hover:bg-kr-danger/20"
           >
             <LogOut className="h-3.5 w-3.5" />
             Вийти
@@ -730,15 +732,15 @@ export function AdminClient({
   const meta = SECTION_META[section];
 
   return (
-    <div className="relative overflow-hidden rounded-[28px] border border-[#E4E2D9] bg-[#F6F5F0] shadow-xl">
+    <div className="relative overflow-hidden rounded-md border border-kr-border bg-kr-bg">
       {/* Mobile Sidebar Drawer */}
       {mobileNavOpen && (
         <div className="fixed inset-0 z-50 flex lg:hidden">
           <div
-            className="fixed inset-0 bg-black/50 backdrop-blur-xs"
+            className="fixed inset-0 bg-black/70"
             onClick={() => setMobileNavOpen(false)}
           />
-          <div className="relative z-10 w-72 max-w-[85vw] shadow-2xl">
+          <div className="relative z-10 w-72 max-w-[85vw] border-r border-kr-border">
             {SidebarContent}
           </div>
         </div>
@@ -746,28 +748,28 @@ export function AdminClient({
 
       <div className="grid min-h-[760px] lg:grid-cols-[260px_1fr]">
         {/* Desktop Persistent Sidebar */}
-        <aside className="hidden border-r border-[#1E332B] lg:block">
+        <aside className="hidden border-r border-kr-border lg:block">
           {SidebarContent}
         </aside>
 
         {/* Main Workspace */}
         <div className="flex min-w-0 flex-col">
-          {/* Sticky Top Action Bar */}
-          <header className="flex flex-wrap items-center justify-between gap-4 border-b border-[#E4E2D9] bg-white px-5 py-4 sm:px-7">
+          {/* Top Action Bar */}
+          <header className="flex flex-wrap items-center justify-between gap-4 border-b border-kr-border bg-kr-surface px-5 py-4 sm:px-7">
             <div className="flex items-center gap-3">
               <button
                 type="button"
                 onClick={() => setMobileNavOpen(true)}
-                className="inline-flex cursor-pointer items-center justify-center rounded-xl border border-[#E4E2D9] bg-[#F6F5F0] p-2 text-[#0E1A16] lg:hidden"
+                className="inline-flex cursor-pointer items-center justify-center rounded-md border border-kr-border bg-kr-bg p-2 text-kr-text hover:bg-kr-surface-hover lg:hidden"
                 aria-label="Відкрити меню"
               >
                 <Menu className="h-4 w-4" />
               </button>
               <div>
-                <h1 className="text-lg font-extrabold tracking-tight text-[#0E1A16] sm:text-xl">
+                <h1 className="text-lg font-bold tracking-tight text-kr-text sm:text-xl">
                   {meta.title}
                 </h1>
-                <p className="text-xs text-[#5A6560]">{meta.subtitle}</p>
+                <p className="text-xs text-kr-muted">{meta.subtitle}</p>
               </div>
             </div>
 
@@ -776,16 +778,16 @@ export function AdminClient({
                 type="button"
                 onClick={handleTelegramDigest}
                 disabled={postingDigest}
-                className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-[#E4E2D9] bg-[#F6F5F0] px-3.5 py-2.5 text-xs font-bold text-[#0E1A16] transition hover:border-[#0E1A16] disabled:opacity-60"
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-kr-border bg-kr-bg px-3.5 py-2 text-xs font-bold text-kr-text transition hover:border-kr-accent hover:bg-kr-surface-hover disabled:cursor-not-allowed disabled:opacity-45"
               >
-                <Send className="h-3.5 w-3.5 text-[#0F4C3A]" />
+                <Send className="h-3.5 w-3.5 text-kr-accent" />
                 {postingDigest ? 'Публікація...' : 'Дайджест у TG'}
               </button>
               <button
                 type="button"
                 onClick={handleManualSync}
                 disabled={syncing}
-                className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-[#0E1A16] px-4 py-2.5 text-xs font-extrabold text-[#C8F169] transition hover:bg-[#13231E] disabled:opacity-60"
+                className="inline-flex cursor-pointer items-center gap-2 rounded-md bg-kr-accent px-4 py-2 text-xs font-bold text-kr-accent-ink transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-45"
               >
                 <RefreshCw className={`h-3.5 w-3.5 ${syncing ? 'animate-spin' : ''}`} />
                 {syncing ? 'Синхронізація...' : 'Синхронізувати курси'}
@@ -797,19 +799,19 @@ export function AdminClient({
           <div className="flex-1 space-y-6 p-5 sm:p-7">
             {toast && (
               <div
-                className={`flex items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-xs font-semibold ${
+                className={`flex items-center justify-between gap-3 rounded-md border px-4 py-3 text-xs font-semibold ${
                   toast.tone === 'ok'
-                    ? 'border-[#0F4C3A]/20 bg-[#0F4C3A]/8 text-[#0F4C3A]'
+                    ? 'border-kr-accent/30 bg-kr-accent/10 text-kr-accent'
                     : toast.tone === 'warn'
-                      ? 'border-amber-300 bg-amber-50 text-amber-900'
-                      : 'border-rose-300 bg-rose-50 text-rose-700'
+                      ? 'border-amber-400/30 bg-amber-400/10 text-amber-300'
+                      : 'border-kr-danger/30 bg-kr-danger/10 text-kr-danger'
                 }`}
               >
                 <span>{toast.text}</span>
                 <button
                   type="button"
                   onClick={() => setToast(null)}
-                  className="cursor-pointer opacity-60 hover:opacity-100"
+                  className="cursor-pointer opacity-70 hover:opacity-100"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -821,32 +823,32 @@ export function AdminClient({
               <div className="space-y-6">
                 {/* KPI Strip */}
                 <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                  <div className="rounded-2xl border border-[#E4E2D9] bg-white p-5">
+                  <div className="rounded-md border border-kr-border bg-kr-surface p-5">
                     <div className="flex items-center justify-between">
-                      <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#5A6560]">
+                      <span className="font-mono text-[11px] uppercase tracking-wider text-kr-muted">
                         Відділення в базі
                       </span>
-                      <Building2 className="h-4 w-4 text-[#0F4C3A]" />
+                      <Building2 className="h-4 w-4 text-kr-accent" />
                     </div>
-                    <p className="mt-2 font-mono text-3xl font-extrabold tabular-nums text-[#0E1A16]">
+                    <p className="mt-2 font-mono text-3xl font-bold tabular-nums text-kr-text">
                       {data.branches.length}
                     </p>
-                    <p className="mt-1 text-xs text-[#5A6560]">
+                    <p className="mt-1 text-xs text-kr-muted">
                       у {data.cities.length} містах • {data.networks.length} мереж НФУ
                     </p>
                   </div>
 
-                  <div className="rounded-2xl border border-[#E4E2D9] bg-white p-5">
+                  <div className="rounded-md border border-kr-border bg-kr-surface p-5">
                     <div className="flex items-center justify-between">
-                      <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#5A6560]">
+                      <span className="font-mono text-[11px] uppercase tracking-wider text-kr-muted">
                         Цільові ліди ({data.analytics.days} дн.)
                       </span>
-                      <BarChart3 className="h-4 w-4 text-[#0F4C3A]" />
+                      <BarChart3 className="h-4 w-4 text-kr-accent" />
                     </div>
-                    <p className="mt-2 font-mono text-3xl font-extrabold tabular-nums text-[#0F4C3A]">
+                    <p className="mt-2 font-mono text-3xl font-bold tabular-nums text-kr-accent">
                       {totalLeads}
                     </p>
-                    <p className="mt-1 text-xs text-[#5A6560]">
+                    <p className="mt-1 text-xs text-kr-muted">
                       {data.analytics.totalRoutes} маршрутів • {data.analytics.totalPhones} дзвінків
                     </p>
                   </div>
@@ -854,41 +856,41 @@ export function AdminClient({
                   <button
                     type="button"
                     onClick={() => setSection('moderation')}
-                    className="cursor-pointer rounded-2xl border border-[#E4E2D9] bg-white p-5 text-left transition hover:border-[#0E1A16]"
+                    className="cursor-pointer rounded-md border border-kr-border bg-kr-surface p-5 text-left transition hover:border-kr-accent hover:bg-kr-surface-hover"
                   >
                     <div className="flex items-center justify-between">
-                      <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#5A6560]">
+                      <span className="font-mono text-[11px] uppercase tracking-wider text-kr-muted">
                         Черга модерації
                       </span>
                       <ShieldAlert
                         className={`h-4 w-4 ${
-                          moderationCount > 0 ? 'text-amber-600' : 'text-[#0F4C3A]'
+                          moderationCount > 0 ? 'text-amber-400' : 'text-kr-accent'
                         }`}
                       />
                     </div>
                     <p
-                      className={`mt-2 font-mono text-3xl font-extrabold tabular-nums ${
-                        moderationCount > 0 ? 'text-amber-600' : 'text-[#0E1A16]'
+                      className={`mt-2 font-mono text-3xl font-bold tabular-nums ${
+                        moderationCount > 0 ? 'text-amber-400' : 'text-kr-text'
                       }`}
                     >
                       {moderationCount}
                     </p>
-                    <p className="mt-1 text-xs text-[#5A6560]">
+                    <p className="mt-1 text-xs text-kr-muted">
                       {quarantineCount} у карантині • {newReportsCount} нових скарг
                     </p>
                   </button>
 
-                  <div className="rounded-2xl border border-[#1E332B] bg-[#0E1A16] p-5 text-[#F6F5F0]">
+                  <div className="rounded-md border border-kr-accent/40 bg-kr-surface p-5">
                     <div className="flex items-center justify-between">
-                      <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#C8F169]">
+                      <span className="font-mono text-[11px] uppercase tracking-wider text-kr-accent">
                         Статус синхронізації
                       </span>
-                      <Activity className="h-4 w-4 text-[#C8F169]" />
+                      <Activity className="h-4 w-4 text-kr-accent" />
                     </div>
-                    <p className="mt-2 font-mono text-xl font-extrabold text-white">
+                    <p className="mt-2 font-mono text-xl font-bold text-kr-text">
                       {lastSync ? lastSync.adapterKey : 'Немає логів'}
                     </p>
-                    <p className="mt-1 truncate text-xs text-[#9BA8A2]">
+                    <p className="mt-1 truncate text-xs text-kr-muted">
                       {lastSync ? `${lastSync.status} • ${lastSync.message}` : 'Запустіть Cron'}
                     </p>
                   </div>
@@ -896,21 +898,21 @@ export function AdminClient({
 
                 {/* Bento Grid: Quick Rate Update + Cron Logs */}
                 <div className="grid gap-6 xl:grid-cols-12">
-                  <div className="rounded-2xl border border-[#E4E2D9] bg-white p-6 xl:col-span-5">
+                  <div className="rounded-md border border-kr-border bg-kr-surface p-6 xl:col-span-5">
                     <div className="flex items-center gap-2">
-                      <SlidersHorizontal className="h-4 w-4 text-[#0F4C3A]" />
-                      <h2 className="text-base font-extrabold text-[#0E1A16]">
+                      <SlidersHorizontal className="h-4 w-4 text-kr-accent" />
+                      <h2 className="text-base font-bold text-kr-text">
                         Швидке оновлення курсу
                       </h2>
                     </div>
-                    <p className="mt-1 text-xs text-[#5A6560]">
+                    <p className="mt-1 text-xs text-kr-muted">
                       Антифрод активний: відхилення &gt; ±4% (USD/EUR) або ±6% автоматично
                       потрапляє в карантин.
                     </p>
 
                     <form onSubmit={handleRateUpdate} className="mt-4 space-y-3">
                       <div>
-                        <label className="block text-[11px] font-bold text-[#5A6560]">
+                        <label className="block font-mono text-[11px] uppercase tracking-wider text-kr-muted">
                           Відділення
                         </label>
                         <select
@@ -928,7 +930,7 @@ export function AdminClient({
 
                       <div className="grid grid-cols-3 gap-2.5">
                         <div>
-                          <label className="block text-[11px] font-bold text-[#5A6560]">
+                          <label className="block font-mono text-[11px] uppercase tracking-wider text-kr-muted">
                             Валюта
                           </label>
                           <select
@@ -944,25 +946,25 @@ export function AdminClient({
                           </select>
                         </div>
                         <div>
-                          <label className="block text-[11px] font-bold text-[#5A6560]">
+                          <label className="block font-mono text-[11px] uppercase tracking-wider text-kr-muted">
                             Купівля
                           </label>
                           <input
                             type="text"
                             value={buyRate}
                             onChange={(e) => setBuyRate(e.target.value)}
-                            className={`${inputCls} mt-1 font-mono font-bold`}
+                            className={`${inputCls} mt-1 font-mono font-bold tabular-nums`}
                           />
                         </div>
                         <div>
-                          <label className="block text-[11px] font-bold text-[#5A6560]">
+                          <label className="block font-mono text-[11px] uppercase tracking-wider text-kr-muted">
                             Продаж
                           </label>
                           <input
                             type="text"
                             value={sellRate}
                             onChange={(e) => setSellRate(e.target.value)}
-                            className={`${inputCls} mt-1 font-mono font-bold`}
+                            className={`${inputCls} mt-1 font-mono font-bold tabular-nums`}
                           />
                         </div>
                       </div>
@@ -970,7 +972,7 @@ export function AdminClient({
                       <button
                         type="submit"
                         disabled={savingRate}
-                        className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#0E1A16] py-2.5 text-xs font-extrabold text-[#C8F169] transition hover:bg-[#13231E] disabled:opacity-60"
+                        className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-md bg-kr-accent py-2.5 text-xs font-bold text-kr-accent-ink transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-45"
                       >
                         {savingRate && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
                         Зберегти курс
@@ -979,36 +981,36 @@ export function AdminClient({
                   </div>
 
                   {/* Cron Sync Logs */}
-                  <div className="rounded-2xl border border-[#E4E2D9] bg-white p-6 xl:col-span-7">
+                  <div className="rounded-md border border-kr-border bg-kr-surface p-6 xl:col-span-7">
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-2">
-                        <Database className="h-4 w-4 text-[#0F4C3A]" />
-                        <h2 className="text-base font-extrabold text-[#0E1A16]">
+                        <Database className="h-4 w-4 text-kr-accent" />
+                        <h2 className="text-base font-bold text-kr-text">
                           Останні запуски адаптерів (Cron)
                         </h2>
                       </div>
-                      <span className="font-mono text-[11px] text-[#5A6560]">
+                      <span className="font-mono text-[11px] text-kr-muted tabular-nums">
                         {data.syncLogs.length} записів
                       </span>
                     </div>
 
-                    <div className="mt-4 max-h-72 divide-y divide-[#EFECE3] overflow-y-auto pr-1 text-xs">
+                    <div className="mt-4 max-h-72 divide-y divide-kr-border overflow-y-auto pr-1 text-xs">
                       {data.syncLogs.map((log) => (
                         <div
                           key={log.id}
                           className="flex items-center justify-between gap-3 py-2.5"
                         >
                           <div className="min-w-0">
-                            <span className="font-mono font-bold text-[#0E1A16]">
+                            <span className="font-mono font-bold text-kr-text">
                               {log.adapterKey}
                             </span>
-                            <p className="truncate text-[#5A6560]">{log.message}</p>
+                            <p className="truncate text-kr-muted">{log.message}</p>
                           </div>
                           <span
-                            className={`shrink-0 rounded-full px-2.5 py-0.5 font-mono text-[11px] font-bold ${
+                            className={`shrink-0 rounded-md border px-2 py-0.5 font-mono text-[11px] font-bold tabular-nums ${
                               log.status === 'success'
-                                ? 'bg-[#0F4C3A]/10 text-[#0F4C3A]'
-                                : 'bg-rose-500/12 text-rose-700'
+                                ? 'border-kr-accent/30 bg-kr-accent/10 text-kr-accent'
+                                : 'border-kr-danger/30 bg-kr-danger/10 text-kr-danger'
                             }`}
                           >
                             {log.status} • {log.updatedCount}
@@ -1026,11 +1028,11 @@ export function AdminClient({
             {section === 'moderation' && (
               <div className="space-y-6">
                 {/* Quarantine */}
-                <div className="rounded-2xl border border-[#E4E2D9] bg-white p-6">
+                <div className="rounded-md border border-kr-border bg-kr-surface p-6">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
-                      <AlertTriangle className="h-5 w-5 text-amber-500" />
-                      <h2 className="text-base font-extrabold text-[#0E1A16]">
+                      <AlertTriangle className="h-5 w-5 text-amber-400" />
+                      <h2 className="text-base font-bold text-kr-text">
                         Карантин аномальних курсів ({quarantineCount})
                       </h2>
                     </div>
@@ -1039,28 +1041,28 @@ export function AdminClient({
                         <button
                           type="button"
                           onClick={() => handleBulkQuarantine('approve_all')}
-                          className="cursor-pointer rounded-lg bg-[#0F4C3A] px-3 py-1.5 text-xs font-bold text-white transition hover:bg-[#0E1A16]"
+                          className="cursor-pointer rounded-md bg-kr-accent px-3 py-1.5 text-xs font-bold text-kr-accent-ink transition hover:opacity-90"
                         >
                           Схвалити всі ({quarantineCount})
                         </button>
                         <button
                           type="button"
                           onClick={() => handleBulkQuarantine('delete_all')}
-                          className="cursor-pointer rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-bold text-rose-700 transition hover:bg-rose-100"
+                          className="cursor-pointer rounded-md border border-kr-danger/40 bg-kr-danger/15 px-3 py-1.5 text-xs font-bold text-kr-danger transition hover:bg-kr-danger/25"
                         >
                           Очистити все
                         </button>
                       </div>
                     )}
                   </div>
-                  <p className="mt-1 text-xs text-[#5A6560]">
+                  <p className="mt-1 text-xs text-kr-muted">
                     Курси з аномальним відхиленням від медіани ринку приховані від користувачів
                     до вашого схвалення.
                   </p>
 
-                  <div className="mt-4 divide-y divide-[#EFECE3]">
+                  <div className="mt-4 divide-y divide-kr-border">
                     {data.quarantinedRates.length === 0 ? (
-                      <p className="rounded-xl bg-[#F6F5F0] py-6 text-center text-xs font-medium text-[#5A6560]">
+                      <p className="rounded-md border border-kr-border bg-kr-bg py-6 text-center text-xs font-medium text-kr-muted">
                         Карантин порожній — усі котирування в межах норми.
                       </p>
                     ) : (
@@ -1071,15 +1073,15 @@ export function AdminClient({
                         >
                           <div>
                             <div className="flex flex-wrap items-center gap-2">
-                              <span className="font-extrabold text-[#0E1A16]">
+                              <span className="font-bold text-kr-text">
                                 {item.branchTitle}
                               </span>
-                              <span className="rounded-full bg-amber-100 px-2 py-0.5 font-mono font-bold text-amber-900">
+                              <span className="rounded-md border border-amber-400/30 bg-amber-400/10 px-2 py-0.5 font-mono font-bold text-amber-300">
                                 {item.currencyCode}
                               </span>
-                              <span className="font-mono text-[#5A6560]">({item.source})</span>
+                              <span className="font-mono text-kr-muted">({item.source})</span>
                             </div>
-                            <p className="mt-1 font-mono text-sm font-extrabold text-[#0E1A16]">
+                            <p className="mt-1 font-mono text-sm font-bold tabular-nums text-kr-text">
                               Купівля: {formatRate(item.buyRate)} ₴ / Продаж:{' '}
                               {formatRate(item.sellRate)} ₴
                             </p>
@@ -1088,7 +1090,7 @@ export function AdminClient({
                             <button
                               type="button"
                               onClick={() => handleQuarantineAction(item.id, 'approve')}
-                              className="inline-flex cursor-pointer items-center gap-1 rounded-xl bg-[#0E1A16] px-3 py-1.5 font-bold text-[#C8F169] hover:bg-[#13231E]"
+                              className="inline-flex cursor-pointer items-center gap-1 rounded-md bg-kr-accent px-3 py-1.5 font-bold text-kr-accent-ink transition hover:opacity-90"
                             >
                               <Check className="h-3.5 w-3.5" />
                               Схвалити
@@ -1096,7 +1098,7 @@ export function AdminClient({
                             <button
                               type="button"
                               onClick={() => handleQuarantineAction(item.id, 'delete')}
-                              className="inline-flex cursor-pointer items-center gap-1 rounded-xl bg-rose-50 px-3 py-1.5 font-bold text-rose-700 hover:bg-rose-100"
+                              className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-kr-danger/40 bg-kr-danger/15 px-3 py-1.5 font-bold text-kr-danger transition hover:bg-kr-danger/25"
                             >
                               <Trash2 className="h-3.5 w-3.5" />
                               Видалити
@@ -1109,11 +1111,11 @@ export function AdminClient({
                 </div>
 
                 {/* User Reports */}
-                <div className="rounded-2xl border border-[#E4E2D9] bg-white p-6">
+                <div className="rounded-md border border-kr-border bg-kr-surface p-6">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="flex items-center gap-2">
-                      <ShieldAlert className="h-5 w-5 text-rose-600" />
-                      <h2 className="text-base font-extrabold text-[#0E1A16]">
+                      <ShieldAlert className="h-5 w-5 text-kr-danger" />
+                      <h2 className="text-base font-bold text-kr-text">
                         Скарги користувачів ({newReportsCount} нових)
                       </h2>
                     </div>
@@ -1121,19 +1123,19 @@ export function AdminClient({
                     <button
                       type="button"
                       onClick={() => setOnlyNewReports((v) => !v)}
-                      className={`cursor-pointer rounded-full px-3 py-1 text-xs font-bold transition ${
+                      className={`cursor-pointer rounded-md px-3 py-1 text-xs font-bold transition ${
                         onlyNewReports
-                          ? 'bg-[#0E1A16] text-[#C8F169]'
-                          : 'border border-[#E4E2D9] bg-[#F6F5F0] text-[#3F4A45]'
+                          ? 'bg-kr-accent text-kr-accent-ink'
+                          : 'border border-kr-border bg-kr-bg text-kr-muted hover:border-kr-accent hover:text-kr-text'
                       }`}
                     >
                       {onlyNewReports ? 'Показати всі' : 'Тільки нові'}
                     </button>
                   </div>
 
-                  <div className="mt-4 divide-y divide-[#EFECE3]">
+                  <div className="mt-4 divide-y divide-kr-border">
                     {visibleReports.length === 0 ? (
-                      <p className="rounded-xl bg-[#F6F5F0] py-6 text-center text-xs font-medium text-[#5A6560]">
+                      <p className="rounded-md border border-kr-border bg-kr-bg py-6 text-center text-xs font-medium text-kr-muted">
                         Немає скарг за обраним фільтром.
                       </p>
                     ) : (
@@ -1144,24 +1146,24 @@ export function AdminClient({
                         >
                           <div>
                             <div className="flex flex-wrap items-center gap-2">
-                              <span className="font-bold text-[#0E1A16]">
+                              <span className="font-bold text-kr-text">
                                 {rep.branchTitle}
                               </span>
-                              <span className="rounded bg-[#F6F5F0] px-1.5 py-0.5 font-mono font-bold">
+                              <span className="rounded-md border border-kr-border bg-kr-bg px-1.5 py-0.5 font-mono font-bold text-kr-text">
                                 {rep.currencyCode}
                               </span>
                               <span
-                                className={`rounded-full px-2 py-0.5 font-bold ${
+                                className={`rounded-md border px-2 py-0.5 font-mono text-[11px] font-bold ${
                                   rep.status === 'new'
-                                    ? 'bg-rose-500/12 text-rose-700'
-                                    : 'bg-[#0F4C3A]/10 text-[#0F4C3A]'
+                                    ? 'border-kr-danger/30 bg-kr-danger/10 text-kr-danger'
+                                    : 'border-kr-accent/30 bg-kr-accent/10 text-kr-accent'
                                 }`}
                               >
                                 {rep.status}
                               </span>
                             </div>
-                            <p className="mt-1 text-[#5A6560]">
-                              Тип: <strong className="text-[#0E1A16]">{rep.reportType}</strong>
+                            <p className="mt-1 text-kr-muted">
+                              Тип: <strong className="text-kr-text">{rep.reportType}</strong>
                               {rep.comment ? ` — ${rep.comment}` : ''}
                             </p>
                           </div>
@@ -1171,7 +1173,7 @@ export function AdminClient({
                               <button
                                 type="button"
                                 onClick={() => handleReportStatus(rep.id, 'resolved')}
-                                className="inline-flex cursor-pointer items-center gap-1 rounded-xl bg-[#0F4C3A]/10 px-3 py-1.5 font-bold text-[#0F4C3A] hover:bg-[#0F4C3A]/18"
+                                className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-kr-accent/30 bg-kr-accent/10 px-3 py-1.5 font-bold text-kr-accent transition hover:bg-kr-accent/20"
                               >
                                 <Check className="h-3.5 w-3.5" />
                                 Вирішено
@@ -1179,7 +1181,7 @@ export function AdminClient({
                               <button
                                 type="button"
                                 onClick={() => handleReportStatus(rep.id, 'dismissed')}
-                                className="inline-flex cursor-pointer items-center gap-1 rounded-xl bg-[#EFECE3] px-3 py-1.5 font-bold text-[#3F4A45] hover:bg-[#E4E2D9]"
+                                className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-kr-border bg-kr-bg px-3 py-1.5 font-bold text-kr-muted transition hover:border-kr-muted hover:text-kr-text"
                               >
                                 <X className="h-3.5 w-3.5" />
                                 Відхилити
@@ -1191,19 +1193,20 @@ export function AdminClient({
                     )}
                   </div>
                 </div>
+
                 {/* Branch Reviews Moderation */}
-                <div className="rounded-2xl border border-[#E4E2D9] bg-white p-6">
+                <div className="rounded-md border border-kr-border bg-kr-surface p-6">
                   <div className="flex items-center gap-2">
                     <Star className="h-5 w-5 fill-amber-400 text-amber-400" />
-                    <h2 className="text-base font-extrabold text-[#0E1A16]">
+                    <h2 className="text-base font-bold text-kr-text">
                       Відгуки про обмінники ({pendingReviewsCount} на модерації /{' '}
                       {initialReviews.length} усього)
                     </h2>
                   </div>
 
-                  <div className="mt-4 divide-y divide-[#EFECE3]">
+                  <div className="mt-4 divide-y divide-kr-border">
                     {initialReviews.length === 0 ? (
-                      <p className="rounded-xl bg-[#F6F5F0] py-6 text-center text-xs font-medium text-[#5A6560]">
+                      <p className="rounded-md border border-kr-border bg-kr-bg py-6 text-center text-xs font-medium text-kr-muted">
                         Відгуків ще немає.
                       </p>
                     ) : (
@@ -1215,12 +1218,12 @@ export function AdminClient({
                           <div className="max-w-2xl">
                             <div className="flex flex-wrap items-center gap-2">
                               <span
-                                className={`rounded-full px-2 py-0.5 font-bold ${
+                                className={`rounded-md border px-2 py-0.5 font-mono text-[11px] font-bold ${
                                   rev.status === 'pending'
-                                    ? 'bg-amber-500/15 text-amber-800'
+                                    ? 'border-amber-400/30 bg-amber-400/10 text-amber-300'
                                     : rev.status === 'approved'
-                                      ? 'bg-[#0F4C3A]/12 text-[#0F4C3A]'
-                                      : 'bg-rose-500/12 text-rose-700'
+                                      ? 'border-kr-accent/30 bg-kr-accent/10 text-kr-accent'
+                                      : 'border-kr-danger/30 bg-kr-danger/10 text-kr-danger'
                                 }`}
                               >
                                 {rev.status === 'pending'
@@ -1229,15 +1232,17 @@ export function AdminClient({
                                     ? 'Схвалено'
                                     : 'Відхилено'}
                               </span>
-                              <strong className="text-[#0E1A16]">{rev.authorName}</strong>
-                              <span className="font-mono font-bold text-amber-600">
+                              <strong className="text-kr-text">{rev.authorName}</strong>
+                              <span className="font-mono font-bold text-amber-400">
                                 ★ {rev.rating}/5
                               </span>
-                              <span className="text-[#5A6560]">
+                              <span className="text-kr-muted">
                                 {rev.branchName} ({rev.cityNameUk}, {rev.branchAddress})
                               </span>
                             </div>
-                            <p className="mt-1 text-sm text-[#24302B]">{rev.comment}</p>
+                            <p className="mt-1 text-sm leading-relaxed text-kr-text">
+                              {rev.comment}
+                            </p>
                           </div>
 
                           <div className="flex items-center gap-1.5">
@@ -1245,7 +1250,7 @@ export function AdminClient({
                               <button
                                 type="button"
                                 onClick={() => handleReviewAction(rev.id, 'approve')}
-                                className="inline-flex cursor-pointer items-center gap-1 rounded-xl bg-[#0E1A16] px-3 py-1.5 font-bold text-[#C8F169] hover:bg-[#13231E]"
+                                className="inline-flex cursor-pointer items-center gap-1 rounded-md bg-kr-accent px-3 py-1.5 font-bold text-kr-accent-ink transition hover:opacity-90"
                               >
                                 <Check className="h-3.5 w-3.5" />
                                 Схвалити
@@ -1255,7 +1260,7 @@ export function AdminClient({
                               <button
                                 type="button"
                                 onClick={() => handleReviewAction(rev.id, 'reject')}
-                                className="inline-flex cursor-pointer items-center gap-1 rounded-xl bg-rose-50 px-3 py-1.5 font-bold text-rose-700 hover:bg-rose-100"
+                                className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-kr-danger/40 bg-kr-danger/15 px-3 py-1.5 font-bold text-kr-danger transition hover:bg-kr-danger/25"
                               >
                                 <X className="h-3.5 w-3.5" />
                                 Відхилити
@@ -1265,7 +1270,7 @@ export function AdminClient({
                               type="button"
                               onClick={() => handleReviewAction(rev.id, 'delete')}
                               aria-label="Видалити відгук"
-                              className="cursor-pointer rounded-lg p-1.5 text-[#5A6560] hover:bg-rose-50 hover:text-rose-700"
+                              className="cursor-pointer rounded-md p-1.5 text-kr-muted transition hover:bg-kr-danger/10 hover:text-kr-danger"
                             >
                               <Trash2 className="h-4 w-4" />
                             </button>
@@ -1282,22 +1287,22 @@ export function AdminClient({
             {section === 'branches' && (
               <div className="space-y-5">
                 {/* Toolbar */}
-                <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E4E2D9] bg-white p-4">
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-kr-border bg-kr-surface p-4">
                   <div className="flex flex-1 flex-wrap items-center gap-2.5">
                     <div className="relative min-w-[220px] flex-1">
-                      <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#7F8D87]" />
+                      <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-kr-muted" />
                       <input
                         type="text"
                         value={branchSearch}
                         onChange={(e) => setBranchSearch(e.target.value)}
                         placeholder="Пошук за адресою, мережею або ID..."
-                        className="w-full rounded-xl border border-[#E4E2D9] bg-[#F6F5F0] py-2 pr-3 pl-9 text-xs text-[#0E1A16] outline-none focus:border-[#0E1A16] focus:bg-white"
+                        className="w-full rounded-md border border-kr-border bg-kr-bg py-2 pr-3 pl-9 text-xs text-kr-text placeholder:text-kr-muted outline-none focus:border-kr-accent"
                       />
                     </div>
                     <select
                       value={branchCityFilter}
                       onChange={(e) => setBranchCityFilter(e.target.value)}
-                      className="rounded-xl border border-[#E4E2D9] bg-[#F6F5F0] px-3 py-2 text-xs font-bold text-[#0E1A16] outline-none focus:border-[#0E1A16]"
+                      className="rounded-md border border-kr-border bg-kr-bg px-3 py-2 text-xs font-bold text-kr-text outline-none focus:border-kr-accent"
                     >
                       <option value="all">Усі міста ({data.cities.length})</option>
                       {data.cities.map((c) => (
@@ -1311,7 +1316,7 @@ export function AdminClient({
                   <button
                     type="button"
                     onClick={() => setShowCreateBranch((v) => !v)}
-                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-[#0E1A16] px-4 py-2 text-xs font-extrabold text-[#C8F169] transition hover:bg-[#13231E]"
+                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-md bg-kr-accent px-4 py-2 text-xs font-bold text-kr-accent-ink transition hover:opacity-90"
                   >
                     {showCreateBranch ? (
                       <X className="h-3.5 w-3.5" />
@@ -1326,14 +1331,14 @@ export function AdminClient({
                 {showCreateBranch && (
                   <form
                     onSubmit={handleCreateBranch}
-                    className="space-y-4 rounded-2xl border border-[#1E332B]/20 bg-white p-6 shadow-sm"
+                    className="space-y-4 rounded-md border border-kr-accent/40 bg-kr-surface p-6"
                   >
-                    <h2 className="text-base font-extrabold text-[#0E1A16]">
+                    <h2 className="text-base font-bold text-kr-text">
                       Нове відділення в каталозі
                     </h2>
                     <div className="grid gap-3 sm:grid-cols-3">
                       <div>
-                        <label className="block text-[11px] font-bold text-[#5A6560]">
+                        <label className="block font-mono text-[11px] uppercase tracking-wider text-kr-muted">
                           Місто
                         </label>
                         <select
@@ -1349,7 +1354,7 @@ export function AdminClient({
                         </select>
                       </div>
                       <div>
-                        <label className="block text-[11px] font-bold text-[#5A6560]">
+                        <label className="block font-mono text-[11px] uppercase tracking-wider text-kr-muted">
                           Район / метро
                         </label>
                         <select
@@ -1366,7 +1371,7 @@ export function AdminClient({
                         </select>
                       </div>
                       <div>
-                        <label className="block text-[11px] font-bold text-[#5A6560]">
+                        <label className="block font-mono text-[11px] uppercase tracking-wider text-kr-muted">
                           Мережа (НФУ)
                         </label>
                         <select
@@ -1385,7 +1390,7 @@ export function AdminClient({
 
                     <div className="grid gap-3 sm:grid-cols-2">
                       <div>
-                        <label className="block text-[11px] font-bold text-[#5A6560]">
+                        <label className="block font-mono text-[11px] uppercase tracking-wider text-kr-muted">
                           Адреса *
                         </label>
                         <input
@@ -1398,7 +1403,7 @@ export function AdminClient({
                         />
                       </div>
                       <div>
-                        <label className="block text-[11px] font-bold text-[#5A6560]">
+                        <label className="block font-mono text-[11px] uppercase tracking-wider text-kr-muted">
                           Орієнтир
                         </label>
                         <input
@@ -1413,7 +1418,7 @@ export function AdminClient({
 
                     <div className="grid gap-3 sm:grid-cols-4">
                       <div>
-                        <label className="block text-[11px] font-bold text-[#5A6560]">
+                        <label className="block font-mono text-[11px] uppercase tracking-wider text-kr-muted">
                           Широта (Lat) *
                         </label>
                         <input
@@ -1425,7 +1430,7 @@ export function AdminClient({
                         />
                       </div>
                       <div>
-                        <label className="block text-[11px] font-bold text-[#5A6560]">
+                        <label className="block font-mono text-[11px] uppercase tracking-wider text-kr-muted">
                           Довгота (Lng) *
                         </label>
                         <input
@@ -1437,7 +1442,7 @@ export function AdminClient({
                         />
                       </div>
                       <div>
-                        <label className="block text-[11px] font-bold text-[#5A6560]">
+                        <label className="block font-mono text-[11px] uppercase tracking-wider text-kr-muted">
                           Телефон
                         </label>
                         <input
@@ -1449,7 +1454,7 @@ export function AdminClient({
                         />
                       </div>
                       <div>
-                        <label className="block text-[11px] font-bold text-[#5A6560]">
+                        <label className="block font-mono text-[11px] uppercase tracking-wider text-kr-muted">
                           Графік роботи
                         </label>
                         <input
@@ -1462,53 +1467,53 @@ export function AdminClient({
                     </div>
 
                     <div className="flex flex-wrap items-end justify-between gap-4">
-                      <div className="flex flex-wrap items-center gap-4 text-xs font-semibold text-[#3F4A45]">
+                      <div className="flex flex-wrap items-center gap-4 text-xs font-semibold text-kr-muted">
                         <div className="w-28">
-                          <label className="block text-[10px] font-bold text-[#5A6560]">
+                          <label className="block font-mono text-[10px] uppercase tracking-wider text-kr-muted">
                             USD купівля
                           </label>
                           <input
                             type="text"
                             value={newUsdBuy}
                             onChange={(e) => setNewUsdBuy(e.target.value)}
-                            className={`${inputCls} mt-1 font-mono`}
+                            className={`${inputCls} mt-1 font-mono tabular-nums`}
                           />
                         </div>
                         <div className="w-28">
-                          <label className="block text-[10px] font-bold text-[#5A6560]">
+                          <label className="block font-mono text-[10px] uppercase tracking-wider text-kr-muted">
                             USD продаж
                           </label>
                           <input
                             type="text"
                             value={newUsdSell}
                             onChange={(e) => setNewUsdSell(e.target.value)}
-                            className={`${inputCls} mt-1 font-mono`}
+                            className={`${inputCls} mt-1 font-mono tabular-nums`}
                           />
                         </div>
-                        <label className="inline-flex cursor-pointer items-center gap-1.5">
+                        <label className="inline-flex cursor-pointer items-center gap-1.5 text-kr-text">
                           <input
                             type="checkbox"
                             checked={newVerified}
                             onChange={(e) => setNewVerified(e.target.checked)}
-                            className="accent-[#0E1A16]"
+                            className="accent-kr-accent"
                           />
                           Верифіковано
                         </label>
-                        <label className="inline-flex cursor-pointer items-center gap-1.5">
+                        <label className="inline-flex cursor-pointer items-center gap-1.5 text-kr-text">
                           <input
                             type="checkbox"
                             checked={newWholesale}
                             onChange={(e) => setNewWholesale(e.target.checked)}
-                            className="accent-[#0E1A16]"
+                            className="accent-kr-accent"
                           />
                           Є опт
                         </label>
-                        <label className="inline-flex cursor-pointer items-center gap-1.5">
+                        <label className="inline-flex cursor-pointer items-center gap-1.5 text-kr-text">
                           <input
                             type="checkbox"
                             checked={newGenerator}
                             onChange={(e) => setNewGenerator(e.target.checked)}
-                            className="accent-[#0E1A16]"
+                            className="accent-kr-accent"
                           />
                           Генератор
                         </label>
@@ -1517,7 +1522,7 @@ export function AdminClient({
                       <button
                         type="submit"
                         disabled={creatingBranch}
-                        className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-[#0E1A16] px-5 py-2.5 text-xs font-extrabold text-[#C8F169] hover:bg-[#13231E] disabled:opacity-60"
+                        className="inline-flex cursor-pointer items-center gap-2 rounded-md bg-kr-accent px-5 py-2.5 text-xs font-bold text-kr-accent-ink transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-45"
                       >
                         {creatingBranch && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
                         Зберегти відділення
@@ -1527,17 +1532,20 @@ export function AdminClient({
                 )}
 
                 {/* Branches Data Table */}
-                <div className="overflow-hidden rounded-2xl border border-[#E4E2D9] bg-white">
-                  <div className="flex items-center justify-between border-b border-[#EFECE3] px-5 py-3 text-xs text-[#5A6560]">
+                <div className="overflow-hidden rounded-md border border-kr-border bg-kr-surface">
+                  <div className="flex items-center justify-between border-b border-kr-border px-5 py-3 text-xs text-kr-muted">
                     <span>
-                      Показано <strong className="text-[#0E1A16]">{filteredBranches.length}</strong>{' '}
+                      Показано{' '}
+                      <strong className="font-mono text-kr-text tabular-nums">
+                        {filteredBranches.length}
+                      </strong>{' '}
                       з {data.branches.length} відділень
                     </span>
                   </div>
 
                   <div className="max-h-[560px] overflow-auto">
                     <table className="w-full text-left text-xs">
-                      <thead className="sticky top-0 bg-[#F6F5F0] font-mono text-[10px] uppercase tracking-wider text-[#5A6560]">
+                      <thead className="sticky top-0 border-b border-kr-border bg-kr-bg font-mono text-[11px] uppercase tracking-wider text-kr-muted">
                         <tr>
                           <th className="px-5 py-3">Відділення</th>
                           <th className="px-4 py-3">Місто</th>
@@ -1545,35 +1553,38 @@ export function AdminClient({
                           <th className="px-5 py-3 text-right">Статуси</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-[#EFECE3]">
+                      <tbody className="divide-y divide-kr-border">
                         {filteredBranches.map((b) => {
                           const usd = b.rates.find(
                             (r) => r.currencyCode === 'USD' && !r.isQuarantined
                           );
                           return (
-                            <tr key={b.id} className="transition hover:bg-[#F6F5F0]/60">
+                            <tr
+                              key={b.id}
+                              className="transition hover:bg-kr-surface-hover"
+                            >
                               <td className="px-5 py-3">
                                 <div className="flex items-center gap-1.5">
-                                  <span className="font-mono text-[11px] text-[#7F8D87]">
+                                  <span className="font-mono text-[11px] text-kr-muted">
                                     #{b.id}
                                   </span>
                                   <Link
                                     href={`/${b.citySlug}/branch/${b.slug}`}
                                     target="_blank"
-                                    className="inline-flex items-center gap-1 font-bold text-[#0E1A16] hover:text-[#0F4C3A]"
+                                    className="inline-flex items-center gap-1 font-bold text-kr-text hover:text-kr-accent"
                                   >
                                     {b.networkName}
-                                    <ArrowUpRight className="h-3 w-3 opacity-50" />
+                                    <ArrowUpRight className="h-3 w-3 opacity-60" />
                                   </Link>
                                 </div>
-                                <p className="mt-0.5 text-[#5A6560]">{b.addressUk}</p>
+                                <p className="mt-0.5 text-kr-muted">{b.addressUk}</p>
                               </td>
                               <td className="px-4 py-3">
-                                <span className="rounded-full bg-[#EFECE3] px-2.5 py-0.5 font-semibold text-[#0E1A16]">
+                                <span className="rounded-md border border-kr-border bg-kr-bg px-2 py-0.5 font-semibold text-kr-text">
                                   {b.cityNameUk}
                                 </span>
                               </td>
-                              <td className="px-4 py-3 text-right font-mono font-bold tabular-nums text-[#0F4C3A]">
+                              <td className="px-4 py-3 text-right font-mono font-bold tabular-nums text-kr-accent">
                                 {usd
                                   ? `${formatRate(usd.buyRate)} / ${formatRate(usd.sellRate)}`
                                   : '—'}
@@ -1587,10 +1598,10 @@ export function AdminClient({
                                         isVerified: !b.isVerified,
                                       })
                                     }
-                                    className={`inline-flex cursor-pointer items-center gap-1 rounded-lg px-2.5 py-1 font-bold transition ${
+                                    className={`inline-flex cursor-pointer items-center gap-1 rounded-md border px-2.5 py-1 font-bold transition ${
                                       b.isVerified
-                                        ? 'bg-[#0F4C3A]/12 text-[#0F4C3A]'
-                                        : 'bg-[#F6F5F0] text-[#7F8D87] hover:text-[#0E1A16]'
+                                        ? 'border-kr-accent/30 bg-kr-accent/10 text-kr-accent'
+                                        : 'border-kr-border bg-kr-bg text-kr-muted hover:text-kr-text'
                                     }`}
                                   >
                                     <BadgeCheck className="h-3.5 w-3.5" />
@@ -1601,10 +1612,10 @@ export function AdminClient({
                                     onClick={() =>
                                       handleToggleBranchFlag(b.id, { isPinned: !b.isPinned })
                                     }
-                                    className={`inline-flex cursor-pointer items-center gap-1 rounded-lg px-2.5 py-1 font-bold transition ${
+                                    className={`inline-flex cursor-pointer items-center gap-1 rounded-md border px-2.5 py-1 font-bold transition ${
                                       b.isPinned
-                                        ? 'bg-[#0E1A16] text-[#C8F169]'
-                                        : 'bg-[#F6F5F0] text-[#7F8D87] hover:text-[#0E1A16]'
+                                        ? 'border-kr-accent bg-kr-accent text-kr-accent-ink'
+                                        : 'border-kr-border bg-kr-bg text-kr-muted hover:text-kr-text'
                                     }`}
                                   >
                                     <Pin className="h-3.5 w-3.5" />
@@ -1626,56 +1637,56 @@ export function AdminClient({
             {section === 'analytics' && (
               <div className="space-y-6">
                 <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                  <div className="rounded-2xl border border-[#E4E2D9] bg-white p-5">
-                    <span className="font-mono text-[10px] font-bold uppercase text-[#5A6560]">
+                  <div className="rounded-md border border-kr-border bg-kr-surface p-5">
+                    <span className="font-mono text-[11px] uppercase tracking-wider text-kr-muted">
                       Маршрути ({data.analytics.days} дн.)
                     </span>
-                    <p className="mt-1.5 font-mono text-3xl font-extrabold tabular-nums text-[#0F4C3A]">
+                    <p className="mt-1.5 font-mono text-3xl font-bold tabular-nums text-kr-accent">
                       {data.analytics.totalRoutes}
                     </p>
                   </div>
-                  <div className="rounded-2xl border border-[#E4E2D9] bg-white p-5">
-                    <span className="font-mono text-[10px] font-bold uppercase text-[#5A6560]">
+                  <div className="rounded-md border border-kr-border bg-kr-surface p-5">
+                    <span className="font-mono text-[11px] uppercase tracking-wider text-kr-muted">
                       Кліки по телефону
                     </span>
-                    <p className="mt-1.5 font-mono text-3xl font-extrabold tabular-nums text-[#0E1A16]">
+                    <p className="mt-1.5 font-mono text-3xl font-bold tabular-nums text-kr-text">
                       {data.analytics.totalPhones}
                     </p>
                   </div>
-                  <div className="rounded-2xl border border-[#E4E2D9] bg-white p-5">
-                    <span className="font-mono text-[10px] font-bold uppercase text-[#5A6560]">
+                  <div className="rounded-md border border-kr-border bg-kr-surface p-5">
+                    <span className="font-mono text-[11px] uppercase tracking-wider text-kr-muted">
                       Перегляди карток
                     </span>
-                    <p className="mt-1.5 font-mono text-3xl font-extrabold tabular-nums text-[#0E1A16]">
+                    <p className="mt-1.5 font-mono text-3xl font-bold tabular-nums text-kr-text">
                       {data.analytics.totalViews}
                     </p>
                   </div>
-                  <div className="rounded-2xl border border-[#1E332B] bg-[#0E1A16] p-5 text-[#F6F5F0]">
-                    <span className="font-mono text-[10px] font-bold uppercase text-[#C8F169]">
+                  <div className="rounded-md border border-kr-accent/40 bg-kr-surface p-5">
+                    <span className="font-mono text-[11px] uppercase tracking-wider text-kr-accent">
                       Усього цільових лідів
                     </span>
-                    <p className="mt-1.5 font-mono text-3xl font-extrabold tabular-nums text-[#C8F169]">
+                    <p className="mt-1.5 font-mono text-3xl font-bold tabular-nums text-kr-accent">
                       {totalLeads}
                     </p>
                   </div>
                 </div>
 
-                <div className="overflow-hidden rounded-2xl border border-[#E4E2D9] bg-white">
-                  <div className="border-b border-[#EFECE3] px-5 py-4">
-                    <h2 className="text-base font-extrabold text-[#0E1A16]">
+                <div className="overflow-hidden rounded-md border border-kr-border bg-kr-surface">
+                  <div className="border-b border-kr-border px-5 py-4">
+                    <h2 className="text-base font-bold text-kr-text">
                       Ліди по відділеннях (за {data.analytics.days} днів)
                     </h2>
                   </div>
 
                   {data.analytics.byBranch.length === 0 ? (
-                    <p className="p-8 text-center text-xs text-[#5A6560]">
+                    <p className="p-8 text-center text-xs text-kr-muted">
                       Подій поки немає. Після перших переходів «Маршрут» або кліків по телефону
                       тут з’явиться статистика.
                     </p>
                   ) : (
                     <div className="overflow-x-auto">
                       <table className="w-full text-left text-xs">
-                        <thead className="bg-[#F6F5F0] font-mono text-[10px] uppercase tracking-wider text-[#5A6560]">
+                        <thead className="border-b border-kr-border bg-kr-bg font-mono text-[11px] uppercase tracking-wider text-kr-muted">
                           <tr>
                             <th className="px-5 py-3">Відділення</th>
                             <th className="px-4 py-3">Місто</th>
@@ -1685,33 +1696,36 @@ export function AdminClient({
                             <th className="px-5 py-3 text-right">Ліди</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-[#EFECE3]">
+                        <tbody className="divide-y divide-kr-border">
                           {data.analytics.byBranch.map((row) => {
                             const pct = Math.round((row.totalLeads / maxBranchLeads) * 100);
                             return (
-                              <tr key={row.branchId} className="hover:bg-[#F6F5F0]/60">
-                                <td className="px-5 py-3 font-bold text-[#0E1A16]">
+                              <tr
+                                key={row.branchId}
+                                className="transition hover:bg-kr-surface-hover"
+                              >
+                                <td className="px-5 py-3 font-bold text-kr-text">
                                   #{row.branchId} {row.branchTitle}
-                                  <div className="mt-1.5 h-1.5 w-32 overflow-hidden rounded-full bg-[#EFECE3]">
+                                  <div className="mt-1.5 h-1.5 w-32 overflow-hidden rounded-full bg-kr-bg">
                                     <div
-                                      className="h-full rounded-full bg-[#0F4C3A]"
+                                      className="h-full rounded-full bg-kr-accent"
                                       style={{ width: `${pct}%` }}
                                     />
                                   </div>
                                 </td>
-                                <td className="px-4 py-3 font-mono uppercase text-[#5A6560]">
+                                <td className="px-4 py-3 font-mono uppercase text-kr-muted">
                                   {row.citySlug}
                                 </td>
-                                <td className="px-4 py-3 text-right font-mono font-bold text-[#0F4C3A]">
+                                <td className="px-4 py-3 text-right font-mono font-bold tabular-nums text-kr-accent">
                                   {row.openRouteCount}
                                 </td>
-                                <td className="px-4 py-3 text-right font-mono font-bold text-[#0E1A16]">
+                                <td className="px-4 py-3 text-right font-mono font-bold tabular-nums text-kr-text">
                                   {row.revealPhoneCount}
                                 </td>
-                                <td className="px-4 py-3 text-right font-mono text-[#5A6560]">
+                                <td className="px-4 py-3 text-right font-mono tabular-nums text-kr-muted">
                                   {row.viewBranchCount}
                                 </td>
-                                <td className="px-5 py-3 text-right font-mono text-sm font-extrabold text-[#0E1A16]">
+                                <td className="px-5 py-3 text-right font-mono text-sm font-bold tabular-nums text-kr-text">
                                   {row.totalLeads}
                                 </td>
                               </tr>
