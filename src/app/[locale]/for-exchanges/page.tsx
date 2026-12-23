@@ -147,18 +147,18 @@ export default async function ForExchangesPage({
  Автоматизація та бренд
  </h2>
  <p className="mt-1 font-mono text-2xl font-extrabold text-kr-text">
- Індивідуально
+ від 1 900 ₴ / міс
  </p>
  <p className="mt-2 text-xs leading-relaxed text-kr-muted">
- Для мереж із 3+ відділеннями без примусового автопідняття, як на дошках
- оголошень.
+ До 5 відділень у базовому PRO; для більших мереж — прозорий розрахунок за
+ кількістю міст і точок.
  </p>
  <ul className="mt-4 space-y-2.5 text-xs text-kr-text">
  {[
  'Автосинхронізація курсів із вашого JSON/XML API кожні 15 хв',
+ 'Закріплене розміщення вгорі списку міста з позначкою «Партнер»',
  'Офіційні відповіді на відгуки клієнтів',
  'Публікація новин та акцій мережі у стрічці /news',
- 'Окремо позначене партнерське розміщення без спотворення сортування за курсом',
  ].map((t) => (
  <li key={t} className="flex items-start gap-2">
  <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-kr-accent" />

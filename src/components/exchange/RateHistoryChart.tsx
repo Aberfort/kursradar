@@ -9,6 +9,8 @@ interface RateHistoryChartProps {
   locationLabel: string;
   history7: RateHistoryPointDTO[];
   history30: RateHistoryPointDTO[];
+  history90?: RateHistoryPointDTO[];
+  history365?: RateHistoryPointDTO[];
 }
 
 const W = 760;
@@ -94,11 +96,23 @@ export function RateHistoryChart({
   locationLabel,
   history7,
   history30,
+  history90 = [],
+  history365 = [],
 }: RateHistoryChartProps) {
-  const [range, setRange] = useState<7 | 30>(30);
+  const [range, setRange] = useState<7 | 30 | 90 | 365>(30);
   const [hoverIdx, setHoverIdx] = useState<number | null>(null);
 
-  const data = range === 7 ? history7 : history30.length >= 2 ? history30 : history7;
+  const data = useMemo(() => {
+    if (range === 7) return history7;
+    if (range === 30) return history30.length >= 2 ? history30 : history7;
+    if (range === 90) {
+      if (history90.length >= 2) return history90;
+      return history30.length >= 2 ? history30 : history7;
+    }
+    if (history365.length >= 2) return history365;
+    if (history90.length >= 2) return history90;
+    return history30.length >= 2 ? history30 : history7;
+  }, [range, history7, history30, history90, history365]);
   const hasData = data.length >= 2;
 
   const chart = useMemo(() => {
@@ -166,7 +180,11 @@ export function RateHistoryChart({
   const last = data[data.length - 1];
   const active = hoverIdx != null ? data[hoverIdx] : last;
   const sellDelta = hasData ? active.bestSell - first.bestSell : 0;
+  const sellDeltaPct =
+    hasData && first.bestSell > 0 ? (sellDelta / first.bestSell) * 100 : 0;
+  const activeSpread = active ? Math.max(0, active.bestSell - active.bestBuy) : null;
   const symbol = CURRENCY_SYMBOLS[currencyCode] ?? currencyCode;
+  const rangeLabel = range === 365 ? '1 рік' : `${range} дн.`;
 
   return (
     <section className="rounded-md border border-kr-border bg-kr-surface p-5 sm:p-6">
@@ -191,17 +209,25 @@ export function RateHistoryChart({
                 }`}
               >
                 {sellDelta > 0.005 ? '▲' : sellDelta < -0.005 ? '▼' : '•'}{' '}
-                {Math.abs(sellDelta).toFixed(2).replace('.', ',')}
+                {Math.abs(sellDelta).toFixed(2).replace('.', ',')} ₴ (
+                {sellDeltaPct >= 0 ? '+' : ''}
+                {sellDeltaPct.toFixed(2).replace('.', ',')}%)
               </span>
             )}
           </div>
           {active && (
             <p className="mt-1 font-mono text-[11px] text-kr-muted">
-              {hoverIdx != null ? formatFullDateTimeUk(active.capturedAt) : `За ${range} дн.`}
+              {hoverIdx != null ? formatFullDateTimeUk(active.capturedAt) : `За ${rangeLabel}`}
               {' • '}
               Купівля <strong className="text-kr-text">{formatRate(active.bestBuy)}</strong>
               {' / '}
               Продаж <strong className="text-kr-accent">{formatRate(active.bestSell)}</strong>
+              {activeSpread != null && (
+                <>
+                  {' • '}
+                  Спред <strong className="text-kr-text">{activeSpread.toFixed(2)} ₴</strong>
+                </>
+              )}
             </p>
           )}
         </div>
@@ -211,21 +237,26 @@ export function RateHistoryChart({
             {currencyCode} / {symbol}
           </span>
           <div className="inline-flex rounded-md border border-kr-border bg-kr-bg p-0.5">
-            {([7, 30] as const).map((d) => (
+            {([
+              { days: 7 as const, label: '7 дн' },
+              { days: 30 as const, label: '30 дн' },
+              { days: 90 as const, label: '90 дн' },
+              { days: 365 as const, label: '1 рік' },
+            ]).map((opt) => (
               <button
-                key={d}
+                key={opt.days}
                 type="button"
                 onClick={() => {
-                  setRange(d);
+                  setRange(opt.days);
                   setHoverIdx(null);
                 }}
                 className={`cursor-pointer rounded-md px-2.5 py-1 font-mono text-[11px] font-semibold transition ${
-                  range === d
+                  range === opt.days
                     ? 'bg-kr-accent text-kr-accent-ink'
                     : 'text-kr-muted hover:text-kr-text'
                 }`}
               >
-                {d} дн
+                {opt.label}
               </button>
             ))}
           </div>

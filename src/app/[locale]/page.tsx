@@ -14,6 +14,10 @@ import {
 import { HeroCityQuickJump } from '@/components/home/HeroCityQuickJump';
 import { CityMatrixSection } from '@/components/home/CityMatrixSection';
 import { MarketAdvantageBar } from '@/components/home/MarketAdvantageBar';
+import {
+  SavedBranchesBar,
+  type SavedBranchSnapshot,
+} from '@/components/home/SavedBranchesBar';
 import { BanksSummaryBlock } from '@/components/banks/BanksSummaryBlock';
 
 export const revalidate = 1800;
@@ -50,21 +54,35 @@ export default async function HomePage({
 
   // Передаємо у клієнтський HeroInstantConverter лише компактний зріз полів (без розкладу, фіч, ліцензій)
   const converterBranchesByCity: Record<string, HeroConverterBranchItem[]> = {};
+  const savedBranchSnapshots: SavedBranchSnapshot[] = [];
   for (const [slug, list] of Object.entries(branchesByCity)) {
-    converterBranchesByCity[slug] = list.map((b) => ({
-      citySlug: b.citySlug,
-      slug: b.slug,
-      networkName: b.networkName,
-      addressUk: b.addressUk,
-      rates: b.rates.map((r) => ({
-        currencyCode: r.currencyCode,
-        buyRate: r.buyRate,
-        sellRate: r.sellRate,
-        wholesaleBuyRate: r.wholesaleBuyRate,
-        wholesaleSellRate: r.wholesaleSellRate,
-        wholesaleMinAmount: r.wholesaleMinAmount,
-      })),
-    }));
+    converterBranchesByCity[slug] = list.map((b) => {
+      const usd = b.rates.find((r) => r.currencyCode === 'USD');
+      savedBranchSnapshots.push({
+        id: b.id,
+        citySlug: b.citySlug,
+        cityNameUk: b.cityNameUk,
+        slug: b.slug,
+        networkName: b.networkName,
+        addressUk: b.addressUk,
+        usdBuy: usd?.buyRate ?? null,
+        usdSell: usd?.sellRate ?? null,
+      });
+      return {
+        citySlug: b.citySlug,
+        slug: b.slug,
+        networkName: b.networkName,
+        addressUk: b.addressUk,
+        rates: b.rates.map((r) => ({
+          currencyCode: r.currencyCode,
+          buyRate: r.buyRate,
+          sellRate: r.sellRate,
+          wholesaleBuyRate: r.wholesaleBuyRate,
+          wholesaleSellRate: r.wholesaleSellRate,
+          wholesaleMinAmount: r.wholesaleMinAmount,
+        })),
+      };
+    });
   }
 
   const kyivSummary = summaries.find((s) => s.city.slug === 'kyiv');
@@ -150,6 +168,9 @@ export default async function HomePage({
           </div>
         </div>
       </section>
+
+      {/* Returning user's saved branches (renders nothing if localStorage is empty) */}
+      <SavedBranchesBar branches={savedBranchSnapshots} />
 
       {/* Market Advantage Barometer (Exchangers vs Banks) */}
       <MarketAdvantageBar benchmarks={benchmarks} summaries={summaries} />

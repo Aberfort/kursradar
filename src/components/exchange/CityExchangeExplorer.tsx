@@ -93,6 +93,11 @@ export function CityExchangeExplorer({
  const [favoriteIds, setFavoriteIds] = useState<number[]>([]);
  const [copiedBranchId, setCopiedBranchId] = useState<number | null>(null);
  const [copiedAlertCmd, setCopiedAlertCmd] = useState(false);
+ const [customAlertTarget, setCustomAlertTarget] = useState('');
+
+ useEffect(() => {
+ setCustomAlertTarget('');
+ }, [currency, operation]);
  const [sortMode, setSortMode] = useState<SortMode>('best');
  const [mobileTab, setMobileTab] = useState<MobileTab>('list');
  const [selectedBranchId, setSelectedBranchId] = useState<number | null>(null);
@@ -708,50 +713,79 @@ export function CityExchangeExplorer({
  )}
  </div>
 
- {/* Telegram Rate Alert Banner */}
- <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-kr-border bg-kr-surface px-4 py-3 text-xs text-kr-text">
- <div className="flex items-center gap-2.5">
- <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-kr-accent/15 text-kr-accent">
+ {/* Telegram Rate Alert Banner — інтерактивний вибір цільового курсу */}
+ {(() => {
+ const defaultTargetNum = processed.bestRate
+ ? Math.max(0.01, processed.bestRate + (operation === 'buy' ? -0.1 : 0.1))
+ : 45.3;
+ const parsedCustom = Number(customAlertTarget.replace(',', '.'));
+ const targetNum =
+ customAlertTarget.trim() !== '' && Number.isFinite(parsedCustom) && parsedCustom > 0
+ ? parsedCustom
+ : defaultTargetNum;
+ const targetStr = targetNum.toFixed(2);
+ const targetParam = targetStr.replace('.', '_');
+ const alertCmd = `/alert ${city.slug} ${currency} ${operation} ${targetStr}`;
+ const stepDeltas = operation === 'buy' ? [-0.1, -0.25, -0.5] : [0.1, 0.25, 0.5];
+
+ return (
+ <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-kr-border bg-kr-surface px-4 py-3.5 text-xs text-kr-text">
+ <div className="flex items-start gap-2.5">
+ <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-kr-accent/15 text-kr-accent">
  <Bell className="h-4 w-4" />
  </span>
  <div>
- <span className="font-bold text-white">
- Повідомити в Telegram, коли {currency} {city.nameLocativeUk}{' '}
- {operation === 'buy' ? 'стане дешевшим?' : 'виросте?'}
+ <span className="font-bold text-kr-text">
+ Сповістити в Telegram, коли {currency} {city.nameLocativeUk}{' '}
+ {operation === 'buy' ? 'впаде до:' : 'виросте до:'}
  </span>
- <p className="text-[11px] text-kr-muted">
- Надішліть у{' '}
- <code className="font-mono text-kr-accent">@kursradar_ua_bot</code> команду{' '}
- <code className="font-mono text-white">
- /alert {city.slug} {currency} {operation}{' '}
- {processed.bestRate
- ? (
- processed.bestRate + (operation === 'buy' ? -0.1 : 0.1)
- ).toFixed(2)
- : '45.30'}
- </code>
- </p>
+ <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+ <div className="relative flex items-center">
+ <input
+ type="number"
+ step="0.05"
+ min="0.01"
+ aria-label="Цільовий курс для сповіщення"
+ value={customAlertTarget !== '' ? customAlertTarget : targetStr}
+ onChange={(e) => setCustomAlertTarget(e.target.value)}
+ className="w-24 rounded-md border border-kr-border bg-kr-bg px-2.5 py-1 font-mono text-xs font-bold tabular-nums text-kr-text outline-none focus:border-kr-accent"
+ />
+ <span className="ml-1 font-mono text-[11px] text-kr-muted">₴</span>
+ </div>
+ {processed.bestRate &&
+ stepDeltas.map((delta) => {
+ const nextVal = Math.max(0.01, processed.bestRate! + delta).toFixed(2);
+ return (
+ <button
+ key={delta}
+ type="button"
+ onClick={() => setCustomAlertTarget(nextVal)}
+ className={`cursor-pointer rounded-md border px-2 py-1 font-mono text-[10px] font-semibold transition ${
+ targetStr === nextVal
+ ? 'border-kr-accent bg-kr-accent/15 text-kr-accent'
+ : 'border-kr-border bg-kr-bg text-kr-muted hover:border-kr-accent hover:text-kr-text'
+ }`}
+ >
+ {delta > 0 ? `+${delta.toFixed(2)}` : delta.toFixed(2)}
+ </button>
+ );
+ })}
  </div>
  </div>
- <div className="flex items-center gap-2">
+ </div>
+ <div className="flex flex-wrap items-center gap-2">
  <button
  type="button"
  onClick={async () => {
- const target = processed.bestRate
- ? (
- processed.bestRate + (operation === 'buy' ? -0.1 : 0.1)
- ).toFixed(2)
- : '45.30';
- const cmd = `/alert ${city.slug} ${currency} ${operation} ${target}`;
  try {
- await navigator.clipboard.writeText(cmd);
+ await navigator.clipboard.writeText(alertCmd);
  setCopiedAlertCmd(true);
  setTimeout(() => setCopiedAlertCmd(false), 1800);
  } catch {
  // Ignore clipboard errors
  }
  }}
- className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-kr-border bg-kr-surface/8 px-3 py-1.5 font-semibold text-white transition hover:bg-kr-surface/15"
+ className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-kr-border bg-kr-bg px-3 py-1.5 font-semibold text-kr-text transition hover:border-kr-accent hover:text-kr-accent"
  >
  {copiedAlertCmd ? (
  <>
@@ -761,27 +795,22 @@ export function CityExchangeExplorer({
  ) : (
  <>
  <Copy className="h-3.5 w-3.5" />
- Копіювати команду
+ Копіювати
  </>
  )}
  </button>
  <a
- href={(() => {
- const target = processed.bestRate
- ? (processed.bestRate + (operation === 'buy' ? -0.1 : 0.1))
- .toFixed(2)
- .replace('.', '_')
- : '45_30';
- return `https://t.me/kursradar_ua_bot?start=alert_${city.slug}_${currency}_${operation}_${target}`;
- })()}
+ href={`https://t.me/kursradar_ua_bot?start=alert_${city.slug}_${currency}_${operation}_${targetParam}`}
  target="_blank"
  rel="noopener noreferrer"
  className="inline-flex items-center rounded-md bg-kr-accent px-3.5 py-1.5 font-extrabold text-kr-accent-ink transition hover:opacity-90"
  >
- Активувати в 1 клік →
+ Сповістити при {targetStr} ₴ →
  </a>
  </div>
  </div>
+ );
+ })()}
 
  {/* Фаза 1.2: «Обмінник проти ринку» у гривнях на суму користувача */}
  {marketComparison && (

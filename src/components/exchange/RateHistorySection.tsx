@@ -12,9 +12,11 @@ export async function RateHistorySection({
   currencyCode,
   locationLabel,
 }: RateHistorySectionProps) {
-  const [history7, history30] = await Promise.all([
+  const [history7, history30, history90, history365] = await Promise.all([
     getRateHistory({ citySlug, currencyCode, days: 7 }).catch(() => []),
     getRateHistory({ citySlug, currencyCode, days: 30 }).catch(() => []),
+    getRateHistory({ citySlug, currencyCode, days: 90 }).catch(() => []),
+    getRateHistory({ citySlug, currencyCode, days: 365 }).catch(() => []),
   ]);
 
   return (
@@ -23,6 +25,8 @@ export async function RateHistorySection({
       locationLabel={locationLabel}
       history7={history7}
       history30={history30}
+      history90={history90}
+      history365={history365}
     />
   );
 }

@@ -2050,18 +2050,25 @@ export async function recordRateHistorySnapshots(): Promise<{ inserted: number }
 
 /**
  * Повертає історію курсів, агреговану по часових відрізках:
- * 7 днів → кроки по 3 години, 30 днів → кроки по 12 годин.
+ * 7 дн → 3 год, 30 дн → 12 год, 90 дн → 1 день, 365 дн → 3 дні.
  */
 export async function getRateHistory(params: {
   citySlug: string;
   currencyCode: string;
-  days: 7 | 30;
+  days: 7 | 30 | 90 | 365;
 }): Promise<RateHistoryPointDTO[]> {
   const db = getDb();
   if (!db) return [];
 
   const since = new Date(Date.now() - params.days * 24 * 3600 * 1000);
-  const bucketSeconds = params.days === 7 ? 3 * 3600 : 12 * 3600;
+  const bucketSeconds =
+    params.days === 7
+      ? 3 * 3600
+      : params.days === 30
+        ? 12 * 3600
+        : params.days === 90
+          ? 24 * 3600
+          : 72 * 3600;
 
   const rows = await db
     .select({
