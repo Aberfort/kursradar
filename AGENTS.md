@@ -26,7 +26,7 @@
 ## 3. Проєктні стандарти «КурсРадар»
 
 ### Стек
-Next.js 15 (App Router), React 19, TypeScript (`strict`), Tailwind CSS v4, Drizzle ORM + Neon PostgreSQL, MapLibre GL, grammY, Vercel.
+Next.js 15 (App Router), React 19, TypeScript (`strict`), Tailwind CSS v4, Drizzle ORM + Supabase PostgreSQL (`node-postgres`), MapLibre GL, grammY, Vercel.
 
 ### Дизайн-система (`docs/DESIGN.md`, `docs/BRANDBOOK.md`)
 - Використовуй **тільки** токени палітри `kr-*`: `bg-kr-bg`, `bg-kr-surface`, `bg-kr-surface-hover`, `text-kr-text`, `text-kr-muted`, `text-kr-accent`, `text-kr-accent-ink`, `border-kr-border`, `text-kr-danger`.
@@ -63,3 +63,10 @@ Next.js 15 (App Router), React 19, TypeScript (`strict`), Tailwind CSS v4, Drizz
 - **Ніяких деструктивних дій без згоди.** Не виконуй міграції продакшн-БД (`db:push`, `db:migrate`), деплой, `git push` або видалення даних без прямого підтвердження користувача.
 - **Ніколи не запускай `pnpm db:push --force` на заповненій БД:** `drizzle-kit@0.30` через PostGIS-колонку `branches.location` може перестворити таблицю `branches` і каскадно очистити `current_rates`. Для додавання індексів чи колонок у робочу БД використовуй явні SQL-міграції (`CREATE INDEX IF NOT EXISTS ...` / `ALTER TABLE ...`).
 - **Не змінюй `.env*` та секрети**, окрім випадків, коли користувач прямо про це попросив.
+
+---
+
+## 5. Регулярний дайджест аналітики (GSC + GA4 + БД)
+
+- Коли користувач просить **«дайджест»**, **«перевір аналітику і консоль»** або звіт по трафіку/видачі, **обов'язково** прочитай і виконай інструкцію зі скілу [SKILL.md](file:///Users/serhiivasyliev/.gemini/antigravity/scratch/kursradar/.agents/skills/kursradar-digest/SKILL.md) (через скрипт `node scripts/analytics-digest.mjs` + перевірку стану БД Supabase).
+- Для цього проєкту не пропонуй підключати Adspirer MCP — використовуй налаштований Service Account із `.env.local`.
