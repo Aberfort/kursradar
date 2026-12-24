@@ -4,7 +4,6 @@ import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
-  Activity,
   AlertTriangle,
   ArrowUpRight,
   BadgeCheck,
@@ -472,72 +471,74 @@ export function AdminClient({
   // -------------------------------------------------------------------------
   if (!isAuthenticated || !data) {
     return (
-      <div className="mx-auto my-8 max-w-md overflow-hidden rounded-md border border-kr-border bg-kr-surface">
-        <div className="border-b border-kr-border bg-kr-bg px-6 py-6">
-          <div className="flex items-center gap-3">
-            <KursRadarLogo className="h-10 w-10 rounded-md border border-kr-border" />
-            <div>
-              <span className="block font-mono text-[10px] font-bold uppercase tracking-wider text-kr-accent">
-                Admin Console
-              </span>
-              <h1 className="text-xl font-bold tracking-tight text-kr-text">
-                КурсРадар
-              </h1>
+      <main className="flex min-h-screen w-full items-center justify-center bg-kr-bg p-4">
+        <div className="w-full max-w-md overflow-hidden rounded-md border border-kr-border bg-kr-surface">
+          <div className="border-b border-kr-border bg-kr-bg px-6 py-6">
+            <div className="flex items-center gap-3">
+              <KursRadarLogo className="h-10 w-10 rounded-md border border-kr-border" />
+              <div>
+                <span className="block font-mono text-[10px] font-bold uppercase tracking-wider text-kr-accent">
+                  Admin Console
+                </span>
+                <h1 className="text-xl font-bold tracking-tight text-kr-text">
+                  КурсРадар
+                </h1>
+              </div>
             </div>
-          </div>
-          <p className="mt-3 text-xs leading-relaxed text-kr-muted">
-            Увійдіть для керування відділеннями, антифрод-карантином, B2B-партнерами та
-            новинною стрічкою.
-          </p>
-        </div>
-
-        <form onSubmit={handleLogin} className="space-y-4 p-6">
-          <div>
-            <label className="block font-mono text-[11px] uppercase tracking-wider text-kr-muted">
-              Email
-            </label>
-            <input
-              type="email"
-              required
-              autoComplete="username"
-              placeholder="kursradar.ua@gmail.com"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className="mt-1.5 w-full rounded-md border border-kr-border bg-kr-bg px-3 py-2 text-sm text-kr-text placeholder:text-kr-muted outline-none focus:border-kr-accent"
-            />
-          </div>
-          <div>
-            <label className="block font-mono text-[11px] uppercase tracking-wider text-kr-muted">
-              Пароль
-            </label>
-            <input
-              type="password"
-              required
-              autoComplete="current-password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="mt-1.5 w-full rounded-md border border-kr-border bg-kr-bg px-3 py-2 text-sm text-kr-text placeholder:text-kr-muted outline-none focus:border-kr-accent"
-            />
-          </div>
-          {loginError && (
-            <p className="rounded-md border border-kr-danger/30 bg-kr-danger/10 px-3 py-2 text-xs font-semibold text-kr-danger">
-              {loginError}
+            <p className="mt-3 text-xs leading-relaxed text-kr-muted">
+              Увійдіть для керування відділеннями, антифрод-карантином, B2B-партнерами та
+              новинною стрічкою.
             </p>
-          )}
-          <button
-            type="submit"
-            disabled={loggingIn}
-            className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-md bg-kr-accent py-2.5 text-sm font-bold text-kr-accent-ink transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-45"
-          >
-            {loggingIn ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : (
-              <LogIn className="h-4 w-4" />
+          </div>
+
+          <form onSubmit={handleLogin} className="space-y-4 p-6">
+            <div>
+              <label className="block font-mono text-[11px] uppercase tracking-wider text-kr-muted">
+                Email
+              </label>
+              <input
+                type="email"
+                required
+                autoComplete="username"
+                placeholder="kursradar.ua@gmail.com"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                className="mt-1.5 w-full rounded-md border border-kr-border bg-kr-bg px-3 py-2 text-sm text-kr-text placeholder:text-kr-muted outline-none focus:border-kr-accent"
+              />
+            </div>
+            <div>
+              <label className="block font-mono text-[11px] uppercase tracking-wider text-kr-muted">
+                Пароль
+              </label>
+              <input
+                type="password"
+                required
+                autoComplete="current-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className="mt-1.5 w-full rounded-md border border-kr-border bg-kr-bg px-3 py-2 text-sm text-kr-text placeholder:text-kr-muted outline-none focus:border-kr-accent"
+              />
+            </div>
+            {loginError && (
+              <p className="rounded-md border border-kr-danger/30 bg-kr-danger/10 px-3 py-2 text-xs font-semibold text-kr-danger">
+                {loginError}
+              </p>
             )}
-            Увійти в панель
-          </button>
-        </form>
-      </div>
+            <button
+              type="submit"
+              disabled={loggingIn}
+              className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-md bg-kr-accent py-2.5 text-sm font-bold text-kr-accent-ink transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-45"
+            >
+              {loggingIn ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <LogIn className="h-4 w-4" />
+              )}
+              Увійти в панель
+            </button>
+          </form>
+        </div>
+      </main>
     );
   }
 
@@ -618,19 +619,19 @@ export function AdminClient({
     'w-full rounded-md border border-kr-border bg-kr-bg px-3 py-2 text-xs text-kr-text placeholder:text-kr-muted outline-none transition focus:border-kr-accent';
 
   const SidebarContent = (
-    <div className="flex h-full flex-col justify-between bg-kr-bg p-4 text-kr-text">
+    <div className="flex h-full flex-col justify-between bg-kr-bg px-3.5 py-4 text-kr-text">
       <div>
         {/* Brand */}
-        <div className="flex items-center justify-between gap-2 border-b border-kr-border px-2 pb-4">
+        <div className="flex items-center justify-between gap-2 border-b border-kr-border px-1.5 pb-4">
           <div className="flex items-center gap-2.5">
-            <KursRadarLogo className="h-8 w-8 rounded-md border border-kr-border" />
-            <div>
-              <span className="block text-sm font-bold tracking-tight text-kr-text">
+            <KursRadarLogo className="h-8 w-8 shrink-0 rounded-md border border-kr-border" />
+            <div className="min-w-0">
+              <span className="block truncate text-sm font-bold tracking-tight text-kr-text">
                 КурсРадар
               </span>
-              <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-semibold text-kr-accent">
-                <span className="h-1.5 w-1.5 rounded-full bg-kr-accent" />
-                {data.mode === 'postgres' ? 'Neon PostGIS' : 'Memory mode'}
+              <span className="mt-0.5 inline-flex items-center gap-1.5 font-mono text-[10px] font-semibold text-kr-muted">
+                <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-kr-accent" />
+                {data.mode === 'postgres' ? 'Supabase Postgres · Prod' : 'Memory mode'}
               </span>
             </div>
           </div>
@@ -646,13 +647,13 @@ export function AdminClient({
         </div>
 
         {/* Grouped Navigation */}
-        <nav className="mt-4 space-y-5">
+        <nav aria-label="Навігація адмін-панелі" className="mt-4 space-y-5">
           {navGroups.map((group) => (
             <div key={group.label}>
-              <span className="block px-3 font-mono text-[10px] font-bold uppercase tracking-wider text-kr-muted">
+              <span className="block px-2.5 font-mono text-[10px] font-bold uppercase tracking-wider text-kr-muted">
                 {group.label}
               </span>
-              <div className="mt-1.5 space-y-1">
+              <div className="mt-1.5 space-y-0.5">
                 {group.items.map((item) => {
                   const Icon = item.icon;
                   const active = section === item.id;
@@ -664,9 +665,9 @@ export function AdminClient({
                         setSection(item.id);
                         setMobileNavOpen(false);
                       }}
-                      className={`flex w-full cursor-pointer items-center justify-between rounded-md px-3 py-2 text-left text-xs font-bold transition ${
+                      className={`flex w-full cursor-pointer items-center justify-between rounded-md px-2.5 py-2 text-left text-xs font-semibold transition ${
                         active
-                          ? 'border-l-2 border-l-kr-accent bg-kr-surface text-kr-text'
+                          ? 'bg-kr-surface text-kr-text'
                           : 'text-kr-muted hover:bg-kr-surface-hover hover:text-kr-text'
                       }`}
                     >
@@ -683,7 +684,7 @@ export function AdminClient({
                               ? 'border border-amber-400/30 bg-amber-400/15 text-amber-300'
                               : active
                                 ? 'bg-kr-accent/15 text-kr-accent'
-                                : 'bg-kr-surface text-kr-muted'
+                                : 'border border-kr-border bg-kr-surface text-kr-muted'
                           }`}
                         >
                           {item.badge}
@@ -699,27 +700,28 @@ export function AdminClient({
       </div>
 
       {/* Admin Footer */}
-      <div className="mt-6 border-t border-kr-border pt-4">
-        <div className="rounded-md border border-kr-border bg-kr-surface px-3 py-2.5">
+      <div className="mt-6 border-t border-kr-border pt-3.5">
+        <div className="rounded-md border border-kr-border bg-kr-surface px-3 py-2">
           <span className="block font-mono text-[10px] uppercase tracking-wider text-kr-muted">
             Адміністратор
           </span>
-          <span className="mt-0.5 block truncate text-xs font-semibold text-kr-text">
-            {adminEmail}
+          <span className="mt-0.5 block truncate font-mono text-[11px] font-semibold text-kr-text">
+            {adminEmail || 'Admin Console'}
           </span>
         </div>
 
-        <div className="mt-2 flex items-center gap-2">
+        <div className="mt-2 grid grid-cols-2 gap-2">
           <Link
             href="/"
-            className="flex-1 rounded-md border border-kr-border bg-kr-surface px-3 py-2 text-center text-xs font-bold text-kr-muted transition hover:border-kr-accent hover:text-kr-text"
+            className="inline-flex items-center justify-center gap-1 rounded-md border border-kr-border bg-kr-surface px-2.5 py-2 text-xs font-semibold text-kr-muted transition hover:border-kr-accent hover:text-kr-text"
           >
-            На сайт ↗
+            На сайт
+            <ArrowUpRight className="h-3.5 w-3.5" />
           </Link>
           <button
             type="button"
             onClick={handleLogout}
-            className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-kr-danger/30 bg-kr-danger/10 px-3 py-2 text-xs font-bold text-kr-danger transition hover:bg-kr-danger/20"
+            className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-md border border-kr-border bg-kr-surface px-2.5 py-2 text-xs font-semibold text-kr-muted transition hover:border-kr-danger/50 hover:bg-kr-danger/10 hover:text-kr-danger"
           >
             <LogOut className="h-3.5 w-3.5" />
             Вийти
@@ -732,71 +734,70 @@ export function AdminClient({
   const meta = SECTION_META[section];
 
   return (
-    <div className="relative overflow-hidden rounded-md border border-kr-border bg-kr-bg">
+    <div className="flex min-h-screen w-full bg-kr-bg text-kr-text">
       {/* Mobile Sidebar Drawer */}
       {mobileNavOpen && (
         <div className="fixed inset-0 z-50 flex lg:hidden">
           <div
-            className="fixed inset-0 bg-black/70"
+            className="fixed inset-0 bg-black/75"
             onClick={() => setMobileNavOpen(false)}
           />
-          <div className="relative z-10 w-72 max-w-[85vw] border-r border-kr-border">
+          <div className="relative z-10 h-full w-64 max-w-[85vw] border-r border-kr-border bg-kr-bg">
             {SidebarContent}
           </div>
         </div>
       )}
 
-      <div className="grid min-h-[760px] lg:grid-cols-[260px_1fr]">
-        {/* Desktop Persistent Sidebar */}
-        <aside className="hidden border-r border-kr-border lg:block">
-          {SidebarContent}
-        </aside>
+      {/* Desktop Fixed Full-Height Sidebar */}
+      <aside className="hidden lg:sticky lg:top-0 lg:block lg:h-screen lg:w-60 lg:shrink-0 lg:overflow-y-auto lg:border-r lg:border-kr-border">
+        {SidebarContent}
+      </aside>
 
-        {/* Main Workspace */}
-        <div className="flex min-w-0 flex-col">
-          {/* Top Action Bar */}
-          <header className="flex flex-wrap items-center justify-between gap-4 border-b border-kr-border bg-kr-surface px-5 py-4 sm:px-7">
-            <div className="flex items-center gap-3">
-              <button
-                type="button"
-                onClick={() => setMobileNavOpen(true)}
-                className="inline-flex cursor-pointer items-center justify-center rounded-md border border-kr-border bg-kr-bg p-2 text-kr-text hover:bg-kr-surface-hover lg:hidden"
-                aria-label="Відкрити меню"
-              >
-                <Menu className="h-4 w-4" />
-              </button>
-              <div>
-                <h1 className="text-lg font-bold tracking-tight text-kr-text sm:text-xl">
-                  {meta.title}
-                </h1>
-                <p className="text-xs text-kr-muted">{meta.subtitle}</p>
-              </div>
+      {/* Main Full-Width Workspace */}
+      <div className="flex min-h-screen min-w-0 flex-1 flex-col">
+        {/* Sticky Top Action Bar */}
+        <header className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-4 border-b border-kr-border bg-kr-bg px-5 py-3.5 sm:px-6">
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setMobileNavOpen(true)}
+              className="inline-flex cursor-pointer items-center justify-center rounded-md border border-kr-border bg-kr-surface p-2 text-kr-text hover:bg-kr-surface-hover lg:hidden"
+              aria-label="Відкрити меню"
+            >
+              <Menu className="h-4 w-4" />
+            </button>
+            <div>
+              <h1 className="text-base font-bold tracking-tight text-kr-text sm:text-lg">
+                {meta.title}
+              </h1>
+              <p className="text-xs text-kr-muted">{meta.subtitle}</p>
             </div>
+          </div>
 
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                onClick={handleTelegramDigest}
-                disabled={postingDigest}
-                className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-kr-border bg-kr-bg px-3.5 py-2 text-xs font-bold text-kr-text transition hover:border-kr-accent hover:bg-kr-surface-hover disabled:cursor-not-allowed disabled:opacity-45"
-              >
-                <Send className="h-3.5 w-3.5 text-kr-accent" />
-                {postingDigest ? 'Публікація...' : 'Дайджест у TG'}
-              </button>
-              <button
-                type="button"
-                onClick={handleManualSync}
-                disabled={syncing}
-                className="inline-flex cursor-pointer items-center gap-2 rounded-md bg-kr-accent px-4 py-2 text-xs font-bold text-kr-accent-ink transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-45"
-              >
-                <RefreshCw className={`h-3.5 w-3.5 ${syncing ? 'animate-spin' : ''}`} />
-                {syncing ? 'Синхронізація...' : 'Синхронізувати курси'}
-              </button>
-            </div>
-          </header>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={handleTelegramDigest}
+              disabled={postingDigest}
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-kr-border bg-kr-surface px-3.5 py-2 text-xs font-bold text-kr-text transition hover:border-kr-accent hover:bg-kr-surface-hover disabled:cursor-not-allowed disabled:opacity-45"
+            >
+              <Send className="h-3.5 w-3.5 text-kr-accent" />
+              {postingDigest ? 'Публікація...' : 'Дайджест у TG'}
+            </button>
+            <button
+              type="button"
+              onClick={handleManualSync}
+              disabled={syncing}
+              className="inline-flex cursor-pointer items-center gap-2 rounded-md bg-kr-accent px-4 py-2 text-xs font-bold text-kr-accent-ink transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-45"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${syncing ? 'animate-spin' : ''}`} />
+              {syncing ? 'Синхронізація...' : 'Синхронізувати курси'}
+            </button>
+          </div>
+        </header>
 
-          {/* Main Content Area */}
-          <div className="flex-1 space-y-6 p-5 sm:p-7">
+        {/* Full-Width Content Area */}
+        <main className="flex-1 space-y-6 p-5 sm:p-6">
             {toast && (
               <div
                 className={`flex items-center justify-between gap-3 rounded-md border px-4 py-3 text-xs font-semibold ${
@@ -824,50 +825,45 @@ export function AdminClient({
                 {/* KPI Strip */}
                 <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                   <div className="rounded-md border border-kr-border bg-kr-surface p-5">
-                    <div className="flex items-center justify-between">
-                      <span className="font-mono text-[11px] uppercase tracking-wider text-kr-muted">
-                        Відділення в базі
-                      </span>
-                      <Building2 className="h-4 w-4 text-kr-accent" />
-                    </div>
+                    <span className="block text-xs font-medium text-kr-muted">
+                      Активних відділень
+                    </span>
                     <p className="mt-2 font-mono text-3xl font-bold tabular-nums text-kr-text">
                       {data.branches.length}
                     </p>
-                    <p className="mt-1 text-xs text-kr-muted">
-                      у {data.cities.length} містах • {data.networks.length} мереж НФУ
-                    </p>
-                  </div>
-
-                  <div className="rounded-md border border-kr-border bg-kr-surface p-5">
-                    <div className="flex items-center justify-between">
-                      <span className="font-mono text-[11px] uppercase tracking-wider text-kr-muted">
-                        Цільові ліди ({data.analytics.days} дн.)
-                      </span>
-                      <BarChart3 className="h-4 w-4 text-kr-accent" />
-                    </div>
-                    <p className="mt-2 font-mono text-3xl font-bold tabular-nums text-kr-accent">
-                      {totalLeads}
-                    </p>
-                    <p className="mt-1 text-xs text-kr-muted">
-                      {data.analytics.totalRoutes} маршрутів • {data.analytics.totalPhones} дзвінків
+                    <p className="mt-1.5 text-xs text-kr-muted">
+                      Покриття: {data.cities.length} міст України · {data.networks.length} мереж
                     </p>
                   </div>
 
                   <button
                     type="button"
-                    onClick={() => setSection('moderation')}
+                    onClick={() => setSection('analytics')}
                     className="cursor-pointer rounded-md border border-kr-border bg-kr-surface p-5 text-left transition hover:border-kr-accent hover:bg-kr-surface-hover"
                   >
-                    <div className="flex items-center justify-between">
-                      <span className="font-mono text-[11px] uppercase tracking-wider text-kr-muted">
-                        Черга модерації
-                      </span>
-                      <ShieldAlert
-                        className={`h-4 w-4 ${
-                          moderationCount > 0 ? 'text-amber-400' : 'text-kr-accent'
-                        }`}
-                      />
-                    </div>
+                    <span className="block text-xs font-medium text-kr-muted">
+                      Цільові ліди ({data.analytics.days} дн.)
+                    </span>
+                    <p className="mt-2 font-mono text-3xl font-bold tabular-nums text-kr-accent">
+                      {totalLeads}
+                    </p>
+                    <p className="mt-1.5 text-xs text-kr-muted">
+                      {data.analytics.totalRoutes} маршрутів · {data.analytics.totalPhones} дзвінків
+                    </p>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setSection('moderation')}
+                    className={`cursor-pointer rounded-md border bg-kr-surface p-5 text-left transition hover:bg-kr-surface-hover ${
+                      moderationCount > 0
+                        ? 'border-amber-400/50 hover:border-amber-400'
+                        : 'border-kr-border hover:border-kr-accent'
+                    }`}
+                  >
+                    <span className="block text-xs font-medium text-kr-muted">
+                      Черга модерації
+                    </span>
                     <p
                       className={`mt-2 font-mono text-3xl font-bold tabular-nums ${
                         moderationCount > 0 ? 'text-amber-400' : 'text-kr-text'
@@ -875,118 +871,183 @@ export function AdminClient({
                     >
                       {moderationCount}
                     </p>
-                    <p className="mt-1 text-xs text-kr-muted">
-                      {quarantineCount} у карантині • {newReportsCount} нових скарг
+                    <p className="mt-1.5 text-xs font-medium text-kr-accent">
+                      Натисніть, щоб переглянути →
                     </p>
                   </button>
 
-                  <div className="rounded-md border border-kr-accent/40 bg-kr-surface p-5">
-                    <div className="flex items-center justify-between">
-                      <span className="font-mono text-[11px] uppercase tracking-wider text-kr-accent">
-                        Статус синхронізації
-                      </span>
-                      <Activity className="h-4 w-4 text-kr-accent" />
-                    </div>
-                    <p className="mt-2 font-mono text-xl font-bold text-kr-text">
-                      {lastSync ? lastSync.adapterKey : 'Немає логів'}
+                  <div className="rounded-md border border-kr-border bg-kr-surface p-5">
+                    <span className="block text-xs font-medium text-kr-muted">
+                      Останній запуск Cron
+                    </span>
+                    <p
+                      className={`mt-2 font-mono text-2xl font-bold uppercase ${
+                        lastSync?.status === 'success'
+                          ? 'text-kr-accent'
+                          : lastSync
+                            ? 'text-kr-danger'
+                            : 'text-kr-muted'
+                      }`}
+                    >
+                      {lastSync ? lastSync.status : '—'}
                     </p>
-                    <p className="mt-1 truncate text-xs text-kr-muted">
-                      {lastSync ? `${lastSync.status} • ${lastSync.message}` : 'Запустіть Cron'}
+                    <p className="mt-1.5 truncate font-mono text-xs text-kr-muted tabular-nums">
+                      {lastSync
+                        ? `${lastSync.adapterKey} · оновлено ${lastSync.updatedCount}`
+                        : 'Запустіть синхронізацію'}
                     </p>
                   </div>
                 </div>
 
-                {/* Bento Grid: Quick Rate Update + Cron Logs */}
+                {/* Operational Panels: Quick Operations + Cron Journal */}
                 <div className="grid gap-6 xl:grid-cols-12">
-                  <div className="rounded-md border border-kr-border bg-kr-surface p-6 xl:col-span-5">
-                    <div className="flex items-center gap-2">
-                      <SlidersHorizontal className="h-4 w-4 text-kr-accent" />
-                      <h2 className="text-base font-bold text-kr-text">
-                        Швидке оновлення курсу
-                      </h2>
-                    </div>
-                    <p className="mt-1 text-xs text-kr-muted">
-                      Антифрод активний: відхилення &gt; ±4% (USD/EUR) або ±6% автоматично
-                      потрапляє в карантин.
-                    </p>
+                  <div className="space-y-6 xl:col-span-5">
+                    {/* Quick Operations Card */}
+                    <div className="rounded-md border border-kr-border bg-kr-surface p-5">
+                      <h2 className="text-sm font-bold text-kr-text">Швидкі операції</h2>
+                      <p className="mt-0.5 text-xs text-kr-muted">
+                        Ручне керування пайплайнами оновлення курсів, дайджестів та редакції.
+                      </p>
 
-                    <form onSubmit={handleRateUpdate} className="mt-4 space-y-3">
-                      <div>
-                        <label className="block font-mono text-[11px] uppercase tracking-wider text-kr-muted">
-                          Відділення
-                        </label>
-                        <select
-                          value={selectedBranchId}
-                          onChange={(e) => setSelectedBranchId(Number(e.target.value))}
-                          className={`${inputCls} mt-1`}
+                      <div className="mt-4 space-y-2">
+                        <button
+                          type="button"
+                          onClick={handleManualSync}
+                          disabled={syncing}
+                          className="flex w-full cursor-pointer items-center justify-between rounded-md border border-kr-border bg-kr-bg px-4 py-3 text-left text-xs font-semibold text-kr-text transition hover:border-kr-accent hover:bg-kr-surface-hover disabled:cursor-not-allowed disabled:opacity-45"
                         >
-                          {data.branches.map((b) => (
-                            <option key={b.id} value={b.id}>
-                              #{b.id} [{b.cityNameUk}] {b.networkName} — {b.addressUk}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
+                          <span>Запустити синхронізацію курсів (Cron)</span>
+                          <RefreshCw
+                            className={`h-4 w-4 shrink-0 text-kr-accent ${
+                              syncing ? 'animate-spin' : ''
+                            }`}
+                          />
+                        </button>
 
-                      <div className="grid grid-cols-3 gap-2.5">
+                        <button
+                          type="button"
+                          onClick={handleTelegramDigest}
+                          disabled={postingDigest}
+                          className="flex w-full cursor-pointer items-center justify-between rounded-md border border-kr-border bg-kr-bg px-4 py-3 text-left text-xs font-semibold text-kr-text transition hover:border-kr-accent hover:bg-kr-surface-hover disabled:cursor-not-allowed disabled:opacity-45"
+                        >
+                          <span>Опублікувати дайджест у Telegram</span>
+                          <Send className="h-4 w-4 shrink-0 text-kr-accent" />
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => setSection('articles')}
+                          className="flex w-full cursor-pointer items-center justify-between rounded-md border border-kr-border bg-kr-bg px-4 py-3 text-left text-xs font-semibold text-kr-text transition hover:border-kr-accent hover:bg-kr-surface-hover"
+                        >
+                          <span>Новини, автостаття та редакція ({initialArticles.length})</span>
+                          <Newspaper className="h-4 w-4 shrink-0 text-kr-accent" />
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSection('branches');
+                            setShowCreateBranch(true);
+                          }}
+                          className="flex w-full cursor-pointer items-center justify-between rounded-md border border-kr-border bg-kr-bg px-4 py-3 text-left text-xs font-semibold text-kr-text transition hover:border-kr-accent hover:bg-kr-surface-hover"
+                        >
+                          <span>Додати нове відділення в реєстр</span>
+                          <Plus className="h-4 w-4 shrink-0 text-kr-accent" />
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Quick Manual Rate Update */}
+                    <div className="rounded-md border border-kr-border bg-kr-surface p-5">
+                      <div className="flex items-center gap-2">
+                        <SlidersHorizontal className="h-4 w-4 text-kr-accent" />
+                        <h2 className="text-sm font-bold text-kr-text">
+                          Швидке оновлення курсу
+                        </h2>
+                      </div>
+                      <p className="mt-1 text-xs text-kr-muted">
+                        Антифрод активний: відхилення &gt; ±4% (USD/EUR) або ±6% автоматично
+                        потрапляє в карантин.
+                      </p>
+
+                      <form onSubmit={handleRateUpdate} className="mt-4 space-y-3">
                         <div>
                           <label className="block font-mono text-[11px] uppercase tracking-wider text-kr-muted">
-                            Валюта
+                            Відділення
                           </label>
                           <select
-                            value={currencyCode}
-                            onChange={(e) => setCurrencyCode(e.target.value as CurrencyCode)}
-                            className={`${inputCls} mt-1 font-mono font-bold`}
+                            value={selectedBranchId}
+                            onChange={(e) => setSelectedBranchId(Number(e.target.value))}
+                            className={`${inputCls} mt-1`}
                           >
-                            <option value="USD">USD</option>
-                            <option value="EUR">EUR</option>
-                            <option value="PLN">PLN</option>
-                            <option value="GBP">GBP</option>
-                            <option value="CHF">CHF</option>
+                            {data.branches.map((b) => (
+                              <option key={b.id} value={b.id}>
+                                #{b.id} [{b.cityNameUk}] {b.networkName} — {b.addressUk}
+                              </option>
+                            ))}
                           </select>
                         </div>
-                        <div>
-                          <label className="block font-mono text-[11px] uppercase tracking-wider text-kr-muted">
-                            Купівля
-                          </label>
-                          <input
-                            type="text"
-                            value={buyRate}
-                            onChange={(e) => setBuyRate(e.target.value)}
-                            className={`${inputCls} mt-1 font-mono font-bold tabular-nums`}
-                          />
-                        </div>
-                        <div>
-                          <label className="block font-mono text-[11px] uppercase tracking-wider text-kr-muted">
-                            Продаж
-                          </label>
-                          <input
-                            type="text"
-                            value={sellRate}
-                            onChange={(e) => setSellRate(e.target.value)}
-                            className={`${inputCls} mt-1 font-mono font-bold tabular-nums`}
-                          />
-                        </div>
-                      </div>
 
-                      <button
-                        type="submit"
-                        disabled={savingRate}
-                        className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-md bg-kr-accent py-2.5 text-xs font-bold text-kr-accent-ink transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-45"
-                      >
-                        {savingRate && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-                        Зберегти курс
-                      </button>
-                    </form>
+                        <div className="grid grid-cols-3 gap-2.5">
+                          <div>
+                            <label className="block font-mono text-[11px] uppercase tracking-wider text-kr-muted">
+                              Валюта
+                            </label>
+                            <select
+                              value={currencyCode}
+                              onChange={(e) => setCurrencyCode(e.target.value as CurrencyCode)}
+                              className={`${inputCls} mt-1 font-mono font-bold`}
+                            >
+                              <option value="USD">USD</option>
+                              <option value="EUR">EUR</option>
+                              <option value="PLN">PLN</option>
+                              <option value="GBP">GBP</option>
+                              <option value="CHF">CHF</option>
+                            </select>
+                          </div>
+                          <div>
+                            <label className="block font-mono text-[11px] uppercase tracking-wider text-kr-muted">
+                              Купівля
+                            </label>
+                            <input
+                              type="text"
+                              value={buyRate}
+                              onChange={(e) => setBuyRate(e.target.value)}
+                              className={`${inputCls} mt-1 font-mono font-bold tabular-nums`}
+                            />
+                          </div>
+                          <div>
+                            <label className="block font-mono text-[11px] uppercase tracking-wider text-kr-muted">
+                              Продаж
+                            </label>
+                            <input
+                              type="text"
+                              value={sellRate}
+                              onChange={(e) => setSellRate(e.target.value)}
+                              className={`${inputCls} mt-1 font-mono font-bold tabular-nums`}
+                            />
+                          </div>
+                        </div>
+
+                        <button
+                          type="submit"
+                          disabled={savingRate}
+                          className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-md bg-kr-accent py-2.5 text-xs font-bold text-kr-accent-ink transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-45"
+                        >
+                          {savingRate && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                          Зберегти курс
+                        </button>
+                      </form>
+                    </div>
                   </div>
 
-                  {/* Cron Sync Logs */}
-                  <div className="rounded-md border border-kr-border bg-kr-surface p-6 xl:col-span-7">
-                    <div className="flex items-center justify-between gap-2">
+                  {/* Cron Sync Logs Table */}
+                  <div className="flex flex-col overflow-hidden rounded-md border border-kr-border bg-kr-surface xl:col-span-7">
+                    <div className="flex items-center justify-between gap-2 border-b border-kr-border px-5 py-4">
                       <div className="flex items-center gap-2">
                         <Database className="h-4 w-4 text-kr-accent" />
-                        <h2 className="text-base font-bold text-kr-text">
-                          Останні запуски адаптерів (Cron)
+                        <h2 className="text-sm font-bold text-kr-text">
+                          Журнал останніх Cron-прогонів
                         </h2>
                       </div>
                       <span className="font-mono text-[11px] text-kr-muted tabular-nums">
@@ -994,30 +1055,69 @@ export function AdminClient({
                       </span>
                     </div>
 
-                    <div className="mt-4 max-h-72 divide-y divide-kr-border overflow-y-auto pr-1 text-xs">
-                      {data.syncLogs.map((log) => (
-                        <div
-                          key={log.id}
-                          className="flex items-center justify-between gap-3 py-2.5"
-                        >
-                          <div className="min-w-0">
-                            <span className="font-mono font-bold text-kr-text">
-                              {log.adapterKey}
-                            </span>
-                            <p className="truncate text-kr-muted">{log.message}</p>
-                          </div>
-                          <span
-                            className={`shrink-0 rounded-md border px-2 py-0.5 font-mono text-[11px] font-bold tabular-nums ${
-                              log.status === 'success'
-                                ? 'border-kr-accent/30 bg-kr-accent/10 text-kr-accent'
-                                : 'border-kr-danger/30 bg-kr-danger/10 text-kr-danger'
-                            }`}
-                          >
-                            {log.status} • {log.updatedCount}
-                            {log.quarantinedCount > 0 ? ` / ⚠ ${log.quarantinedCount}` : ''}
-                          </span>
-                        </div>
-                      ))}
+                    <div className="flex-1 overflow-x-auto">
+                      <table className="w-full text-left text-xs">
+                        <thead className="border-b border-kr-border bg-kr-bg font-mono text-[11px] uppercase tracking-wider text-kr-muted">
+                          <tr>
+                            <th className="px-4 py-2.5">ID</th>
+                            <th className="px-4 py-2.5">Адаптер</th>
+                            <th className="px-4 py-2.5">Статус</th>
+                            <th className="px-4 py-2.5 text-right">Оновлено</th>
+                            <th className="px-4 py-2.5 text-right">Карантин</th>
+                            <th className="px-4 py-2.5">Деталі</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-kr-border font-mono">
+                          {data.syncLogs.length === 0 ? (
+                            <tr>
+                              <td
+                                colSpan={6}
+                                className="px-4 py-8 text-center font-sans text-xs text-kr-muted"
+                              >
+                                Записів синхронізації ще немає.
+                              </td>
+                            </tr>
+                          ) : (
+                            data.syncLogs.map((log) => (
+                              <tr
+                                key={log.id}
+                                className="transition hover:bg-kr-surface-hover"
+                              >
+                                <td className="px-4 py-2.5 text-kr-muted tabular-nums">
+                                  #{log.id}
+                                </td>
+                                <td className="px-4 py-2.5 font-semibold text-kr-text">
+                                  {log.adapterKey}
+                                </td>
+                                <td
+                                  className={`px-4 py-2.5 font-semibold ${
+                                    log.status === 'success'
+                                      ? 'text-kr-accent'
+                                      : 'text-kr-danger'
+                                  }`}
+                                >
+                                  {log.status}
+                                </td>
+                                <td className="px-4 py-2.5 text-right text-kr-text tabular-nums">
+                                  {log.updatedCount}
+                                </td>
+                                <td
+                                  className={`px-4 py-2.5 text-right tabular-nums ${
+                                    log.quarantinedCount > 0
+                                      ? 'font-bold text-amber-400'
+                                      : 'text-kr-muted'
+                                  }`}
+                                >
+                                  {log.quarantinedCount}
+                                </td>
+                                <td className="max-w-[260px] truncate px-4 py-2.5 font-sans text-kr-muted">
+                                  {log.message}
+                                </td>
+                              </tr>
+                            ))
+                          )}
+                        </tbody>
+                      </table>
                     </div>
                   </div>
                 </div>
@@ -1754,8 +1854,7 @@ export function AdminClient({
                 cities={data.cities.map((c) => ({ slug: c.slug, nameUk: c.nameUk }))}
               />
             )}
-          </div>
-        </div>
+        </main>
       </div>
     </div>
   );

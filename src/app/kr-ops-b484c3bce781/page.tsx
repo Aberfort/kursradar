@@ -8,7 +8,7 @@ import { AdminClient } from '@/components/admin/AdminClient';
 export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
-  title: 'Панель адміністратора',
+  title: 'Панель адміністратора | КурсРадар',
   robots: { index: false, follow: false },
 };
 
