@@ -13,6 +13,7 @@ export const metadata: Metadata = buildPageMetadata({
  description:
  'Актуальні новини валютного ринку України, рішення НБУ, поради щодо вигідного обміну готівки та огляди курсів.',
  path: '/news',
+ robots: { index: false, follow: true },
 });
 
 export default async function NewsPage({

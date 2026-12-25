@@ -11,7 +11,6 @@ const NAV_ITEMS = [
   { href: '/cross-rates', label: 'Крос-курси' },
   { href: '/old-dollars', label: 'Старі купюри', desktopOnly: true },
   { href: '/border-exchange', label: 'Кордон', mobileOnly: true },
-  { href: '/news', label: 'Новини' },
   { href: '/about', label: 'Про сервіс' },
 ] as const;
 

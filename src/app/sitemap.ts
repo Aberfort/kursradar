@@ -1,5 +1,4 @@
 import type { MetadataRoute } from 'next';
-import { getPublishedArticles } from '@/lib/data/articles';
 import { CONVERTER_PAIRS } from '@/lib/data/converter-data';
 import { getAllNetworksWithStats } from '@/lib/data/networks';
 import {
@@ -11,32 +10,17 @@ import {
 
 export const revalidate = 3600;
 
-function latestDate(dates: Array<string | Date | null | undefined>): Date | undefined {
-  let max = 0;
-  for (const d of dates) {
-    if (!d) continue;
-    const t = typeof d === 'string' ? Date.parse(d) : d.getTime();
-    if (Number.isFinite(t) && t > max) max = t;
-  }
-  return max > 0 ? new Date(max) : undefined;
-}
-
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const siteUrl = (
     process.env.NEXT_PUBLIC_SITE_URL || 'https://kursradar.com.ua'
   ).replace(/\/$/, '');
 
-  const [cities, currencies, publishedArticles, networkList, allBranches] = await Promise.all([
+  const [cities, currencies, networkList, allBranches] = await Promise.all([
     getCities().catch(() => []),
     getCurrencies().catch(() => []),
-    getPublishedArticles().catch(() => []),
     getAllNetworksWithStats().catch(() => []),
     getAllActiveBranchesWithRates().catch(() => []),
   ]);
-
-  const latestArticleDate = latestDate(
-    publishedArticles.map((a) => a.updatedAt ?? a.publishedAt ?? a.createdAt)
-  );
 
   const branchesByCity = new Map<string, typeof allBranches>();
   for (const b of allBranches) {
@@ -66,14 +50,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${siteUrl}/border-exchange` },
     ...CONVERTER_PAIRS.map((pair) => ({
       url: `${siteUrl}/converter/${pair.slug}`,
-    })),
-    {
-      url: `${siteUrl}/news`,
-      ...(latestArticleDate ? { lastModified: latestArticleDate } : {}),
-    },
-    ...publishedArticles.map((art) => ({
-      url: `${siteUrl}/news/${art.slug}`,
-      lastModified: new Date(art.updatedAt ?? art.publishedAt ?? art.createdAt),
     })),
     ...networkList.map((net) => ({
       url: `${siteUrl}/network/${net.slug}`,

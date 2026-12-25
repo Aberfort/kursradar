@@ -57,6 +57,23 @@ const nextConfig: NextConfig = {
         headers: [{ key: 'X-Robots-Tag', value: 'noindex, follow' }],
       },
       {
+        // Keep /news reachable for Telegram/Threads links, but excluded from search index
+        source: '/news',
+        headers: [{ key: 'X-Robots-Tag', value: 'noindex, follow' }],
+      },
+      {
+        source: '/news/:path*',
+        headers: [{ key: 'X-Robots-Tag', value: 'noindex, follow' }],
+      },
+      {
+        source: '/uk/news',
+        headers: [{ key: 'X-Robots-Tag', value: 'noindex, follow' }],
+      },
+      {
+        source: '/uk/news/:path*',
+        headers: [{ key: 'X-Robots-Tag', value: 'noindex, follow' }],
+      },
+      {
         // Hard HTTP-level noindex on internal admin & partner panels
         source: '/(admin|partner|kr-ops-b484c3bce781)(.*)',
         headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }],

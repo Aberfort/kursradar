@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { ArrowLeft, Calculator, Globe2, Home, Newspaper } from 'lucide-react';
+import { ArrowLeft, Calculator, Globe2, Home } from 'lucide-react';
 
 export const metadata: Metadata = {
  title: 'Сторінку не знайдено (404)',
@@ -48,13 +48,6 @@ export default function LocaleNotFound() {
  >
  <Calculator className="h-4 w-4 text-kr-accent" />
  Конвертер
- </Link>
- <Link
- href="/news"
- className="inline-flex items-center gap-2 rounded-md border border-kr-border bg-kr-bg px-4 py-2.5 text-sm font-bold text-kr-text transition hover:border-kr-accent hover:bg-kr-surface"
- >
- <Newspaper className="h-4 w-4 text-kr-accent" />
- Новини
  </Link>
  </div>
 

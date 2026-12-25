@@ -1,7 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { setRequestLocale } from 'next-intl/server';
-import { ARTICLE_CATEGORIES, getPublishedArticles } from '@/lib/data/articles';
 import { getLatestApprovedReviews } from '@/lib/data/reviews';
 import { getBankBranchesCount, getBenchmarks, getCurrencies } from '@/lib/data/repository';
 import { getCityMarketSummaries } from '@/lib/data/city-summaries';
@@ -40,14 +39,12 @@ export default async function HomePage({
     { cities, summaries, branchesByCity },
     currencies,
     benchmarks,
-    latestNews,
     latestReviews,
     bankBranchCount,
   ] = await Promise.all([
     getCityMarketSummaries(),
     getCurrencies(),
     getBenchmarks(),
-    getPublishedArticles().catch(() => []),
     getLatestApprovedReviews(3).catch(() => []),
     getBankBranchesCount().catch(() => 0),
   ]);
@@ -189,59 +186,6 @@ export default async function HomePage({
         bankBranchCount={bankBranchCount}
         bestExchangerUsd={bestExchangerUsd}
       />
-
-      {/* Latest Market News — відкриті рядки на лінійках */}
-      {latestNews.length > 0 && (
-        <section className="border-t border-kr-border pt-8">
-          <div className="flex flex-wrap items-end justify-between gap-3">
-            <div>
-              <p className="font-mono text-[11px] uppercase tracking-wider text-kr-muted">
-                Аналітика та рішення НБУ
-              </p>
-              <h2 className="mt-1 text-xl font-bold tracking-tight text-kr-text sm:text-2xl">
-                Новини валютного ринку
-              </h2>
-            </div>
-            <Link
-              href="/news"
-              className="font-mono text-xs font-semibold text-kr-accent underline-offset-4 hover:underline"
-            >
-              Усі новини →
-            </Link>
-          </div>
-
-          <div className="mt-5 grid gap-6 md:grid-cols-3">
-            {latestNews.slice(0, 3).map((art) => (
-              <Link
-                key={art.id}
-                href={`/news/${art.slug}`}
-                className="group flex flex-col justify-between border-t border-kr-border pt-4 transition hover:border-kr-accent"
-              >
-                <div>
-                  <div className="flex items-center justify-between gap-2 font-mono text-[11px] text-kr-muted">
-                    <span className="uppercase">{ARTICLE_CATEGORIES[art.category]}</span>
-                    <span>
-                      {new Date(art.publishedAt ?? art.createdAt).toLocaleDateString('uk-UA', {
-                        day: '2-digit',
-                        month: 'short',
-                      })}
-                    </span>
-                  </div>
-                  <h3 className="mt-2.5 line-clamp-2 text-base font-bold leading-snug text-kr-text group-hover:text-kr-accent">
-                    {art.title}
-                  </h3>
-                  <p className="mt-2 line-clamp-3 text-xs leading-relaxed text-kr-muted">
-                    {art.excerpt}
-                  </p>
-                </div>
-                <span className="mt-4 font-mono text-xs font-semibold text-kr-text group-hover:text-kr-accent">
-                  Читати →
-                </span>
-              </Link>
-            ))}
-          </div>
-        </section>
-      )}
 
       {/* Latest User Reviews */}
       {latestReviews.length > 0 && (

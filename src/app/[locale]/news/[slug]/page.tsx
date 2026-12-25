@@ -36,6 +36,7 @@ export async function generateMetadata({
  modifiedTime: article.updatedAt,
  image: article.imageUrl || `/news-og/${article.slug}`,
  imageAlt: article.title,
+ robots: { index: false, follow: true },
  });
 }
 
