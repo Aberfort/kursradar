@@ -13,6 +13,7 @@ const SERVICE_LINKS = [
   { href: '/cross-rates', label: 'Крос-курси' },
   { href: '/old-dollars', label: 'Старі купюри' },
   { href: '/border-exchange', label: 'Курс на кордоні' },
+  { href: '/news', label: 'Новини ринку' },
 ] as const;
 
 const PARTNER_LINKS = [
