@@ -181,8 +181,10 @@ export async function fetchPumbCashRates(): Promise<BenchmarkRateInput[]> {
 export async function fetchRaiffeisenRates(): Promise<BenchmarkRateInput[]> {
   const res = await fetch('https://raiffeisen.ua/currency', {
     headers: {
-      'User-Agent': 'Mozilla/5.0 (compatible; KursRadarBot/1.0; +https://kursradar.com.ua)',
-      Accept: 'text/html',
+      'User-Agent':
+        'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+      Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+      'Accept-Language': 'uk-UA,uk;q=0.9,en-US;q=0.8,en;q=0.7',
     },
     signal: AbortSignal.timeout(10_000),
     cache: 'no-store',

@@ -2,9 +2,21 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 
 const CONSENT_KEY = 'kursradar_cookie_consent_v1';
 type ConsentState = 'granted' | 'denied';
+
+function isExcludedAnalyticsPath(pathname: string | null): boolean {
+  if (!pathname) return false;
+  return (
+    pathname.startsWith('/admin') ||
+    pathname.startsWith('/partner') ||
+    pathname.startsWith('/kr-ops-') ||
+    pathname.startsWith('/embed') ||
+    /^\/[a-z]{2}\/(admin|partner|kr-ops-|embed)(\/|$)/.test(pathname)
+  );
+}
 
 declare global {
   interface Window {
@@ -67,11 +79,14 @@ function updateGoogleConsent(choice: ConsentState) {
 }
 
 export function GoogleAnalyticsConsent({ gaId }: { gaId?: string }) {
+  const pathname = usePathname();
+  const isExcluded = isExcludedAnalyticsPath(pathname);
   const [mounted, setMounted] = useState(false);
   const [consent, setConsent] = useState<ConsentState | null>(null);
   const [forceOpen, setForceOpen] = useState(false);
 
   useEffect(() => {
+    if (isExcluded) return;
     setMounted(true);
     let savedChoice: ConsentState | null = null;
     try {
@@ -91,7 +106,7 @@ export function GoogleAnalyticsConsent({ gaId }: { gaId?: string }) {
     const onOpen = () => setForceOpen(true);
     window.addEventListener('kursradar:open-cookie-consent', onOpen);
     return () => window.removeEventListener('kursradar:open-cookie-consent', onOpen);
-  }, [gaId]);
+  }, [gaId, isExcluded]);
 
   const handleDecision = (choice: ConsentState) => {
     setConsent(choice);
@@ -101,13 +116,13 @@ export function GoogleAnalyticsConsent({ gaId }: { gaId?: string }) {
     } catch {
       // Ignore storage errors
     }
-    if (gaId) {
+    if (gaId && !isExcluded) {
       ensureGoogleAnalyticsLoaded(gaId, choice);
       updateGoogleConsent(choice);
     }
   };
 
-  if (!mounted || !gaId) return null;
+  if (!mounted || !gaId || isExcluded) return null;
   if (consent !== null && !forceOpen) return null;
 
   return (

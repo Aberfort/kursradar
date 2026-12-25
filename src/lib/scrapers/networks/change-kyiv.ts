@@ -34,11 +34,13 @@ export async function fetchChangeKyivRates(): Promise<ChangeKyivRateRow[]> {
   const rows: ChangeKyivRateRow[] = [];
 
   for (const { attr, code } of PAIR_MAP) {
-    const blockMatch = html.match(
-      new RegExp(`data-valutes=["']${attr}["'][\\s\\S]{0,600}?class=["']buy["'][^>]*>\\s*([0-9]+[.,][0-9]+)`, 'i')
+    const startIdx = html.search(new RegExp(`data-valutes=["']${attr}["']`, 'i'));
+    if (startIdx === -1) continue;
+    const nextIdx = html.indexOf('data-valutes=', startIdx + 20);
+    const snippet = html.slice(
+      startIdx,
+      nextIdx !== -1 ? Math.min(nextIdx, startIdx + 2500) : startIdx + 2500
     );
-    if (!blockMatch) continue;
-    const snippet = blockMatch[0];
     const sellMatch = snippet.match(/class=["']sell["'][^>]*>\s*([0-9]+[.,][0-9]+)/i);
     const buyMatch = snippet.match(/class=["']buy["'][^>]*>\s*([0-9]+[.,][0-9]+)/i);
     if (!sellMatch || !buyMatch) continue;
