@@ -1,4 +1,5 @@
 import type { MetadataRoute } from 'next';
+import { getDynamicGuides } from '@/content/guides';
 import { CONVERTER_PAIRS } from '@/lib/data/converter-data';
 import { getAllNetworksWithStats } from '@/lib/data/networks';
 import {
@@ -48,6 +49,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${siteUrl}/cross-rates` },
     { url: `${siteUrl}/old-dollars` },
     { url: `${siteUrl}/border-exchange` },
+    { url: `${siteUrl}/guides` },
+    ...getDynamicGuides().map((guide) => ({
+      url: `${siteUrl}${guide.href}`,
+      lastModified: new Date(guide.updatedAt),
+    })),
     ...CONVERTER_PAIRS.map((pair) => ({
       url: `${siteUrl}/converter/${pair.slug}`,
     })),

@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { setRequestLocale } from 'next-intl/server';
+import { getAllGuides, GUIDE_CATEGORY_LABELS } from '@/content/guides';
 import { ARTICLE_CATEGORIES, getPublishedArticles } from '@/lib/data/articles';
 import { getLatestApprovedReviews } from '@/lib/data/reviews';
 import { getBankBranchesCount, getBenchmarks, getCurrencies } from '@/lib/data/repository';
@@ -189,6 +190,56 @@ export default async function HomePage({
         bankBranchCount={bankBranchCount}
         bestExchangerUsd={bestExchangerUsd}
       />
+
+      {/* Evergreen Practical Guides — ключовий SEO-хаб без шуму */}
+      <section className="border-t border-kr-border pt-8">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <p className="font-mono text-[11px] uppercase tracking-wider text-kr-accent">
+              Довідник клієнта • Безпека та вигода
+            </p>
+            <h2 className="mt-1 text-xl font-bold tracking-tight text-kr-text sm:text-2xl">
+              Практичні гайди з обміну валют
+            </h2>
+          </div>
+          <Link
+            href="/guides"
+            className="font-mono text-xs font-semibold text-kr-accent underline-offset-4 hover:underline"
+          >
+            Усі гайди →
+          </Link>
+        </div>
+
+        <div className="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          {getAllGuides()
+            .slice(0, 4)
+            .map((guide) => (
+              <Link
+                key={guide.slug}
+                href={guide.href}
+                className="group flex flex-col justify-between border-t border-kr-border pt-4 transition hover:border-kr-accent"
+              >
+                <div>
+                  <div className="flex items-center justify-between gap-2 font-mono text-[10px] uppercase tracking-wider text-kr-muted">
+                    <span className="text-kr-accent">
+                      {GUIDE_CATEGORY_LABELS[guide.category]}
+                    </span>
+                    <span>{guide.readingMinutes} хв</span>
+                  </div>
+                  <h3 className="mt-2 line-clamp-2 text-sm font-bold leading-snug text-kr-text group-hover:text-kr-accent">
+                    {guide.title}
+                  </h3>
+                  <p className="mt-1.5 line-clamp-3 text-xs leading-relaxed text-kr-muted">
+                    {guide.shortDescription}
+                  </p>
+                </div>
+                <span className="mt-3.5 font-mono text-xs font-semibold text-kr-text group-hover:text-kr-accent">
+                  Читати гайд →
+                </span>
+              </Link>
+            ))}
+        </div>
+      </section>
 
       {/* Latest Market News — відкриті рядки на лінійках */}
       {latestNews.length > 0 && (
