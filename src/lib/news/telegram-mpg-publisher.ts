@@ -244,7 +244,6 @@ interface RewrittenTelegramPost {
   lead: string;
   bullets: string[];
   takeaway: string;
-  closingQuestion: string;
   aiProvider: string | null;
 }
 
@@ -267,7 +266,6 @@ function parseRewrittenJson(raw: string, provider: string): RewrittenTelegramPos
             .slice(0, 4)
         : [],
       takeaway: String(parsed.takeaway ?? '').trim().slice(0, 260),
-      closingQuestion: String(parsed.closingQuestion ?? '').trim().slice(0, 150),
       aiProvider: provider,
     };
   } catch {
@@ -297,14 +295,14 @@ async function rewritePostWithAi(
     'Ти — головний редактор топового українського фінансового Telegram-каналу «КурсРадар» (@kursradar_ua).',
     'Зроби глибокий, живий, унікальний РЕРАЙТ фінансової новини для Telegram за найкращими стандартами платформи (висока залученість, легка читабельність, жодного копіпасту речень дослівно і жодної згадки першоджерельного Telegram-каналу).',
     'Поверни ТІЛЬКИ валідний JSON у форматі:',
-    '{"headline":"...","lead":"...","bullets":["...","..."],"takeaway":"...","closingQuestion":"..."}',
+    '{"headline":"...","lead":"...","bullets":["...","..."],"takeaway":"..."}',
     '',
     'Вимоги:',
     '- headline (45–110 символів): сильний, чіпляючий заголовок з головною цифрою або інтригою (без емодзі на початку — емодзі додасть шаблон, без клікбейту «ШОК»).',
     '- lead (140–340 символів): 1–2 динамічні речення, що одразу розкривають суть новини своїми словами. Збережи всі реальні цифри і факти, не вигадуй нічого зайвого.',
     '- bullets: 2–3 короткі, конкретні пункти-деталі або цифри (по 35–130 символів). Якщо фактів мало, поверни 1–2 найважливіші пункти.',
     '- takeaway (90–220 символів): практичний висновок для гаманця українця — як це впливає на заощадження, ціни чи курс валют. Якщо тема стосується курсу/економіки, органічно згадай поточний орієнтир ринку з наданих цифр.',
-    '- closingQuestion (40–120 символів): коротке живе запитання до підписників для реакцій та коментарів.',
+    '- НЕ додавай жодних запитань до підписників, закликів до обговорення чи коментарів (коментарі в каналі вимкнені). Тільки чистий рерайт новини та практичний висновок.',
     '- Пиши без HTML-тегів і без Markdown-зірочок (чистий текст у кожному полі).',
     '',
     `Оригінальна новина:\n${post.cleanText}`,
@@ -448,7 +446,6 @@ function buildStructuredFallbackPost(
     lead,
     bullets,
     takeaway,
-    closingQuestion: 'Як вважаєте, як це відіб’ється на курсі гривні найближчим часом?',
     aiProvider: null,
   };
 }
@@ -459,7 +456,7 @@ function buildStructuredFallbackPost(
  * - короткий динамічний лід
  * - структуровані буліти ▸
  * - нативний <blockquote> із висновком для гаманця / курсу
- * - заклик до реакцій/коментарів + нативне посилання на КурсРадар
+ * - нативне посилання на КурсРадар (без закликів до коментарів)
  */
 export function formatTelegramStyledPost(
   rewritten: RewrittenTelegramPost,
@@ -483,10 +480,6 @@ export function formatTelegramStyledPost(
       '',
       `<blockquote>💡 <b>Що це означає на практиці:</b>\n${escapeTelegramHtml(rewritten.takeaway)}</blockquote>`
     );
-  }
-
-  if (rewritten.closingQuestion) {
-    parts.push('', `💬 <i>${escapeTelegramHtml(rewritten.closingQuestion)}</i>`);
   }
 
   parts.push(
@@ -568,7 +561,6 @@ function buildPhotoCaptionWithinLimit(
       lead: rewritten.lead.slice(0, 320),
       bullets: [],
       takeaway: rewritten.takeaway.slice(0, 160),
-      closingQuestion: '',
     },
     cta
   );
