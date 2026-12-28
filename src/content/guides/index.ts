@@ -1,5 +1,8 @@
 import type { FullGuide, GuideCardMeta } from './types';
 import { guideBankChyObminnyk } from './bank-chy-obminnyk';
+import { guideDeMinyatyZlotyi } from './de-vygidnishe-minyaty-zlotyi';
+import { guideOptovyiKurs } from './optovyi-kurs-valyut';
+import { guidePerevirkaKupyur } from './perevirka-spravzhnosti-kupyur';
 import { guideShahraystvo } from './shahraystvo-v-obminnykakh';
 
 export * from './types';
@@ -10,6 +13,9 @@ export * from './types';
 export const DYNAMIC_GUIDES: FullGuide[] = [
   guideShahraystvo,
   guideBankChyObminnyk,
+  guideOptovyiKurs,
+  guideDeMinyatyZlotyi,
+  guidePerevirkaKupyur,
 ];
 
 /**

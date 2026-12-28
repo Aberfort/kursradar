@@ -214,11 +214,17 @@ export async function runAllSyncAdapters(): Promise<SyncRunSummary[]> {
       label: 'ПУМБ (готівка)',
       fetchFn: fetchPumbCashRates,
     }),
-    runBenchmarkAdapter({
-      adapterKey: 'raiffeisen_bank',
-      label: 'Райффайзен Банку',
-      fetchFn: fetchRaiffeisenRates,
-    }),
+    // raiffeisen.ua гео-блокує IP датацентру Vercel (iad1) кодом HTTP 403;
+    // запускаємо адаптер локально або коли явно дозволено через ENABLE_RAIFFEISEN_SCRAPER=1.
+    ...(process.env.VERCEL !== '1' || process.env.ENABLE_RAIFFEISEN_SCRAPER === '1'
+      ? [
+          runBenchmarkAdapter({
+            adapterKey: 'raiffeisen_bank',
+            label: 'Райффайзен Банку',
+            fetchFn: fetchRaiffeisenRates,
+          }),
+        ]
+      : []),
     runBenchmarkAdapter({
       adapterKey: 'otpbank_cash',
       label: 'ОТП Банку (готівка)',
