@@ -44,6 +44,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const entries: MetadataRoute.Sitemap = [
     { url: `${siteUrl}/` },
     { url: `${siteUrl}/banks` },
+    { url: `${siteUrl}/networks` },
     { url: `${siteUrl}/cities` },
     { url: `${siteUrl}/converter` },
     { url: `${siteUrl}/cross-rates` },

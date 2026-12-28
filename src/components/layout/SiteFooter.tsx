@@ -9,18 +9,19 @@ interface SiteFooterProps {
 
 const SERVICE_LINKS = [
   { href: '/banks', label: 'Курс у банках' },
+  { href: '/networks', label: 'Мережі обмінників' },
   { href: '/converter', label: 'Конвертер валют' },
   { href: '/cross-rates', label: 'Крос-курси' },
   { href: '/old-dollars', label: 'Старі купюри' },
   { href: '/border-exchange', label: 'Курс на кордоні' },
   { href: '/guides', label: 'Гайди з обміну' },
-  { href: '/news', label: 'Новини ринку' },
+  { href: '/news', label: 'Новини ринку', nofollow: true },
 ] as const;
 
 const PARTNER_LINKS = [
   { href: '/for-exchanges', label: 'Для обмінників' },
   { href: '/informer', label: 'Інформер на сайт' },
-  { href: '/partner', label: 'Кабінет партнера' },
+  { href: '/cities', label: 'Каталог 30 міст' },
   { href: '/about', label: 'Про сервіс' },
 ] as const;
 

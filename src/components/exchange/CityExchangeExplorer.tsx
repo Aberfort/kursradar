@@ -1209,8 +1209,7 @@ export function CityExchangeExplorer({
  ? 'Згорнути адреси мережі ↑'
  : `Показати всі ${group.siblings.length} відділень з таким курсом ↓`}
  </button>
- {isExpanded && (
- <ul className="mt-2 space-y-1.5">
+ <ul className={isExpanded ? 'mt-2 space-y-1.5' : 'hidden'}>
  {group.siblings.map((sib) => (
  <li
  key={sib.branch.id}
@@ -1236,7 +1235,6 @@ export function CityExchangeExplorer({
  </li>
  ))}
  </ul>
- )}
  </div>
  )}
  </article>

@@ -9,7 +9,7 @@ import {
   getDistrictsByCity,
 } from '@/lib/data/repository';
 import { CityPageShell } from '@/components/exchange/CityPageShell';
-import { buildPageMetadata } from '@/lib/seo';
+import { buildPageMetadata, truncateAtWord } from '@/lib/seo';
 import { formatRate } from '@/lib/utils';
 
 export const revalidate = 1800;
@@ -33,16 +33,29 @@ export async function generateMetadata({
   if (!city || !currency) return {};
 
   const branches = await getBranchesForCity({ citySlug: city.slug });
-  const sellRates = branches
-    .map((b) => b.rates.find((r) => r.currencyCode === currency.code)?.sellRate)
-    .filter((v): v is number => typeof v === 'number');
+  const activeRates = branches
+    .map((b) => b.rates.find((r) => r.currencyCode === currency.code && !r.isQuarantined))
+    .filter((r): r is NonNullable<typeof r> => Boolean(r));
+  const buyRates = activeRates.map((r) => r.buyRate);
+  const sellRates = activeRates.map((r) => r.sellRate);
+  const maxBuy = buyRates.length ? Math.max(...buyRates) : null;
   const minSell = sellRates.length ? Math.min(...sellRates) : null;
 
+  const rawTitle =
+    maxBuy && minSell
+      ? `Курс ${currency.nameGenitiveUk} (${currency.code}) ${city.nameLocativeUk}: обмінники ${formatRate(maxBuy)}/${formatRate(minSell)} ₴`
+      : minSell
+        ? `Курс ${currency.nameGenitiveUk} (${currency.code}) в обмінниках ${city.nameLocativeUk} — від ${formatRate(minSell)} ₴`
+        : `Курс ${currency.nameGenitiveUk} (${currency.code}) в обмінниках ${city.nameLocativeUk}`;
+
+  const rawDesc =
+    maxBuy && minSell
+      ? `Готівковий курс ${currency.nameGenitiveUk} (${currency.code}) в обмінниках ${city.nameLocativeUk} сьогодні: здати до ${formatRate(maxBuy)} ₴, купити від ${formatRate(minSell)} ₴. Роздріб і опт на карті (${activeRates.length} кас), час перевірки.`
+      : `Актуальний готівковий курс ${currency.nameGenitiveUk} (${currency.code}) в обмінниках ${city.nameLocativeUk}: роздріб та опт, пункти обміну поруч на карті та індекс актуальності.`;
+
   return buildPageMetadata({
-    title: minSell
-      ? `Курс ${currency.code} ${city.nameLocativeUk} сьогодні — від ${formatRate(minSell)} ₴`
-      : `Курс ${currency.nameGenitiveUk} (${currency.code}) ${city.nameLocativeUk}`,
-    description: `Актуальний готівковий курс ${currency.nameGenitiveUk} ${city.nameLocativeUk}: роздріб та опт, обмінники поруч на карті, час перевірки та індекс актуальності.`,
+    title: truncateAtWord(rawTitle, 56),
+    description: truncateAtWord(rawDesc, 158),
     path: `/${city.slug}/${currency.code.toLowerCase()}`,
   });
 }

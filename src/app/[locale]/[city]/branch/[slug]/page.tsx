@@ -11,10 +11,10 @@ import {
  ShieldCheck,
  Zap,
 } from 'lucide-react';
-import { getBranchBySlug } from '@/lib/data/repository';
+import { getBranchBySlug, getBranchesForCity } from '@/lib/data/repository';
 import { getApprovedReviewsForBranch } from '@/lib/data/reviews';
 import { buildPageMetadata, safeJsonLd, truncateAtWord } from '@/lib/seo';
-import { formatFreshnessUk, isBranchOpenNow } from '@/lib/geo';
+import { calculateDistanceMeters, formatDistance, formatFreshnessUk, isBranchOpenNow } from '@/lib/geo';
 import { formatRate } from '@/lib/utils';
 import { BranchCalculator } from '@/components/branch/BranchCalculator';
 import { BranchDetailActions } from '@/components/branch/BranchDetailActions';
@@ -36,14 +36,17 @@ export async function generateMetadata({
  if (!branch) return {};
 
  const usd = branch.rates.find((r) => r.currencyCode === 'USD');
+ const eur = branch.rates.find((r) => r.currencyCode === 'EUR');
+ const shortNet = branch.networkName.replace(/\s*\([^)]*\)/g, '').trim();
 
- const title = truncateAtWord(
- `Обмінник ${branch.networkName}, ${branch.addressUk} (${branch.cityNameUk}) — курс валют`,
- 58
- );
- const description = usd
- ? `Актуальний курс валют у ${branch.networkName} за адресою ${branch.addressUk}, ${branch.cityNameUk}: USD ${formatRate(usd.buyRate)} / ${formatRate(usd.sellRate)} ₴. Графік роботи, маршрут та індекс актуальності.`
- : `Курс валют, графік роботи та маршрут до відділення ${branch.networkName} (${branch.addressUk}).`;
+ const rawTitle = usd
+ ? `${shortNet} ${branch.cityNameUk}, ${branch.addressUk} — USD ${formatRate(usd.buyRate)}/${formatRate(usd.sellRate)} ₴`
+ : `Обмінник ${shortNet} ${branch.cityNameUk}, ${branch.addressUk} — курс валют`;
+ const title = truncateAtWord(rawTitle, 58);
+ const rawDesc = usd
+ ? `Курс валют у ${branch.networkName} (${branch.cityNameUk}, ${branch.addressUk}): USD ${formatRate(usd.buyRate)}/${formatRate(usd.sellRate)} ₴${eur ? `, EUR ${formatRate(eur.buyRate)}/${formatRate(eur.sellRate)} ₴` : ''}. Графік роботи (${branch.workingHours.mon_fri}), опт і маршрут.`
+ : `Актуальний курс валют, графік роботи та маршрут до відділення ${branch.networkName} (${branch.cityNameUk}, ${branch.addressUk}).`;
+ const description = truncateAtWord(rawDesc, 158);
 
  return buildPageMetadata({
  title,
@@ -65,12 +68,50 @@ export default async function BranchDetailPage({
  permanentRedirect(`/${branch.citySlug}/branch/${branch.slug}`);
  }
 
- const { reviews, averageRating, reviewCount } =
- await getApprovedReviewsForBranch(branch.id).catch(() => ({
+ const [{ reviews, averageRating, reviewCount }, cityBranches] = await Promise.all([
+ getApprovedReviewsForBranch(branch.id).catch(() => ({
  reviews: [],
  averageRating: null,
  reviewCount: 0,
- }));
+ })),
+ getBranchesForCity({ citySlug: branch.citySlug }).catch(() => []),
+ ]);
+
+ const nearbyBranches = cityBranches
+ .filter((b) => b.id !== branch.id)
+ .map((b) => ({
+ branch: b,
+ distanceM: calculateDistanceMeters(branch.lat, branch.lng, b.lat, b.lng),
+ }))
+ .sort((a, b) => a.distanceM - b.distanceM)
+ .slice(0, 6);
+
+ const shortNet = branch.networkName.replace(/\s*\([^)]*\)/g, '').trim();
+ const usdRate = branch.rates.find((r) => r.currencyCode === 'USD');
+ const eurRate = branch.rates.find((r) => r.currencyCode === 'EUR');
+ const plnRate = branch.rates.find((r) => r.currencyCode === 'PLN');
+
+ const branchFaqs = [
+ {
+ q: `Який сьогодні курс валют у ${shortNet} за адресою ${branch.addressUk} (${branch.cityNameUk})?`,
+ a: usdRate
+ ? `Сьогодні у відділенні ${branch.networkName} (${branch.cityNameUk}, ${branch.addressUk}) готівковий курс долара (USD) становить ${formatRate(usdRate.buyRate)} ₴ (купівля) та ${formatRate(usdRate.sellRate)} ₴ (продаж)${eurRate ? `, євро (EUR) — ${formatRate(eurRate.buyRate)} / ${formatRate(eurRate.sellRate)} ₴` : ''}${plnRate ? `, злотого (PLN) — ${formatRate(plnRate.buyRate)} / ${formatRate(plnRate.sellRate)} ₴` : ''}.`
+ : `Перегляньте таблицю курсів вище або уточніть поточні котирування безпосередньо в касі за адресою ${branch.addressUk}.`,
+ },
+ {
+ q: `Який графік роботи обмінника на ${branch.addressUk} (${branch.cityNameUk})?`,
+ a: `Графік роботи пункту обміну ${branch.networkName} (${branch.addressUk}): Пн–Пт ${branch.workingHours.mon_fri === 'closed' ? 'вихідний' : branch.workingHours.mon_fri}, Сб ${branch.workingHours.sat === 'closed' ? 'вихідний' : branch.workingHours.sat}, Нд ${branch.workingHours.sun === 'closed' ? 'вихідний' : branch.workingHours.sun}.`,
+ },
+ {
+ q: `Чи діє оптовий курс валют у відділенні на ${branch.addressUk}?`,
+ a:
+ usdRate?.wholesaleBuyRate && usdRate?.wholesaleSellRate
+ ? `Так, у цьому відділенні діє оптовий курс від ${usdRate.wholesaleMinAmount} USD (${formatRate(usdRate.wholesaleBuyRate)} / ${formatRate(usdRate.wholesaleSellRate)} ₴). Для великих сум рекомендуємо попередньо забронювати курс або зателефонувати в касу.`
+ : branch.features.wholesale
+ ? 'Відділення підтримує оптовий обмін валют (зазвичай від 500–1000 USD або EUR). Точний оптовий тариф уточнюйте в касі перед візитом.'
+ : 'Актуальні умови оптового обміну рекомендуємо уточнювати безпосередньо в касі відділення.',
+ },
+ ];
 
  const openInfo = isBranchOpenNow(branch.workingHours);
  const gmapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${branch.lat},${branch.lng}`;
@@ -139,6 +180,14 @@ export default async function BranchDetailPage({
  item: branchUrl,
  },
  ],
+ },
+ {
+ '@type': 'FAQPage',
+ mainEntity: branchFaqs.map((item) => ({
+ '@type': 'Question',
+ name: item.q,
+ acceptedAnswer: { '@type': 'Answer', text: item.a },
+ })),
  },
  ],
  };
@@ -250,7 +299,7 @@ export default async function BranchDetailPage({
  </span>
  )}
  {branch.features.generator && (
- <span className="inline-flex items-center gap-1 rounded-md bg-amber-500/15 px-2.5 py-1 font-medium text-amber-300">
+ <span className="inline-flex items-center gap-1 rounded-md border border-kr-accent/30 bg-kr-accent/10 px-2.5 py-1 font-medium text-kr-accent">
  <Zap className="h-3.5 w-3.5" />
  Працює з генератором
  </span>
@@ -411,6 +460,89 @@ export default async function BranchDetailPage({
  initialReviews={reviews}
  averageRating={averageRating}
  />
+
+ {/* Branch FAQ */}
+ <section className="rounded-md border border-kr-border bg-kr-surface p-6">
+ <h2 className="text-base font-bold text-kr-text">
+ Часті питання про обмінник на {branch.addressUk}
+ </h2>
+ <div className="mt-3 divide-y divide-kr-border">
+ {branchFaqs.map((item) => (
+ <details key={item.q} className="group py-3">
+ <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-sm font-semibold text-kr-text hover:text-kr-accent">
+ <span>{item.q}</span>
+ <span className="text-kr-muted transition group-open:rotate-45">+</span>
+ </summary>
+ <p className="mt-2 text-xs leading-relaxed text-kr-muted sm:text-sm">{item.a}</p>
+ </details>
+ ))}
+ </div>
+ </section>
+
+ {/* Nearby Branches & Local Cross-Links */}
+ <section className="rounded-md border border-kr-border bg-kr-surface p-6">
+ <div className="flex flex-wrap items-center justify-between gap-2">
+ <h2 className="text-base font-bold text-kr-text">
+ Інші обмінники поруч — {branch.cityNameUk}
+ </h2>
+ <Link
+ href={`/network/${branch.networkSlug}`}
+ className="font-mono text-xs font-semibold text-kr-accent underline-offset-4 hover:underline"
+ >
+ Усі каси {shortNet} →
+ </Link>
+ </div>
+
+ {nearbyBranches.length > 0 && (
+ <div className="mt-4 grid gap-2.5 sm:grid-cols-2">
+ {nearbyBranches.map(({ branch: nb, distanceM }) => {
+ const nbUsd = nb.rates.find((r) => r.currencyCode === 'USD');
+ return (
+ <Link
+ key={nb.id}
+ href={`/${nb.citySlug}/branch/${nb.slug}`}
+ className="group flex items-center justify-between gap-3 rounded-md border border-kr-border bg-kr-bg px-3.5 py-2.5 text-xs transition hover:border-kr-accent"
+ >
+ <div className="min-w-0">
+ <p className="truncate font-bold text-kr-text group-hover:text-kr-accent">
+ {nb.networkName.replace(/\s*\([^)]*\)/g, '').trim()} — {nb.addressUk}
+ </p>
+ <p className="mt-0.5 font-mono text-[11px] text-kr-muted">
+ {formatDistance(distanceM)} від цієї каси
+ </p>
+ </div>
+ {nbUsd && (
+ <span className="shrink-0 font-mono text-xs font-bold tabular-nums text-kr-accent">
+ {formatRate(nbUsd.buyRate)}/{formatRate(nbUsd.sellRate)}
+ </span>
+ )}
+ </Link>
+ );
+ })}
+ </div>
+ )}
+
+ <div className="mt-4 flex flex-wrap gap-2 border-t border-kr-border pt-4 text-xs">
+ <Link
+ href={`/${branch.citySlug}/usd`}
+ className="rounded-md border border-kr-border bg-kr-bg px-3 py-1.5 font-semibold text-kr-text transition hover:border-kr-accent hover:text-kr-accent"
+ >
+ Курс долара (USD) — {branch.cityNameUk}
+ </Link>
+ <Link
+ href={`/${branch.citySlug}/eur`}
+ className="rounded-md border border-kr-border bg-kr-bg px-3 py-1.5 font-semibold text-kr-text transition hover:border-kr-accent hover:text-kr-accent"
+ >
+ Курс євро (EUR) — {branch.cityNameUk}
+ </Link>
+ <Link
+ href={`/${branch.citySlug}/pln`}
+ className="rounded-md border border-kr-border bg-kr-bg px-3 py-1.5 font-semibold text-kr-text transition hover:border-kr-accent hover:text-kr-accent"
+ >
+ Курс злотого (PLN) — {branch.cityNameUk}
+ </Link>
+ </div>
+ </section>
 
  <div className="flex items-start gap-2 rounded-md border border-kr-border bg-kr-surface p-4 text-xs text-kr-muted">
  <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-kr-accent" />

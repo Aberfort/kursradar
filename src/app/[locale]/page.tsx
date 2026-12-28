@@ -6,7 +6,7 @@ import { ARTICLE_CATEGORIES, getPublishedArticles } from '@/lib/data/articles';
 import { getLatestApprovedReviews } from '@/lib/data/reviews';
 import { getBankBranchesCount, getBenchmarks, getCurrencies } from '@/lib/data/repository';
 import { getCityMarketSummaries } from '@/lib/data/city-summaries';
-import { DEFAULT_ROBOTS } from '@/lib/seo';
+import { DEFAULT_ROBOTS, safeJsonLd } from '@/lib/seo';
 import { RadarCrosshair } from '@/components/brand/KursRadarLogo';
 import {
   HeroInstantConverter,
@@ -103,8 +103,46 @@ export default async function HomePage({
       })
     : null;
 
+  const nbuEur = benchmarks.find((b) => b.providerKey === 'nbu' && b.currencyCode === 'EUR');
+  const homeFaqJsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: [
+      {
+        '@type': 'Question',
+        name: 'Який курс долара та євро в обмінниках України на сьогодні?',
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: bestExchangerUsd
+            ? `Сьогодні в обмінниках Києва найкращий готівковий курс долара (USD) становить ${bestExchangerUsd.buy.toFixed(2)} ₴ (купівля) та ${bestExchangerUsd.sell.toFixed(2)} ₴ (продаж)${nbuUsd ? `, офіційний курс НБУ — ${nbuUsd.buyRate.toFixed(2)} ₴` : ''}.${kyivSummary?.bestEurBuy && kyivSummary?.bestEurSell ? ` Готівковий курс євро (EUR): ${kyivSummary.bestEurBuy.toFixed(2)} / ${kyivSummary.bestEurSell.toFixed(2)} ₴${nbuEur ? ` (НБУ: ${nbuEur.buyRate.toFixed(2)} ₴)` : ''}.` : ''} КурсРадар оновлює котирування ${totalBranches} кас у ${cities.length} містах кожні 30 хвилин.`
+            : `КурсРадар моніторить готівкові курси USD, EUR, PLN, GBP та CHF у ${totalBranches} відділеннях по ${cities.length} містах України з оновленням кожні 30 хвилин.`,
+        },
+      },
+      {
+        '@type': 'Question',
+        name: 'Де вигідніше обміняти готівкову валюту — в банку чи в обміннику?',
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: 'Ліцензовані небанківські пункти обміну валют (ПОВ НБУ) зазвичай пропонують вужчий спред між купівлею та продажем і окремий оптовий курс від 500–1000 USD/EUR, тоді як каси банків приймають купюри будь-якого року випуску за єдиним тарифом.',
+        },
+      },
+      {
+        '@type': 'Question',
+        name: 'Як перевірити легальність обмінника та актуальність курсу перед візитом?',
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: 'На картці кожного відділення на КурсРадар вказано точний час останньої перевірки курсу, індекс актуальності та статус звірки мережі з відкритим Реєстром пунктів обміну валют НБУ.',
+        },
+      },
+    ],
+  };
+
   return (
     <div className="space-y-12">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: safeJsonLd(homeFaqJsonLd) }}
+      />
       {/* Swiss Terminal Open Hero Band — без blur, без градієнтів, без rounded-3xl */}
       <section className="border-b border-kr-border pb-10">
         <div className="grid items-start gap-10 lg:grid-cols-12">
@@ -255,6 +293,7 @@ export default async function HomePage({
             </div>
             <Link
               href="/news"
+              rel="nofollow"
               className="font-mono text-xs font-semibold text-kr-accent underline-offset-4 hover:underline"
             >
               Усі новини →
@@ -266,6 +305,7 @@ export default async function HomePage({
               <Link
                 key={art.id}
                 href={`/news/${art.slug}`}
+                rel="nofollow"
                 className="group flex flex-col justify-between border-t border-kr-border pt-4 transition hover:border-kr-accent"
               >
                 <div>

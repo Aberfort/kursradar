@@ -39,9 +39,12 @@ export async function generateMetadata({
     citySlug: city.slug,
     districtSlug: district.slug,
   });
-  const sellRates = branches
-    .map((b) => b.rates.find((r) => r.currencyCode === currency.code)?.sellRate)
-    .filter((v): v is number => typeof v === 'number');
+  const activeRates = branches
+    .map((b) => b.rates.find((r) => r.currencyCode === currency.code && !r.isQuarantined))
+    .filter((r): r is NonNullable<typeof r> => Boolean(r));
+  const buyRates = activeRates.map((r) => r.buyRate);
+  const sellRates = activeRates.map((r) => r.sellRate);
+  const maxBuy = buyRates.length ? Math.max(...buyRates) : null;
   const minSell = sellRates.length ? Math.min(...sellRates) : null;
 
   const branchesWithCurrency = branches.filter((b) =>
@@ -51,14 +54,20 @@ export async function generateMetadata({
   const cityCurrencyPath = `/${city.slug}/${currency.code.toLowerCase()}`;
   const districtPath = `${cityCurrencyPath}/${district.slug}`;
 
-  const rawTitle = minSell
-    ? `Курс ${currency.code} ${city.nameLocativeUk} (${district.nameUk}) — від ${formatRate(minSell)} ₴`
-    : `Обмінники ${city.nameLocativeUk}: ${district.nameUk} (${currency.code})`;
-  const rawDesc = `Обмінники валют у районі ${district.nameUk} (${city.nameUk}): актуальний курс ${currency.nameGenitiveUk} на карті, роздріб та опт.`;
+  const rawTitle =
+    maxBuy && minSell
+      ? `Курс ${currency.nameGenitiveUk} ${city.nameLocativeUk} (${district.nameUk}) — ${formatRate(maxBuy)}/${formatRate(minSell)} ₴`
+      : minSell
+        ? `Курс ${currency.nameGenitiveUk} ${city.nameLocativeUk} (${district.nameUk}) — від ${formatRate(minSell)} ₴`
+        : `Обмінники ${city.nameLocativeUk} (${district.nameUk}) — курс ${currency.nameGenitiveUk}`;
+  const rawDesc =
+    maxBuy && minSell
+      ? `Обмінники валют у районі ${district.nameUk} (${city.nameUk}): курс ${currency.nameGenitiveUk} (${currency.code}) сьогодні — купівля до ${formatRate(maxBuy)} ₴, продаж від ${formatRate(minSell)} ₴. Роздріб і опт на карті.`
+      : `Обмінники валют у районі ${district.nameUk} (${city.nameUk}): актуальний курс ${currency.nameGenitiveUk} (${currency.code}) на карті, роздріб та опт.`;
 
   return buildPageMetadata({
-    title: truncateAtWord(rawTitle, 52),
-    description: truncateAtWord(rawDesc, 155),
+    title: truncateAtWord(rawTitle, 55),
+    description: truncateAtWord(rawDesc, 158),
     path: districtPath,
     canonicalPath: districtPath,
     robots: isThinDistrict ? { index: false, follow: true } : undefined,

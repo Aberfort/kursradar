@@ -1,4 +1,4 @@
-import { and, eq } from 'drizzle-orm';
+import { and, eq, inArray } from 'drizzle-orm';
 import { getDb } from '@/db';
 import { branches, cities, currentRates, networks } from '@/db/schema';
 import type { CurrencyCode } from '@/db/seed-data';
@@ -128,17 +128,21 @@ export async function getNetworkDetailBySlug(
 
   if (branchRows.length === 0) return null;
 
+  const branchIds = branchRows.map((b) => b.id);
   const allRates = await db
     .select()
     .from(currentRates)
-    .where(eq(currentRates.isQuarantined, false));
+    .where(
+      and(
+        inArray(currentRates.branchId, branchIds),
+        eq(currentRates.isQuarantined, false)
+      )
+    );
 
-  const branchIdSet = new Set(branchRows.map((b) => b.id));
   const ratesByBranch = new Map<number, NetworkBranchRowDTO['rates']>();
   let maxUpdated = 0;
 
   for (const r of allRates) {
-    if (!branchIdSet.has(r.branchId)) continue;
     const t = r.updatedAt.getTime();
     if (t > maxUpdated) maxUpdated = t;
     const arr = ratesByBranch.get(r.branchId) ?? [];

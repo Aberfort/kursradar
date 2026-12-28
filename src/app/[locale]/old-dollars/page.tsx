@@ -19,9 +19,9 @@ export function generateStaticParams() {
 
 export async function generateMetadata(): Promise<Metadata> {
  return buildPageMetadata({
- title: 'Де обміняти старі долари (1996–2006) та зношені купюри',
+ title: 'Де обміняти старі долари (1996, 2003, 2006) — білі та зношені купюри',
  description:
- 'Перелік обмінників у Києві, Харкові, Одесі, Львові та Дніпрі, які працюють зі старими («білими») та зношеними купюрами USD. Правила НБУ та живі курси.',
+ 'Де здати долари 1996, 2001, 2003 та 2006 року випуску без комісії: перелік обмінників по містах України, правила Постанови НБУ № 75 щодо «білих» і зношених купюр USD та живі курси.',
  path: '/old-dollars',
  });
 }
@@ -119,8 +119,8 @@ export default async function OldDollarsPage({
  <Banknote className="h-3.5 w-3.5" />
  Постанова НБУ № 75 • {totalBranches} відділень у каталозі
  </div>
- <h1 className="mt-4 text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
- Обмін старих («білих») та зношених доларів в Україні
+ <h1 className="mt-4 text-3xl font-extrabold tracking-tight text-kr-text sm:text-4xl">
+ Обмін старих («білих») доларів 1996–2006 років та зношених купюр
  </h1>
  <p className="mt-3 max-w-2xl text-sm leading-relaxed text-kr-muted">
  Список обмінних пунктів у великих містах України, які заявляють роботу з купюрами
@@ -160,6 +160,56 @@ export default async function OldDollarsPage({
  Розірвані, обпалені, залиті фарбою або уражені пліснявою банкноти приймають на інкасо
  в уповноважених банках та спеціалізованих пунктах із комісією.
  </p>
+ </div>
+ </section>
+
+ {/* Series by Year Table — SEO target for 1996 / 2001 / 2003 / 2006 queries */}
+ <section className="mt-8 overflow-hidden rounded-md border border-kr-border bg-kr-surface">
+ <div className="border-b border-kr-border px-6 py-4">
+ <h2 className="text-base font-extrabold text-kr-text sm:text-lg">
+ Чи дійсні долари 1996, 2001, 2003 та 2006 року випуску в Україні
+ </h2>
+ <p className="mt-1 text-xs text-kr-muted">
+ Статус серій банкнот $100 за Постановою НБУ № 75 та реальна практика готівкового ринку
+ </p>
+ </div>
+ <div className="overflow-x-auto">
+ <table className="w-full text-left text-xs sm:text-sm">
+ <thead className="border-b border-kr-border bg-kr-bg font-mono text-[11px] uppercase text-kr-muted">
+ <tr>
+ <th className="px-5 py-3">Серія / рік випуску</th>
+ <th className="px-5 py-3">Назва на ринку</th>
+ <th className="px-5 py-3">Законний статус НБУ</th>
+ <th className="px-5 py-3">Де обміняти без втрат</th>
+ </tr>
+ </thead>
+ <tbody className="divide-y divide-kr-border">
+ <tr>
+ <td className="px-5 py-3.5 font-mono font-bold text-kr-text">1996 рік</td>
+ <td className="px-5 py-3.5 text-kr-muted">«Білий долар» (великий портрет)</td>
+ <td className="px-5 py-3.5 text-kr-accent">Дійсні на 100%, без обмежень</td>
+ <td className="px-5 py-3.5 text-kr-muted">Каси системних банків або обмінники з позначкою «Старі купюри» нижче</td>
+ </tr>
+ <tr>
+ <td className="px-5 py-3.5 font-mono font-bold text-kr-text">2001, 2003, 2006 роки</td>
+ <td className="px-5 py-3.5 text-kr-muted">«Білий долар» (серії до 3D-стрічки)</td>
+ <td className="px-5 py-3.5 text-kr-accent">Дійсні на 100%, комісія заборонена</td>
+ <td className="px-5 py-3.5 text-kr-muted">Більшість мережевих обмінників та всі відділення банків України</td>
+ </tr>
+ <tr>
+ <td className="px-5 py-3.5 font-mono font-bold text-kr-text">2009, 2013, 2017+ роки</td>
+ <td className="px-5 py-3.5 text-kr-muted">«Синій долар» (із синьою 3D-стрічкою)</td>
+ <td className="px-5 py-3.5 text-kr-accent">Дійсні на 100%</td>
+ <td className="px-5 py-3.5 text-kr-muted">Приймаються в усіх обмінниках і банках за базовим курсом</td>
+ </tr>
+ <tr>
+ <td className="px-5 py-3.5 font-mono font-bold text-kr-text">Пошкоджені / рвані</td>
+ <td className="px-5 py-3.5 text-kr-muted">Значне зношення (&gt;45% втрати, плями, вогонь)</td>
+ <td className="px-5 py-3.5 text-kr-muted">Обмін через процедуру інкасо</td>
+ <td className="px-5 py-3.5 text-kr-muted">Уповноважені банки (ПриватБанк, Райффайзен, ПУМБ) або спеціалізовані каси</td>
+ </tr>
+ </tbody>
+ </table>
  </div>
  </section>
 

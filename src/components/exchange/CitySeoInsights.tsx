@@ -127,7 +127,7 @@ export function CitySeoInsights({
  {/* Dynamic Market Summary */}
  <div className="rounded-md border border-kr-border bg-kr-surface p-6 ">
  <div className="flex items-center gap-2">
- <TrendingUp className="h-5 w-5 text-emerald-600" />
+ <TrendingUp className="h-5 w-5 text-kr-accent" />
  <h2 className="text-lg font-bold text-kr-text">
  Огляд ринку {activeCurrency.nameGenitiveUk} ({activeCurrency.code}) {locationLabel}
  </h2>
@@ -142,7 +142,7 @@ export function CitySeoInsights({
  (
  <Link
  href={`/network/${bestSellBranch.networkSlug}`}
- className="font-semibold text-kr-text underline decoration-[#D8D5C9] underline-offset-2 hover:text-kr-accent"
+ className="font-semibold text-kr-text underline decoration-kr-border underline-offset-2 hover:text-kr-accent"
  >
  {bestSellBranch.networkName}
  </Link>
@@ -157,7 +157,7 @@ export function CitySeoInsights({
  (
  <Link
  href={`/network/${bestBuyBranch.networkSlug}`}
- className="font-semibold text-kr-text underline decoration-[#D8D5C9] underline-offset-2 hover:text-kr-accent"
+ className="font-semibold text-kr-text underline decoration-kr-border underline-offset-2 hover:text-kr-accent"
  >
  {bestBuyBranch.networkName}
  </Link>
@@ -191,13 +191,13 @@ export function CitySeoInsights({
  {/* FAQ Accordion */}
  <div className="rounded-md border border-kr-border bg-kr-surface p-6 ">
  <div className="flex items-center gap-2">
- <HelpCircle className="h-5 w-5 text-emerald-600" />
+ <HelpCircle className="h-5 w-5 text-kr-accent" />
  <h2 className="text-lg font-bold text-kr-text">
  Часті питання про обмін {activeCurrency.nameGenitiveUk} {locationLabel}
  </h2>
  </div>
 
- <div className="mt-4 divide-y divide-slate-100">
+ <div className="mt-4 divide-y divide-kr-border">
  {faqs.map((item) => (
  <details key={item.q} className="group py-3.5" open={false}>
  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-sm font-semibold text-kr-text hover:text-kr-accent">
@@ -240,6 +240,31 @@ export function CitySeoInsights({
  ))}
  </div>
  )}
+
+ {(() => {
+ const cityNetworks = Array.from(
+ new Map(
+ validPairs.map((p) => [p.branch.networkSlug, p.branch.networkName])
+ ).entries()
+ );
+ if (cityNetworks.length === 0) return null;
+ return (
+ <div className="mt-3 flex flex-wrap items-center gap-1.5 border-t border-kr-border pt-3">
+ <span className="mr-1 font-mono text-[10px] font-semibold uppercase tracking-wider text-kr-muted">
+ Мережі:
+ </span>
+ {cityNetworks.map(([slug, name]) => (
+ <Link
+ key={slug}
+ href={`/network/${slug}`}
+ className="rounded-md border border-kr-border bg-kr-bg px-2.5 py-1 text-[11px] font-semibold text-kr-text transition hover:border-kr-accent hover:text-kr-accent"
+ >
+ {name.replace(/\s*\([^)]*\)/g, '').trim()}
+ </Link>
+ ))}
+ </div>
+ );
+ })()}
 
  {(() => {
  // Не ставимо внутрішні SEO-посилання на «тонкі» райони (< 3 відділень з активною валютою),

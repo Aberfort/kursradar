@@ -49,7 +49,7 @@ export default async function ForExchangesPage({
  <Store className="h-3.5 w-3.5" />
  Для ліцензованих пунктів обміну (НФУ)
  </span>
- <h1 className="mt-4 max-w-3xl text-3xl font-extrabold leading-tight tracking-tight text-white sm:text-4xl">
+ <h1 className="mt-4 max-w-3xl text-3xl font-extrabold leading-tight tracking-tight text-kr-text sm:text-4xl">
  Немає сайту з курсом або хочете більше клієнтів?{' '}
  <span className="text-kr-accent">Додайте касу безкоштовно</span>
  </h1>
@@ -104,7 +104,7 @@ export default async function ForExchangesPage({
  <span className="font-mono text-[11px] font-bold uppercase tracking-widest text-kr-accent">
  Рекомендуємо • Бартер
  </span>
- <h2 className="mt-1 text-xl font-extrabold text-white">
+ <h2 className="mt-1 text-xl font-extrabold text-kr-text">
  Партнер за віджет
  </h2>
  <p className="mt-1 font-mono text-2xl font-extrabold text-kr-accent">
@@ -174,6 +174,17 @@ export default async function ForExchangesPage({
  Обговорити підключення
  </a>
  </div>
+ </div>
+
+ <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-kr-border bg-kr-surface px-5 py-4 text-xs text-kr-muted">
+ <span>Вже маєте підключений акаунт мережі обмінників?</span>
+ <Link
+ href="/partner"
+ rel="nofollow"
+ className="font-mono font-semibold text-kr-accent underline-offset-4 hover:underline"
+ >
+ Увійти в кабінет партнера →
+ </Link>
  </div>
  </div>
  );

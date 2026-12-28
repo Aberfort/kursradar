@@ -90,9 +90,10 @@ export default async function NetworkDetailPage({
  '@type': 'BreadcrumbList',
  itemListElement: [
  { '@type': 'ListItem', position: 1, name: 'Головна', item: `${siteUrl}/` },
+ { '@type': 'ListItem', position: 2, name: 'Мережі обмінників', item: `${siteUrl}/networks` },
  {
  '@type': 'ListItem',
- position: 2,
+ position: 3,
  name: network.name,
  item: `${siteUrl}/network/${network.slug}`,
  },
@@ -108,9 +109,13 @@ export default async function NetworkDetailPage({
  dangerouslySetInnerHTML={{ __html: safeJsonLd(jsonLd) }}
  />
 
- <nav aria-label="Breadcrumb" className="flex items-center gap-1 text-xs text-kr-muted">
+ <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1 text-xs text-kr-muted">
  <Link href="/" className="hover:text-kr-accent">
  Головна
+ </Link>
+ <ChevronRight className="h-3.5 w-3.5 opacity-60" />
+ <Link href="/networks" className="hover:text-kr-accent">
+ Мережі обмінників
  </Link>
  <ChevronRight className="h-3.5 w-3.5 opacity-60" />
  <span className="font-semibold text-kr-text">{network.name}</span>
@@ -123,7 +128,7 @@ export default async function NetworkDetailPage({
  <span className="font-mono text-[11px] font-bold uppercase tracking-widest text-kr-accent">
  Мережа пунктів обміну • {network.branchCount} відділень у {network.cityCount} містах
  </span>
- <h1 className="mt-2 text-2xl font-extrabold tracking-tight text-white sm:text-4xl">
+ <h1 className="mt-2 text-2xl font-extrabold tracking-tight text-kr-text sm:text-4xl">
  Курс валют у мережі {network.name}
  </h1>
  {network.legalEntity && (
@@ -172,7 +177,7 @@ export default async function NetworkDetailPage({
  href={network.website}
  target="_blank"
  rel="noopener noreferrer nofollow"
- className="inline-flex items-center gap-1.5 rounded-md bg-kr-accent px-3.5 py-2 text-xs font-extrabold text-kr-text transition hover:opacity-90"
+ className="inline-flex items-center gap-1.5 rounded-md bg-kr-accent px-3.5 py-2 text-xs font-extrabold text-kr-accent-ink transition hover:opacity-90"
  >
  Офіційний сайт
  <ExternalLink className="h-3.5 w-3.5" />

@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation';
 export interface FooterNavItem {
   href: string;
   label: string;
+  nofollow?: boolean;
 }
 
 const LEGAL_LINKS: FooterNavItem[] = [
@@ -37,6 +38,7 @@ export function FooterLinkList({
             <li key={item.href}>
               <Link
                 href={item.href}
+                rel={item.nofollow ? 'nofollow' : undefined}
                 aria-current={isActive ? 'page' : undefined}
                 className={`transition ${
                   isActive

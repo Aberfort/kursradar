@@ -6,7 +6,12 @@ export const viewport: Viewport = {
   themeColor: '#0D100F',
 };
 
+const siteUrl = (
+  process.env.NEXT_PUBLIC_SITE_URL || 'https://kursradar.com.ua'
+).replace(/\/$/, '');
+
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl),
   title: 'Адмін-панель | КурсРадар',
   robots: { index: false, follow: false },
 };
