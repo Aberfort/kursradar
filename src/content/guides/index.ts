@@ -1,9 +1,13 @@
 import type { FullGuide, GuideCardMeta } from './types';
 import { guideBankChyObminnyk } from './bank-chy-obminnyk';
 import { guideDeMinyatyZlotyi } from './de-vygidnishe-minyaty-zlotyi';
+import { guideKrosKurs } from './kros-kurs-valyut-yak-pratsiuye';
+import { guideLimityNbu } from './limity-nbu-na-kupivliu-valyuty';
 import { guideOptovyiKurs } from './optovyi-kurs-valyut';
 import { guidePerevirkaKupyur } from './perevirka-spravzhnosti-kupyur';
+import { guideRizniKursy } from './chomu-rizni-kursy-nbu-bankiv-obminnykiv';
 import { guideShahraystvo } from './shahraystvo-v-obminnykakh';
+import { guideVyvezenniaValyuty } from './vyvezennia-valyuty-za-kordon';
 
 export * from './types';
 
@@ -16,6 +20,10 @@ export const DYNAMIC_GUIDES: FullGuide[] = [
   guideOptovyiKurs,
   guideDeMinyatyZlotyi,
   guidePerevirkaKupyur,
+  guideKrosKurs,
+  guideLimityNbu,
+  guideVyvezenniaValyuty,
+  guideRizniKursy,
 ];
 
 /**
