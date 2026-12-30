@@ -44,19 +44,19 @@ export default async function ForExchangesPage({
  </nav>
 
  {/* Hero */}
- <section className="rounded-md border border-kr-border bg-kr-surface px-6 py-9 text-kr-text sm:px-10">
- <span className="inline-flex items-center gap-2 rounded-full border border-kr-accent/40 bg-kr-accent/10 px-3.5 py-1 text-xs font-semibold text-kr-accent">
+ <section className="kr-card rounded-2xl px-6 py-9 text-kr-text sm:px-10">
+ <span className="inline-flex items-center gap-2 rounded-full border border-kr-accent/30 bg-kr-accent-soft px-3.5 py-1 text-xs font-semibold text-kr-accent">
  <Store className="h-3.5 w-3.5" />
  Для ліцензованих пунктів обміну (НФУ)
  </span>
- <h1 className="mt-4 max-w-3xl text-3xl font-extrabold leading-tight tracking-tight text-kr-text sm:text-4xl">
+ <h1 className="mt-4 max-w-3xl text-3xl font-bold leading-tight tracking-tight text-kr-text sm:text-4xl">
  Немає сайту з курсом або хочете більше клієнтів?{' '}
  <span className="text-kr-accent">Додайте касу безкоштовно</span>
  </h1>
  <p className="mt-3 max-w-2xl text-sm leading-relaxed text-kr-muted sm:text-base">
  КурсРадар об’єднує реальні готівкові курси по 30 містах України. Базове сортування
  завжди йде за найвигіднішим курсом, а PRO-партнери можуть закріплюватися вгорі
- списку з чіткою позначкою <strong className="text-white">«Партнер»</strong> — без
+ списку з чіткою позначкою <strong className="text-kr-text">«Партнер»</strong> — без
  прихованої реклами.
  </p>
  </section>

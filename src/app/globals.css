@@ -1,33 +1,92 @@
 @import "tailwindcss";
 
+:root {
+  color-scheme: light;
+  --kr-bg: #EEF2F0;
+  --kr-surface: #FFFFFF;
+  --kr-surface-muted: #E5ECE8;
+  --kr-surface-hover: #F2F6F4;
+  --kr-text: #0F172A;
+  --kr-muted: #52606D;
+  --kr-primary: #0F172A;
+  --kr-primary-ink: #FFFFFF;
+  --kr-accent: #047857;
+  --kr-accent-bright: #10B981;
+  --kr-accent-soft: #ECFDF5;
+  --kr-accent-ink: #FFFFFF;
+  --kr-border: #D5DFDA;
+  --kr-danger: #DC2626;
+  --kr-card-shadow:
+    0 1px 2px rgba(15, 23, 42, 0.05),
+    0 8px 24px -10px rgba(15, 23, 42, 0.1);
+  --kr-card-shadow-hover:
+    0 4px 12px rgba(15, 23, 42, 0.08),
+    0 20px 36px -14px rgba(4, 120, 87, 0.16);
+  --kr-aura-1: rgba(16, 185, 129, 0.11);
+  --kr-aura-2: rgba(15, 23, 42, 0.04);
+  --kr-grid-line: rgba(15, 23, 42, 0.045);
+}
+
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --kr-bg: #0A0E0D;
+  --kr-surface: #121916;
+  --kr-surface-muted: #19231F;
+  --kr-surface-hover: #1E2A25;
+  --kr-text: #F4F6F5;
+  --kr-muted: #96A59E;
+  --kr-primary: #F4F6F5;
+  --kr-primary-ink: #0A0E0D;
+  --kr-accent: #22C55E;
+  --kr-accent-bright: #34D399;
+  --kr-accent-soft: rgba(34, 197, 94, 0.13);
+  --kr-accent-ink: #052E16;
+  --kr-border: #24302B;
+  --kr-danger: #F87171;
+  --kr-card-shadow:
+    0 1px 0 0 rgba(255, 255, 255, 0.03) inset,
+    0 12px 32px -12px rgba(0, 0, 0, 0.55);
+  --kr-card-shadow-hover:
+    0 1px 0 0 rgba(255, 255, 255, 0.06) inset,
+    0 18px 40px -12px rgba(0, 0, 0, 0.7),
+    0 0 0 1px rgba(34, 197, 94, 0.22);
+  --kr-aura-1: rgba(34, 197, 94, 0.12);
+  --kr-aura-2: rgba(52, 211, 153, 0.05);
+  --kr-grid-line: rgba(255, 255, 255, 0.035);
+}
+
 @theme inline {
   --font-sans: var(--font-golos), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  /* Obsidian Grid / Swiss Terminal Palette (Brandbook v2.0) */
-  --color-kr-bg: #0D100F;
-  --color-kr-surface: #161B19;
-  --color-kr-surface-hover: #1D2421;
-  --color-kr-text: #F4F5F3;
-  --color-kr-muted: #9FA6A2;
-  --color-kr-accent: #22C55E;
-  --color-kr-accent-ink: #071A0E;
-  --color-kr-border: #2A322E;
-  --color-kr-danger: #EF6C57;
+  /* Modern Fintech Light + Dark Palette */
+  --color-kr-bg: var(--kr-bg);
+  --color-kr-surface: var(--kr-surface);
+  --color-kr-surface-muted: var(--kr-surface-muted);
+  --color-kr-surface-hover: var(--kr-surface-hover);
+  --color-kr-text: var(--kr-text);
+  --color-kr-muted: var(--kr-muted);
+  --color-kr-primary: var(--kr-primary);
+  --color-kr-primary-ink: var(--kr-primary-ink);
+  --color-kr-accent: var(--kr-accent);
+  --color-kr-accent-soft: var(--kr-accent-soft);
+  --color-kr-accent-ink: var(--kr-accent-ink);
+  --color-kr-border: var(--kr-border);
+  --color-kr-danger: var(--kr-danger);
 }
 
 @layer base {
   html {
     scroll-behavior: smooth;
-    background-color: var(--color-kr-bg);
-    color: var(--color-kr-text);
-    color-scheme: dark;
+    background-color: var(--kr-bg);
+    color: var(--kr-text);
   }
 
   body {
-    background-color: var(--color-kr-bg);
-    color: var(--color-kr-text);
+    background-color: var(--kr-bg);
+    color: var(--kr-text);
     -webkit-font-smoothing: antialiased;
+    transition: background-color 220ms ease, color 220ms ease;
   }
 
   a:focus-visible,
@@ -35,7 +94,7 @@
   input:focus-visible,
   select:focus-visible,
   textarea:focus-visible {
-    outline: 2px solid var(--color-kr-accent);
+    outline: 2px solid var(--kr-accent);
     outline-offset: 2px;
   }
 }
@@ -44,30 +103,173 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* Tactile Fintech Card System */
+.kr-card {
+  background-color: var(--kr-surface);
+  border: 1px solid var(--kr-border);
+  box-shadow: var(--kr-card-shadow);
+  transition:
+    transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 200ms ease,
+    background-color 200ms ease;
+}
+
+.kr-card-interactive {
+  background-color: var(--kr-surface);
+  border: 1px solid var(--kr-border);
+  box-shadow: var(--kr-card-shadow);
+  transition:
+    transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 200ms ease,
+    background-color 200ms ease;
+}
+
+.kr-card-interactive:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--kr-card-shadow-hover);
+  border-color: color-mix(in oklab, var(--kr-accent) 42%, var(--kr-border));
+}
+
+.kr-card-interactive:active {
+  transform: translateY(0) scale(0.995);
+}
+
+/* Subtle Hero Fintech Backdrop (mesh + architectural grid fade) */
+.kr-hero-stage {
+  position: relative;
+  overflow: visible;
+}
+
+.kr-hero-stage::before {
+  content: "";
+  position: absolute;
+  inset: -2.5rem -1.5rem -1rem;
+  z-index: -1;
+  pointer-events: none;
+  border-radius: 2rem;
+  background-image:
+    radial-gradient(640px circle at 82% 24%, var(--kr-aura-1), transparent 68%),
+    radial-gradient(520px circle at 12% 18%, var(--kr-aura-2), transparent 65%),
+    linear-gradient(to right, var(--kr-grid-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--kr-grid-line) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 40px 40px, 40px 40px;
+  mask-image: radial-gradient(ellipse 88% 82% at 50% 38%, #000 52%, transparent 100%);
+}
+
+/* Tactile button press physics */
+.kr-press {
+  transition:
+    transform 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 180ms ease,
+    background-color 180ms ease,
+    border-color 180ms ease,
+    color 180ms ease,
+    opacity 180ms ease;
+}
+
+.kr-press:active {
+  transform: scale(0.97);
+}
+
+/* Entrance & Value Change Animations */
+@keyframes kr-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes kr-pop-in {
+  0% {
+    opacity: 0.55;
+    transform: translateY(3px) scale(0.985);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes kr-chart-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes kr-radar-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.kr-enter {
+  animation: kr-fade-up 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.kr-delay-1 {
+  animation-delay: 60ms;
+}
+.kr-delay-2 {
+  animation-delay: 120ms;
+}
+.kr-delay-3 {
+  animation-delay: 180ms;
+}
+
+.kr-pop {
+  animation: kr-pop-in 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.kr-chart-line {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+  animation: kr-chart-draw 680ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.kr-radar-needle {
+  transform-origin: 20px 20px;
+  transition: transform 650ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.group:hover .kr-radar-needle {
+  transform: rotate(360deg);
+}
+
 .maplibregl-ctrl-attrib {
   font-size: 10px !important;
-  background: rgba(13, 16, 15, 0.85) !important;
-  color: var(--color-kr-muted) !important;
+  background: var(--kr-surface) !important;
+  color: var(--kr-muted) !important;
 }
 
 .maplibregl-ctrl-attrib a {
-  color: var(--color-kr-text) !important;
+  color: var(--kr-text) !important;
 }
 
-/* Custom sleek dark scrollbar */
+/* Custom sleek scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: var(--color-kr-bg);
+  background: var(--kr-bg);
 }
 ::-webkit-scrollbar-thumb {
-  background: var(--color-kr-border);
-  border-radius: 3px;
+  background: var(--kr-border);
+  border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--color-kr-muted);
+  background: var(--kr-muted);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -80,5 +282,8 @@
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+  .kr-card-interactive:hover {
+    transform: none;
   }
 }

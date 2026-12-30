@@ -47,18 +47,14 @@ export default async function NewsPage({
  <span className="font-semibold text-kr-text">Новини та аналітика</span>
  </nav>
 
- {/* Editorial Dark Hero */}
- <section className="relative overflow-hidden rounded-md border border-kr-border bg-kr-surface px-6 py-9 text-kr-text sm:px-10">
- <div
- aria-hidden="true"
- className="pointer-events-none absolute -top-24 -right-24 h-72 w-72 rounded-full bg-kr-accent/10 blur-3xl"
- />
+ {/* Fintech Hero */}
+ <section className="kr-card relative overflow-hidden rounded-2xl px-6 py-9 text-kr-text sm:px-10">
  <div className="relative max-w-2xl">
- <span className="inline-flex items-center gap-2 rounded-full border border-kr-accent/40 bg-kr-accent/10 px-3.5 py-1 text-xs font-semibold text-kr-accent">
+ <span className="inline-flex items-center gap-2 rounded-full border border-kr-accent/30 bg-kr-accent-soft px-3.5 py-1 text-xs font-semibold text-kr-accent">
  <Newspaper className="h-3.5 w-3.5" />
  Редакція КурсРадар
  </span>
- <h1 className="mt-4 text-3xl font-extrabold leading-tight tracking-tight text-white sm:text-4xl">
+ <h1 className="mt-4 text-3xl font-bold leading-tight tracking-tight text-kr-text sm:text-4xl">
  Новини та аналітика{' '}
  <span className="text-kr-accent">валютного ринку України</span>
  </h1>

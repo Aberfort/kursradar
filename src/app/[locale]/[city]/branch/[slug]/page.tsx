@@ -193,7 +193,7 @@ export default async function BranchDetailPage({
  };
 
  return (
- <div className="mx-auto max-w-4xl space-y-6">
+ <div className="mx-auto max-w-4xl space-y-7">
  <script
  type="application/ld+json"
  dangerouslySetInnerHTML={{ __html: safeJsonLd(jsonLd) }}
@@ -201,18 +201,18 @@ export default async function BranchDetailPage({
 
  <Link
  href={`/${branch.citySlug}/usd`}
- className="inline-flex items-center gap-1.5 text-sm font-medium text-kr-muted transition hover:text-kr-accent"
+ className="inline-flex items-center gap-1.5 text-sm font-semibold text-kr-muted transition hover:text-kr-accent"
  >
  <ArrowLeft className="h-4 w-4" />
  Усі обмінники — {branch.cityNameUk}
  </Link>
 
  {/* Header Card */}
- <div className="rounded-md border border-kr-border bg-kr-surface p-6">
+ <div className="kr-card rounded-2xl p-6 sm:p-7">
  <div className="flex flex-wrap items-start justify-between gap-4">
  <div>
  <div className="flex flex-wrap items-center gap-2">
- <h1 className="text-2xl font-extrabold text-kr-text">
+ <h1 className="text-2xl font-bold leading-snug tracking-tight text-kr-text sm:text-3xl">
  Обмінник{' '}
  <Link
  href={`/network/${branch.networkSlug}`}
@@ -226,27 +226,27 @@ export default async function BranchDetailPage({
  </span>
  </h1>
  {branch.isVerified && (
- <span className="inline-flex items-center gap-1 rounded-md bg-kr-accent/15 px-2.5 py-0.5 text-xs font-semibold text-kr-accent">
+ <span className="inline-flex items-center gap-1 rounded-full bg-kr-accent-soft px-3 py-1 text-xs font-semibold text-kr-accent">
  <BadgeCheck className="h-3.5 w-3.5" />
  Верифіковано
  </span>
  )}
  </div>
 
- <p className="mt-2 flex items-center gap-1.5 text-base font-medium text-kr-text">
+ <p className="mt-2.5 flex items-center gap-1.5 text-base font-medium text-kr-text">
  <MapPin className="h-4 w-4 text-kr-accent" />
  {branch.cityNameUk}, {branch.addressUk}
  </p>
  {branch.landmarkUk && (
- <p className="mt-0.5 text-sm text-kr-muted">{branch.landmarkUk}</p>
+ <p className="mt-1 text-sm text-kr-muted">{branch.landmarkUk}</p>
  )}
  </div>
 
  <span
- className={`rounded-md px-3 py-1 text-xs font-semibold ${
+ className={`rounded-full px-3.5 py-1.5 text-xs font-semibold ${
  openInfo.isOpen
- ? 'bg-kr-accent/15 text-kr-accent'
- : 'bg-kr-danger/15 text-kr-danger'
+ ? 'bg-kr-accent-soft text-kr-accent'
+ : 'bg-kr-danger/10 text-kr-danger'
  }`}
  >
  {openInfo.isOpen ? `Відчинено сьогодні: ${openInfo.todayHours}` : 'Зараз зачинено'}
@@ -260,7 +260,7 @@ export default async function BranchDetailPage({
  href="https://bank.gov.ua/ua/supervision/ree-pov"
  target="_blank"
  rel="noopener noreferrer"
- className="inline-flex items-center gap-1.5 rounded-md border border-kr-accent/30 bg-kr-accent/10 px-2.5 py-1 font-semibold text-kr-accent transition hover:bg-kr-accent/20"
+ className="inline-flex items-center gap-1.5 rounded-full border border-kr-accent/30 bg-kr-accent-soft px-3 py-1 font-semibold text-kr-accent transition hover:border-kr-accent"
  >
  <ShieldCheck className="h-3.5 w-3.5 text-kr-accent" />
  Є в реєстрі ПОВ НБУ • перевірено{' '}
@@ -275,7 +275,7 @@ export default async function BranchDetailPage({
  href="https://bank.gov.ua/ua/supervision/ree-pov"
  target="_blank"
  rel="noopener noreferrer"
- className="inline-flex items-center gap-1.5 rounded-md border border-kr-border bg-kr-bg px-2.5 py-1 font-medium text-kr-muted transition hover:border-kr-accent hover:text-kr-text"
+ className="inline-flex items-center gap-1.5 rounded-full border border-kr-border bg-kr-bg px-3 py-1 font-medium text-kr-muted transition hover:border-kr-accent hover:text-kr-text"
  >
  <Building2 className="h-3.5 w-3.5 text-kr-muted" />
  {branch.legalEntity || branch.networkName}
@@ -289,17 +289,17 @@ export default async function BranchDetailPage({
  </a>
  )}
  {branch.features.wholesale && (
- <span className="rounded-md bg-kr-accent/10 px-2.5 py-1 font-medium text-kr-accent">
+ <span className="rounded-full bg-kr-accent-soft px-3 py-1 font-semibold text-kr-accent">
  Оптовий обмін
  </span>
  )}
  {branch.features.new_bills && (
- <span className="rounded-md border border-kr-border bg-kr-bg px-2.5 py-1 font-medium text-kr-text">
+ <span className="rounded-full border border-kr-border bg-kr-bg px-3 py-1 font-medium text-kr-text">
  Купюри нового зразка
  </span>
  )}
  {branch.features.generator && (
- <span className="inline-flex items-center gap-1 rounded-md border border-kr-accent/30 bg-kr-accent/10 px-2.5 py-1 font-medium text-kr-accent">
+ <span className="inline-flex items-center gap-1 rounded-full border border-kr-accent/30 bg-kr-accent-soft px-3 py-1 font-semibold text-kr-accent">
  <Zap className="h-3.5 w-3.5" />
  Працює з генератором
  </span>
@@ -334,12 +334,12 @@ export default async function BranchDetailPage({
 
  {/* Owner Barter CTA for Backlinks (only on non-partner branches) */}
  {!branch.isPartner && (
- <div className="flex flex-wrap items-center justify-between gap-4 rounded-md border border-kr-border bg-kr-bg px-5 py-4">
+ <div className="kr-card flex flex-wrap items-center justify-between gap-4 rounded-2xl px-6 py-5">
  <div className="max-w-2xl">
- <p className="text-sm font-extrabold text-kr-text">
+ <p className="text-sm font-bold text-kr-text">
  Ви власник або представник цього обмінника?
  </p>
- <p className="mt-0.5 text-xs leading-relaxed text-kr-muted">
+ <p className="mt-1 text-xs leading-relaxed text-kr-muted">
  Отримайте <strong>безкоштовний статус «Партнер»</strong> на 3 місяці, миттєве
  оновлення курсів і прямі заявки клієнтів у Telegram — просто розмістіть наш
  інформер або кнопку на вашому сайті.
@@ -348,13 +348,13 @@ export default async function BranchDetailPage({
  <div className="flex flex-wrap items-center gap-2">
  <Link
  href="/informer"
- className="inline-flex items-center gap-1.5 rounded-md bg-kr-surface px-4 py-2 text-xs font-bold text-kr-accent transition hover:bg-kr-surface"
+ className="kr-press inline-flex items-center gap-1.5 rounded-xl bg-kr-primary px-4 py-2 text-xs font-semibold text-kr-primary-ink hover:opacity-90"
  >
  Отримати код інформера →
  </Link>
  <a
  href={`mailto:kursradar.ua@gmail.com?subject=${encodeURIComponent(`Підключення обмінника: ${branch.networkName} (${branch.addressUk})`)}`}
- className="inline-flex items-center rounded-md border border-kr-border bg-kr-surface px-3.5 py-2 text-xs font-bold text-kr-text transition hover:border-kr-accent"
+ className="kr-press inline-flex items-center rounded-xl border border-kr-border bg-kr-bg px-3.5 py-2 text-xs font-semibold text-kr-text hover:border-kr-accent hover:text-kr-accent"
  >
  Написати нам
  </a>
@@ -363,7 +363,7 @@ export default async function BranchDetailPage({
  )}
 
  {/* Full Rates Table */}
- <div className="overflow-hidden rounded-md border border-kr-border bg-kr-surface">
+ <div className="kr-card overflow-hidden rounded-2xl">
  <div className="border-b border-kr-border px-6 py-4">
  <h2 className="text-lg font-bold text-kr-text">
  Актуальна таблиця курсів (роздріб та опт)
@@ -372,30 +372,30 @@ export default async function BranchDetailPage({
 
  <div className="overflow-x-auto">
  <table className="w-full text-left text-sm">
- <thead className="bg-kr-bg text-xs font-semibold uppercase text-kr-muted">
+ <thead className="border-b border-kr-border bg-kr-surface-muted/60 text-xs font-semibold uppercase tracking-wider text-kr-muted">
  <tr>
- <th className="px-6 py-3">Валюта</th>
- <th className="px-6 py-3">Купівля</th>
- <th className="px-6 py-3">Продаж</th>
- <th className="px-6 py-3">Опт (купівля / продаж)</th>
- <th className="px-6 py-3">Оновлено</th>
+ <th className="px-6 py-3.5">Валюта</th>
+ <th className="px-6 py-3.5">Купівля</th>
+ <th className="px-6 py-3.5">Продаж</th>
+ <th className="px-6 py-3.5">Опт (купівля / продаж)</th>
+ <th className="px-6 py-3.5">Оновлено</th>
  </tr>
  </thead>
  <tbody className="divide-y divide-kr-border">
  {branch.rates.map((r) => {
  const fresh = formatFreshnessUk(r.updatedAt);
  return (
- <tr key={r.currencyCode} className="hover:bg-kr-surface-hover">
- <td className="px-6 py-3.5 font-bold text-kr-text">
+ <tr key={r.currencyCode} className="transition hover:bg-kr-surface-hover">
+ <td className="px-6 py-4 text-base font-bold text-kr-text">
  {r.currencyCode}
  </td>
- <td className="px-6 py-3.5 font-mono text-base font-bold tabular-nums text-kr-text">
+ <td className="px-6 py-4 font-mono text-lg font-bold tabular-nums text-kr-text">
  {formatRate(r.buyRate)} ₴
  </td>
- <td className="px-6 py-3.5 font-mono text-base font-bold tabular-nums text-kr-accent">
+ <td className="px-6 py-4 font-mono text-lg font-bold tabular-nums text-kr-accent">
  {formatRate(r.sellRate)} ₴
  </td>
- <td className="px-6 py-3.5 font-mono text-xs tabular-nums text-kr-muted">
+ <td className="px-6 py-4 font-mono text-xs tabular-nums text-kr-muted">
  {r.wholesaleBuyRate && r.wholesaleSellRate ? (
  <div>
  <span className="font-semibold text-kr-text">
@@ -409,7 +409,7 @@ export default async function BranchDetailPage({
  <span className="text-kr-muted">—</span>
  )}
  </td>
- <td className="px-6 py-3.5 text-xs text-kr-muted">{fresh.label}</td>
+ <td className="px-6 py-4 text-xs text-kr-muted">{fresh.label}</td>
  </tr>
  );
  })}
@@ -419,27 +419,27 @@ export default async function BranchDetailPage({
  </div>
 
  {/* Working Hours */}
- <div className="rounded-md border border-kr-border bg-kr-surface p-6">
+ <div className="kr-card rounded-2xl p-6">
  <div className="flex items-center gap-2">
  <Clock className="h-4 w-4 text-kr-accent" />
  <h2 className="text-base font-bold text-kr-text">Графік роботи</h2>
  </div>
- <dl className="mt-3 grid gap-2 text-sm sm:grid-cols-3">
- <div className="rounded-md border border-kr-border bg-kr-bg p-3">
+ <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-3">
+ <div className="rounded-xl border border-kr-border bg-kr-bg p-3.5">
  <dt className="text-xs text-kr-muted">Пн – Пт</dt>
- <dd className="mt-0.5 font-semibold text-kr-text">
+ <dd className="mt-1 font-semibold text-kr-text">
  {branch.workingHours.mon_fri}
  </dd>
  </div>
- <div className="rounded-md border border-kr-border bg-kr-bg p-3">
+ <div className="rounded-xl border border-kr-border bg-kr-bg p-3.5">
  <dt className="text-xs text-kr-muted">Субота</dt>
- <dd className="mt-0.5 font-semibold text-kr-text">
+ <dd className="mt-1 font-semibold text-kr-text">
  {branch.workingHours.sat}
  </dd>
  </div>
- <div className="rounded-md border border-kr-border bg-kr-bg p-3">
+ <div className="rounded-xl border border-kr-border bg-kr-bg p-3.5">
  <dt className="text-xs text-kr-muted">Неділя</dt>
- <dd className="mt-0.5 font-semibold text-kr-text">
+ <dd className="mt-1 font-semibold text-kr-text">
  {branch.workingHours.sun}
  </dd>
  </div>
@@ -462,57 +462,64 @@ export default async function BranchDetailPage({
  />
 
  {/* Branch FAQ */}
- <section className="rounded-md border border-kr-border bg-kr-surface p-6">
- <h2 className="text-base font-bold text-kr-text">
+ <section className="kr-card rounded-2xl p-6">
+ <h2 className="text-lg font-bold text-kr-text">
  Часті питання про обмінник на {branch.addressUk}
  </h2>
- <div className="mt-3 divide-y divide-kr-border">
+ <div className="mt-4 space-y-2.5">
  {branchFaqs.map((item) => (
- <details key={item.q} className="group py-3">
+ <details
+ key={item.q}
+ className="group rounded-xl border border-kr-border bg-kr-bg/60 px-4 py-3 transition open:border-kr-accent/40 open:bg-kr-surface"
+ >
  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-sm font-semibold text-kr-text hover:text-kr-accent">
  <span>{item.q}</span>
- <span className="text-kr-muted transition group-open:rotate-45">+</span>
+ <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-kr-surface-muted font-mono text-sm text-kr-muted transition-transform duration-200 group-open:rotate-45 group-open:bg-kr-accent-soft group-open:text-kr-accent">
+ +
+ </span>
  </summary>
- <p className="mt-2 text-xs leading-relaxed text-kr-muted sm:text-sm">{item.a}</p>
+ <p className="mt-2.5 border-t border-kr-border/70 pt-2.5 text-sm leading-relaxed text-kr-muted">
+ {item.a}
+ </p>
  </details>
  ))}
  </div>
  </section>
 
  {/* Nearby Branches & Local Cross-Links */}
- <section className="rounded-md border border-kr-border bg-kr-surface p-6">
+ <section className="kr-card rounded-2xl p-6">
  <div className="flex flex-wrap items-center justify-between gap-2">
- <h2 className="text-base font-bold text-kr-text">
+ <h2 className="text-lg font-bold text-kr-text">
  Інші обмінники поруч — {branch.cityNameUk}
  </h2>
  <Link
  href={`/network/${branch.networkSlug}`}
- className="font-mono text-xs font-semibold text-kr-accent underline-offset-4 hover:underline"
+ className="text-sm font-semibold text-kr-accent underline-offset-4 hover:underline"
  >
  Усі каси {shortNet} →
  </Link>
  </div>
 
  {nearbyBranches.length > 0 && (
- <div className="mt-4 grid gap-2.5 sm:grid-cols-2">
+ <div className="mt-4 grid gap-3 sm:grid-cols-2">
  {nearbyBranches.map(({ branch: nb, distanceM }) => {
  const nbUsd = nb.rates.find((r) => r.currencyCode === 'USD');
  return (
  <Link
  key={nb.id}
  href={`/${nb.citySlug}/branch/${nb.slug}`}
- className="group flex items-center justify-between gap-3 rounded-md border border-kr-border bg-kr-bg px-3.5 py-2.5 text-xs transition hover:border-kr-accent"
+ className="kr-press group flex items-center justify-between gap-3 rounded-xl border border-kr-border bg-kr-bg px-4 py-3 text-sm hover:border-kr-accent"
  >
  <div className="min-w-0">
- <p className="truncate font-bold text-kr-text group-hover:text-kr-accent">
+ <p className="truncate font-bold text-kr-text transition-colors group-hover:text-kr-accent">
  {nb.networkName.replace(/\s*\([^)]*\)/g, '').trim()} — {nb.addressUk}
  </p>
- <p className="mt-0.5 font-mono text-[11px] text-kr-muted">
+ <p className="mt-0.5 font-mono text-xs text-kr-muted">
  {formatDistance(distanceM)} від цієї каси
  </p>
  </div>
  {nbUsd && (
- <span className="shrink-0 font-mono text-xs font-bold tabular-nums text-kr-accent">
+ <span className="shrink-0 font-mono text-sm font-bold tabular-nums text-kr-accent">
  {formatRate(nbUsd.buyRate)}/{formatRate(nbUsd.sellRate)}
  </span>
  )}
@@ -522,29 +529,29 @@ export default async function BranchDetailPage({
  </div>
  )}
 
- <div className="mt-4 flex flex-wrap gap-2 border-t border-kr-border pt-4 text-xs">
+ <div className="mt-5 flex flex-wrap gap-2 border-t border-kr-border pt-4 text-xs">
  <Link
  href={`/${branch.citySlug}/usd`}
- className="rounded-md border border-kr-border bg-kr-bg px-3 py-1.5 font-semibold text-kr-text transition hover:border-kr-accent hover:text-kr-accent"
+ className="kr-press rounded-full border border-kr-border bg-kr-bg px-3.5 py-1.5 font-semibold text-kr-text hover:border-kr-accent hover:text-kr-accent"
  >
  Курс долара (USD) — {branch.cityNameUk}
  </Link>
  <Link
  href={`/${branch.citySlug}/eur`}
- className="rounded-md border border-kr-border bg-kr-bg px-3 py-1.5 font-semibold text-kr-text transition hover:border-kr-accent hover:text-kr-accent"
+ className="kr-press rounded-full border border-kr-border bg-kr-bg px-3.5 py-1.5 font-semibold text-kr-text hover:border-kr-accent hover:text-kr-accent"
  >
  Курс євро (EUR) — {branch.cityNameUk}
  </Link>
  <Link
  href={`/${branch.citySlug}/pln`}
- className="rounded-md border border-kr-border bg-kr-bg px-3 py-1.5 font-semibold text-kr-text transition hover:border-kr-accent hover:text-kr-accent"
+ className="kr-press rounded-full border border-kr-border bg-kr-bg px-3.5 py-1.5 font-semibold text-kr-text hover:border-kr-accent hover:text-kr-accent"
  >
  Курс злотого (PLN) — {branch.cityNameUk}
  </Link>
  </div>
  </section>
 
- <div className="flex items-start gap-2 rounded-md border border-kr-border bg-kr-surface p-4 text-xs text-kr-muted">
+ <div className="kr-card flex items-start gap-2.5 rounded-2xl p-4 text-xs text-kr-muted">
  <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-kr-accent" />
  <p>
  Перед обміном великої суми рекомендуємо уточнити наявність готівки та актуальний

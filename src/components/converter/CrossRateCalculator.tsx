@@ -221,27 +221,27 @@ export function CrossRateCalculator({ cities, nbuRates }: CrossRateCalculatorPro
  </div>
 
  {calc ? (
- <div className="mt-6 grid gap-4 rounded-md bg-kr-surface p-5 text-kr-text md:grid-cols-3">
+ <div className="mt-6 grid gap-4 rounded-2xl border border-kr-border bg-kr-bg p-5 text-kr-text md:grid-cols-3">
  <div>
- <p className="font-mono text-[11px] uppercase tracking-wider text-kr-muted">
+ <p className="text-xs font-semibold uppercase tracking-wider text-kr-muted">
  Готівковий крос-курс
  </p>
- <p className="mt-1 font-mono text-2xl font-extrabold tabular-nums text-kr-accent">
+ <p className="mt-1.5 font-mono text-2xl font-bold tabular-nums text-kr-accent">
  1 {fromCode} = {calc.cashCross.toFixed(4)} {toCode}
  </p>
  <p className="mt-1 text-xs text-kr-muted">
  Проміжна сума:{' '}
- <span className="font-mono tabular-nums text-white">
+ <span className="font-mono font-semibold tabular-nums text-kr-text">
  {Math.round(calc.uahIntermediate).toLocaleString('uk-UA')} ₴
  </span>
  </p>
  </div>
 
  <div>
- <p className="font-mono text-[11px] uppercase tracking-wider text-kr-muted">
+ <p className="text-xs font-semibold uppercase tracking-wider text-kr-muted">
  Офіційний крос НБУ
  </p>
- <p className="mt-1 font-mono text-2xl font-extrabold tabular-nums text-white">
+ <p className="mt-1.5 font-mono text-2xl font-bold tabular-nums text-kr-text">
  {calc.nbuCross ? `1 ${fromCode} = ${calc.nbuCross.toFixed(4)} ${toCode}` : '—'}
  </p>
  {calc.diffPct !== null && (

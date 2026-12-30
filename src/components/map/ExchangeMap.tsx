@@ -26,13 +26,20 @@ interface ExchangeMapProps {
   currencyCode: CurrencyCode;
   operation: 'buy' | 'sell';
   selectedBranchId: number | null;
+  hoveredBranchId?: number | null;
   onSelectBranch: (branchId: number | null) => void;
   userLocation: { lat: number; lng: number } | null;
   bankBranches?: BankBranchDTO[];
   benchmarks?: BenchmarkDTO[];
 }
 
+const OPENFREEMAP_LIGHT_STYLE = 'https://tiles.openfreemap.org/styles/positron';
 const OPENFREEMAP_DARK_STYLE = 'https://tiles.openfreemap.org/styles/dark';
+
+function getCurrentTheme(): 'light' | 'dark' {
+  if (typeof document === 'undefined') return 'light';
+  return document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
+}
 
 /** Генерує GeoJSON для концентричних радарних кілець 1, 3, 5 км навколо центру */
 function buildRadarRingsGeoJson(lat: number, lng: number) {
@@ -77,6 +84,7 @@ export function ExchangeMap({
   currencyCode,
   operation,
   selectedBranchId,
+  hoveredBranchId = null,
   onSelectBranch,
   userLocation,
   bankBranches = [],
@@ -107,9 +115,11 @@ export function ExchangeMap({
   useEffect(() => {
     if (!containerRef.current || mapRef.current || validItems.length === 0) return;
 
+    const initialTheme = getCurrentTheme();
     const map = new maplibregl.Map({
       container: containerRef.current,
-      style: OPENFREEMAP_DARK_STYLE,
+      style:
+        initialTheme === 'dark' ? OPENFREEMAP_DARK_STYLE : OPENFREEMAP_LIGHT_STYLE,
       center: [safeCenterLng, safeCenterLat],
       zoom: safeZoom,
       attributionControl: { compact: true },
@@ -117,8 +127,12 @@ export function ExchangeMap({
 
     map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
 
-    map.on('load', () => {
+    const attachRadarLayers = () => {
+      const dark = getCurrentTheme() === 'dark';
+      const accentColor = dark ? '#22C55E' : '#047857';
+      const haloColor = dark ? '#0B0F0E' : '#FFFFFF';
       const geo = buildRadarRingsGeoJson(ringLat, ringLng);
+
       if (!map.getSource('radar-rings')) {
         map.addSource('radar-rings', { type: 'geojson', data: geo.lines });
         map.addLayer({
@@ -126,8 +140,8 @@ export function ExchangeMap({
           type: 'line',
           source: 'radar-rings',
           paint: {
-            'line-color': '#22C55E',
-            'line-opacity': 0.32,
+            'line-color': accentColor,
+            'line-opacity': dark ? 0.32 : 0.4,
             'line-width': 1,
             'line-dasharray': [4, 4],
           },
@@ -146,17 +160,28 @@ export function ExchangeMap({
             'text-allow-overlap': true,
           },
           paint: {
-            'text-color': '#22C55E',
-            'text-halo-color': '#0D100F',
+            'text-color': accentColor,
+            'text-halo-color': haloColor,
             'text-halo-width': 1.5,
           },
         });
       }
-    });
+    };
+
+    map.on('style.load', attachRadarLayers);
+
+    const handleThemeChange = (e: Event) => {
+      const next = (e as CustomEvent<'light' | 'dark'>).detail;
+      map.setStyle(
+        next === 'dark' ? OPENFREEMAP_DARK_STYLE : OPENFREEMAP_LIGHT_STYLE
+      );
+    };
+    window.addEventListener('kr-theme-change', handleThemeChange);
 
     mapRef.current = map;
 
     return () => {
+      window.removeEventListener('kr-theme-change', handleThemeChange);
       map.remove();
       mapRef.current = null;
     };
@@ -190,15 +215,18 @@ export function ExchangeMap({
 
     for (const item of validItems) {
       const isSelected = item.branch.id === selectedBranchId;
+      const isHovered = item.branch.id === hoveredBranchId;
       const el = document.createElement('button');
       el.type = 'button';
       el.className = [
-        'cursor-pointer rounded-md px-2 py-0.5 font-mono text-[11px] font-bold tabular-nums transition-transform border',
+        'cursor-pointer rounded-lg px-2.5 py-1 font-mono text-[11px] font-bold tabular-nums transition-all duration-150 border shadow-xs',
         isSelected
-          ? 'z-30 scale-110 bg-kr-accent text-kr-accent-ink border-kr-accent'
-          : item.isBestTier
-            ? 'z-20 bg-kr-bg text-kr-accent border-kr-accent hover:scale-105'
-            : 'z-10 bg-kr-surface text-kr-text border-kr-border hover:border-kr-text hover:scale-105',
+          ? 'z-30 scale-115 bg-kr-accent text-kr-accent-ink border-kr-accent shadow-md'
+          : isHovered
+            ? 'z-30 scale-110 bg-kr-primary text-kr-primary-ink border-kr-primary shadow-md'
+            : item.isBestTier
+              ? 'z-20 bg-kr-surface text-kr-accent border-kr-accent hover:scale-105'
+              : 'z-10 bg-kr-surface text-kr-text border-kr-border hover:border-kr-accent hover:scale-105',
       ].join(' ');
       el.textContent = item.isBestTier
         ? `◎ ${formatRate(item.effectiveRate)}`
@@ -214,7 +242,7 @@ export function ExchangeMap({
         .addTo(map);
       markersRef.current.push(marker);
     }
-  }, [items, selectedBranchId, onSelectBranch]);
+  }, [items, selectedBranchId, hoveredBranchId, onSelectBranch]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -272,7 +300,7 @@ export function ExchangeMap({
       el.title = `${b.bankName} — ${b.addressUk}`;
       el.className = isSelected
         ? 'rounded-md border border-sky-400 bg-sky-500 px-2 py-0.5 font-mono text-[10px] font-bold text-slate-950 shadow-md cursor-pointer'
-        : 'rounded-md border border-sky-400/70 bg-kr-bg px-1.5 py-0.5 font-mono text-[10px] font-semibold text-sky-300 shadow-sm hover:border-sky-300 cursor-pointer';
+        : 'rounded-lg border border-kr-accent/60 bg-kr-surface px-2 py-0.5 font-mono text-[10px] font-semibold text-kr-accent shadow-xs hover:border-kr-accent cursor-pointer';
       el.textContent =
         b.bankKey === 'privatbank'
           ? 'Приват'
@@ -301,12 +329,12 @@ export function ExchangeMap({
   }
 
   return (
-    <div className="relative h-full min-h-[480px] w-full overflow-hidden border border-kr-border bg-kr-surface">
+    <div className="kr-card relative h-full min-h-[480px] w-full overflow-hidden rounded-2xl">
       <div ref={containerRef} className="h-full w-full" />
 
       {/* Top overlay legend + bank layer toggle */}
       <div className="absolute top-3 left-3 z-20 flex flex-wrap items-center gap-1.5">
-        <span className="pointer-events-none inline-flex items-center gap-1.5 rounded-md border border-kr-border bg-kr-bg px-2.5 py-1 font-mono text-[11px] font-semibold text-kr-text">
+        <span className="pointer-events-none inline-flex items-center gap-1.5 rounded-xl border border-kr-border bg-kr-surface/95 px-3 py-1.5 font-mono text-xs font-semibold text-kr-text shadow-xs">
           <span className="text-kr-accent">◎</span>
           {currencyCode} • {validItems.length} обмінників
         </span>
@@ -319,13 +347,13 @@ export function ExchangeMap({
                 return !prev;
               });
             }}
-            className={`inline-flex cursor-pointer items-center gap-1 rounded-md border px-2.5 py-1 font-mono text-[11px] font-semibold transition ${
+            className={`inline-flex cursor-pointer items-center gap-1.5 rounded-xl border px-3 py-1.5 font-mono text-xs font-semibold shadow-xs transition ${
               showBanks
-                ? 'border-sky-400 bg-sky-500/20 text-sky-200'
-                : 'border-kr-border bg-kr-bg text-kr-muted hover:border-sky-400/60 hover:text-kr-text'
+                ? 'border-kr-primary bg-kr-primary text-kr-primary-ink'
+                : 'border-kr-border bg-kr-surface/95 text-kr-muted hover:border-kr-accent hover:text-kr-text'
             }`}
           >
-            <Building2 className="h-3 w-3" />
+            <Building2 className="h-3.5 w-3.5" />
             {showBanks ? `Банки (${bankBranches.length})` : `+ Банки (${bankBranches.length})`}
           </button>
         )}
@@ -333,7 +361,7 @@ export function ExchangeMap({
 
       {/* Selected bank branch panel */}
       {!selectedItem && selectedBankBranch && (
-        <div className="absolute right-3 bottom-3 left-3 z-30 rounded-md border border-sky-400/50 bg-kr-surface p-4 text-kr-text">
+        <div className="kr-card absolute right-3 bottom-3 left-3 z-30 rounded-2xl p-4 text-kr-text">
           {(() => {
             const bankRate = benchmarks.find(
               (b) => b.providerKey === selectedBankBranch.bankKey && b.currencyCode === currencyCode
@@ -343,7 +371,7 @@ export function ExchangeMap({
               <div>
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <div className="flex items-center gap-1.5 text-xs font-semibold text-sky-300">
+                    <div className="flex items-center gap-1.5 text-xs font-semibold text-kr-accent">
                       <Building2 className="h-3.5 w-3.5" />
                       {selectedBankBranch.bankName} (відділення банку)
                     </div>
@@ -399,9 +427,9 @@ export function ExchangeMap({
         </div>
       )}
 
-      {/* Selected branch panel — плоска панель без blur */}
+      {/* Selected branch panel */}
       {selectedItem && (
-        <div className="absolute right-3 bottom-3 left-3 z-30 rounded-md border border-kr-border bg-kr-surface p-4 text-kr-text">
+        <div className="kr-card absolute right-3 bottom-3 left-3 z-30 rounded-2xl p-4 text-kr-text">
           {(() => {
             const { branch, effectiveRate, isWholesaleApplied } = selectedItem;
             const rateObj = branch.rates.find((r) => r.currencyCode === currencyCode);

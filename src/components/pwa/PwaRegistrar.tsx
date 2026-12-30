@@ -25,9 +25,29 @@ export function PwaRegistrar() {
     }
 
     if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('/sw.js').catch(() => {
-        // Ignore registration errors in unsupported contexts
-      });
+      if (process.env.NODE_ENV === 'production') {
+        navigator.serviceWorker.register('/sw.js').catch(() => {
+          // Ignore registration errors in unsupported contexts
+        });
+      } else {
+        // У локальній розробці відключаємо SW та очищаємо кеш, щоб /_next/static/ не застрягав
+        navigator.serviceWorker
+          .getRegistrations()
+          .then((regs) => Promise.all(regs.map((r) => r.unregister())))
+          .catch(() => {});
+        if ('caches' in window) {
+          caches
+            .keys()
+            .then((keys) =>
+              Promise.all(
+                keys
+                  .filter((k) => k.startsWith('kursradar-pwa-'))
+                  .map((k) => caches.delete(k))
+              )
+            )
+            .catch(() => {});
+        }
+      }
     }
 
     const onBeforeInstall = (e: Event) => {
@@ -71,7 +91,7 @@ export function PwaRegistrar() {
         type="button"
         onClick={handleDismiss}
         aria-label="Закрити"
-        className="ml-1 cursor-pointer rounded-md p-1 text-[#9BA8A2] hover:bg-white/10 hover:text-white"
+        className="ml-1 cursor-pointer rounded-lg p-1 text-kr-muted hover:bg-kr-surface-hover hover:text-kr-text"
       >
         <X className="h-3.5 w-3.5" />
       </button>

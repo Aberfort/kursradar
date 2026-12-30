@@ -100,25 +100,25 @@ export default async function BanksPage({
         dangerouslySetInnerHTML={{ __html: safeJsonLd(jsonLd) }}
       />
 
-      <header className="border-b border-kr-border pb-6">
-        <nav aria-label="Хлібні крихти" className="mb-3 flex items-center gap-2 font-mono text-xs text-kr-muted">
-          <Link href="/" className="hover:text-kr-text">
+      <header className="kr-card rounded-2xl p-6 sm:p-8">
+        <nav aria-label="Хлібні крихти" className="mb-3 flex items-center gap-2 text-xs text-kr-muted">
+          <Link href="/" className="transition hover:text-kr-accent">
             Головна
           </Link>
           <span>/</span>
-          <span className="text-kr-text">Банки України</span>
+          <span className="font-semibold text-kr-text">Банки України</span>
         </nav>
 
-        <div className="inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-wider text-kr-accent">
+        <div className="inline-flex items-center gap-1.5 rounded-full bg-kr-accent-soft px-3 py-1 text-xs font-semibold text-kr-accent">
           <Building2 className="h-3.5 w-3.5" />
           {bankBranches.length} офіційних відділень у {cities.length} містах
         </div>
 
-        <h1 className="mt-2 text-2xl font-bold tracking-tight text-kr-text sm:text-3xl">
+        <h1 className="mt-3 text-3xl font-bold tracking-tight text-kr-text sm:text-4xl">
           Курс валют у банках України та відділення на карті
         </h1>
 
-        <p className="mt-2 max-w-2xl text-sm leading-relaxed text-kr-muted">
+        <p className="mt-2.5 max-w-2xl text-base leading-relaxed text-kr-muted">
           Порівнюйте офіційні готівкові та карткові курси ПриватБанку, ПУМБ, Райффайзен Банку,
           ОТП Банку та Monobank із найкращими пропозиціями обмінників у вашому місті. Дані
           оновлюються автоматично безпосередньо з офіційних сайтів та API банків.
@@ -133,17 +133,19 @@ export default async function BanksPage({
       />
 
       {/* FAQ */}
-      <section className="space-y-4 border-t border-kr-border pt-8">
-        <h2 className="text-xl font-bold text-kr-text">Часті запитання про обмін валют у банках</h2>
+      <section className="space-y-5 pt-4">
+        <h2 className="text-2xl font-bold tracking-tight text-kr-text">
+          Часті запитання про обмін валют у банках
+        </h2>
         <div className="grid gap-4 md:grid-cols-3">
           {FAQ_ITEMS.map((item) => (
-            <div key={item.q} className="rounded-xl border border-kr-border bg-kr-surface p-4">
-              <h3 className="text-sm font-bold text-kr-text">{item.q}</h3>
-              <p className="mt-2 text-xs leading-relaxed text-kr-muted">{item.a}</p>
+            <div key={item.q} className="kr-card rounded-2xl p-5">
+              <h3 className="text-base font-bold text-kr-text">{item.q}</h3>
+              <p className="mt-2 text-sm leading-relaxed text-kr-muted">{item.a}</p>
             </div>
           ))}
         </div>
-        <p className="text-[11px] text-kr-muted">
+        <p className="text-xs text-kr-muted">
           Дані про розташування банківських відділень сформовані на основі відкритої геоданої бази
           OpenStreetMap (ODbL). Перед візитом уточнюйте наявність готівки та актуальний курс у касі
           банку.

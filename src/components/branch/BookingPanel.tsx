@@ -190,13 +190,13 @@ export function BookingPanel({
             {effectiveStatus === 'confirmed' ? (
               <>
                 Каса підтвердила запит на{' '}
-                <strong className="font-mono text-white">{formatCountdown(remainingMs)}</strong>.
+                <strong className="font-mono text-kr-text">{formatCountdown(remainingMs)}</strong>.
                 Назвіть код запиту на касі.
               </>
             ) : (
               <>
                 Запит дійсний{' '}
-                <strong className="font-mono text-white">{formatCountdown(remainingMs)}</strong>.
+                <strong className="font-mono text-kr-text">{formatCountdown(remainingMs)}</strong>.
                 Остаточний курс підтверджує каса.
               </>
             )}
@@ -204,7 +204,7 @@ export function BookingPanel({
         )}
 
         {!booking.notified && effectiveStatus === 'pending' && (
-          <p className="mt-2 text-xs text-amber-300">
+          <p className="mt-2 text-xs text-kr-danger">
             Не вдалося автоматично сповістити касу — зателефонуйте у відділення, щоб уточнити
             курс та наявність готівки.
           </p>
@@ -218,7 +218,7 @@ export function BookingPanel({
               setStatus('pending');
               setOpen(false);
             }}
-            className="mt-3 cursor-pointer rounded-lg bg-white/10 px-3 py-1.5 text-xs font-bold text-white hover:bg-white/15"
+            className="mt-3 cursor-pointer rounded-xl bg-kr-surface-muted px-3.5 py-2 text-xs font-semibold text-kr-text hover:bg-kr-surface-hover"
           >
             Спробувати ще раз
           </button>
@@ -268,7 +268,7 @@ export function BookingPanel({
             value={name}
             onChange={(e) => setName(e.target.value)}
             autoComplete="name"
-            className="mt-1 w-full rounded-md border border-kr-border bg-kr-bg px-3.5 py-2.5 text-sm text-white outline-none focus:border-kr-accent"
+            className="mt-1 w-full rounded-xl border border-kr-border bg-kr-bg px-3.5 py-2.5 text-sm text-kr-text outline-none focus:border-kr-accent"
           />
         </div>
         <div>
@@ -281,18 +281,18 @@ export function BookingPanel({
             value={customerPhone}
             onChange={(e) => setCustomerPhone(e.target.value)}
             autoComplete="tel"
-            className="mt-1 w-full rounded-md border border-kr-border bg-kr-bg px-3.5 py-2.5 font-mono text-sm text-white outline-none focus:border-kr-accent"
+            className="mt-1 w-full rounded-xl border border-kr-border bg-kr-bg px-3.5 py-2.5 font-mono text-sm text-kr-text outline-none focus:border-kr-accent"
           />
         </div>
       </div>
 
-      {error && <p className="text-xs font-semibold text-rose-300">{error}</p>}
+      {error && <p className="text-xs font-semibold text-kr-danger">{error}</p>}
 
       <div className="flex flex-wrap items-center gap-3">
         <button
           type="submit"
           disabled={submitting}
-          className="inline-flex cursor-pointer items-center gap-2 rounded-md bg-kr-accent px-4 py-2.5 text-sm font-bold text-kr-accent-ink transition hover:opacity-90 disabled:opacity-60"
+          className="kr-press inline-flex cursor-pointer items-center gap-2 rounded-xl bg-kr-primary px-4 py-2.5 text-sm font-semibold text-kr-primary-ink hover:opacity-90 disabled:opacity-60"
         >
           {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Lock className="h-4 w-4" />}
           Надіслати запит
@@ -300,7 +300,7 @@ export function BookingPanel({
         <button
           type="button"
           onClick={() => setOpen(false)}
-          className="cursor-pointer text-xs font-semibold text-kr-muted hover:text-white"
+          className="cursor-pointer text-xs font-semibold text-kr-muted hover:text-kr-text"
         >
           Скасувати
         </button>

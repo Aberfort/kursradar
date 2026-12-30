@@ -79,38 +79,38 @@ export async function CityPageShell({
  };
 
  return (
- <div className="space-y-6">
+ <div className="space-y-8">
  <script
  type="application/ld+json"
  dangerouslySetInnerHTML={{ __html: safeJsonLd(breadcrumbJsonLd) }}
  />
 
  {/* Breadcrumbs */}
- <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1 text-xs text-kr-muted">
- <Link href="/" className="hover:text-kr-accent">
+ <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5 text-sm text-kr-muted">
+ <Link href="/" className="transition hover:text-kr-accent">
  Головна
  </Link>
- <ChevronRight className="h-3.5 w-3.5 text-kr-muted" />
- <Link href="/cities" className="hover:text-kr-accent">
+ <ChevronRight className="h-4 w-4 text-kr-muted" />
+ <Link href="/cities" className="transition hover:text-kr-accent">
  Міста
  </Link>
- <ChevronRight className="h-3.5 w-3.5 text-kr-muted" />
+ <ChevronRight className="h-4 w-4 text-kr-muted" />
  {isDefaultUsd ? (
  <Link
  href={`/${city.slug}/usd`}
- className={activeDistrict ? 'hover:text-kr-accent' : 'font-medium text-kr-text'}
+ className={activeDistrict ? 'transition hover:text-kr-accent' : 'font-semibold text-kr-text'}
  >
  {city.nameUk} ({activeCurrency.code})
  </Link>
  ) : (
  <>
- <Link href={`/${city.slug}/usd`} className="hover:text-kr-accent">
+ <Link href={`/${city.slug}/usd`} className="transition hover:text-kr-accent">
  {city.nameUk}
  </Link>
- <ChevronRight className="h-3.5 w-3.5 text-kr-muted" />
+ <ChevronRight className="h-4 w-4 text-kr-muted" />
  <Link
  href={`/${city.slug}/${currencySlug}`}
- className={activeDistrict ? 'hover:text-kr-accent' : 'font-medium text-kr-text'}
+ className={activeDistrict ? 'transition hover:text-kr-accent' : 'font-semibold text-kr-text'}
  >
  {activeCurrency.code}
  </Link>
@@ -118,20 +118,20 @@ export async function CityPageShell({
  )}
  {activeDistrict && (
  <>
- <ChevronRight className="h-3.5 w-3.5 text-kr-muted" />
- <span className="font-medium text-kr-text">{activeDistrict.nameUk}</span>
+ <ChevronRight className="h-4 w-4 text-kr-muted" />
+ <span className="font-semibold text-kr-text">{activeDistrict.nameUk}</span>
  </>
  )}
  </nav>
 
  {/* SEO Heading */}
  <div>
- <h1 className="text-2xl font-extrabold tracking-tight text-kr-text sm:text-3xl">
+ <h1 className="text-3xl font-bold leading-tight tracking-tight text-kr-text sm:text-4xl">
  Курс {activeCurrency.nameGenitiveUk} ({activeCurrency.code}) в обмінниках{' '}
  {city.nameLocativeUk}
  {activeDistrict ? ` — ${activeDistrict.nameUk}` : ''}
  </h1>
- <p className="mt-1.5 text-sm text-kr-muted">
+ <p className="mt-2.5 max-w-3xl text-base text-kr-muted">
  Актуальні готівкові курси купівлі та продажу (роздріб і опт), інтерактивна карта
  та індекс актуальності пунктів обміну.
  </p>

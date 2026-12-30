@@ -1,4 +1,4 @@
-const CACHE_NAME = 'kursradar-pwa-v1';
+const CACHE_NAME = 'kursradar-pwa-v2';
 const OFFLINE_URL = '/offline.html';
 const PRECACHE_URLS = [OFFLINE_URL, '/icon.svg'];
 
@@ -38,8 +38,10 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Імутабельні бандли Next.js: cache-first
-  if (url.pathname.startsWith('/_next/static/')) {
+  // Імутабельні бандли Next.js: cache-first лише в продакшені (не на localhost)
+  const isLocalhost =
+    url.hostname === 'localhost' || url.hostname === '127.0.0.1';
+  if (!isLocalhost && url.pathname.startsWith('/_next/static/')) {
     event.respondWith(
       caches.match(request).then(
         (cached) =>

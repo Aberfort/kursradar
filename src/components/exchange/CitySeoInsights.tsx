@@ -118,21 +118,59 @@ export function CitySeoInsights({
  };
 
  return (
- <section className="mt-10 space-y-6">
+ <section className="mt-12 space-y-6">
  <script
  type="application/ld+json"
  dangerouslySetInnerHTML={{ __html: safeJsonLd(faqJsonLd) }}
  />
 
  {/* Dynamic Market Summary */}
- <div className="rounded-md border border-kr-border bg-kr-surface p-6 ">
- <div className="flex items-center gap-2">
- <TrendingUp className="h-5 w-5 text-kr-accent" />
- <h2 className="text-lg font-bold text-kr-text">
+ <div className="kr-card rounded-2xl p-6 sm:p-7">
+ <div className="flex items-center gap-2.5">
+ <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-kr-accent-soft text-kr-accent">
+ <TrendingUp className="h-5 w-5" />
+ </span>
+ <h2 className="text-xl font-bold tracking-tight text-kr-text">
  Огляд ринку {activeCurrency.nameGenitiveUk} ({activeCurrency.code}) {locationLabel}
  </h2>
  </div>
- <p className="mt-3 text-sm leading-relaxed text-kr-muted">
+
+ <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+ <div className="rounded-xl bg-kr-accent-soft px-3.5 py-2.5">
+ <span className="block text-[11px] font-semibold uppercase tracking-wider text-kr-accent">
+ Купити від
+ </span>
+ <span className="mt-0.5 block font-mono text-lg font-bold tabular-nums text-kr-accent">
+ {formatRate(bestSell)} ₴
+ </span>
+ </div>
+ <div className="rounded-xl bg-kr-surface-muted/70 px-3.5 py-2.5">
+ <span className="block text-[11px] font-semibold uppercase tracking-wider text-kr-muted">
+ Здати до
+ </span>
+ <span className="mt-0.5 block font-mono text-lg font-bold tabular-nums text-kr-text">
+ {formatRate(bestBuy)} ₴
+ </span>
+ </div>
+ <div className="rounded-xl bg-kr-surface-muted/70 px-3.5 py-2.5">
+ <span className="block text-[11px] font-semibold uppercase tracking-wider text-kr-muted">
+ Середній спред
+ </span>
+ <span className="mt-0.5 block font-mono text-lg font-bold tabular-nums text-kr-text">
+ {Math.round(avgSpread * 100)} коп.
+ </span>
+ </div>
+ <div className="rounded-xl bg-kr-surface-muted/70 px-3.5 py-2.5">
+ <span className="block text-[11px] font-semibold uppercase tracking-wider text-kr-muted">
+ З генератором
+ </span>
+ <span className="mt-0.5 block font-mono text-lg font-bold tabular-nums text-kr-text">
+ {generatorCount} з {validPairs.length}
+ </span>
+ </div>
+ </div>
+
+ <p className="mt-4 text-sm leading-relaxed text-kr-muted sm:text-base">
  На сторінці зібрано <strong>{validPairs.length}</strong> актуальних пунктів обміну
  валют {locationLabel}. Сьогодні купити {activeCurrency.code} можна від{' '}
  <strong className="font-mono text-kr-accent">{formatRate(bestSell)} ₴</strong>
@@ -189,50 +227,60 @@ export function CitySeoInsights({
  </div>
 
  {/* FAQ Accordion */}
- <div className="rounded-md border border-kr-border bg-kr-surface p-6 ">
- <div className="flex items-center gap-2">
- <HelpCircle className="h-5 w-5 text-kr-accent" />
- <h2 className="text-lg font-bold text-kr-text">
+ <div className="kr-card rounded-2xl p-6 sm:p-7">
+ <div className="flex items-center gap-2.5">
+ <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-kr-accent-soft text-kr-accent">
+ <HelpCircle className="h-5 w-5" />
+ </span>
+ <h2 className="text-xl font-bold tracking-tight text-kr-text">
  Часті питання про обмін {activeCurrency.nameGenitiveUk} {locationLabel}
  </h2>
  </div>
 
- <div className="mt-4 divide-y divide-kr-border">
+ <div className="mt-5 space-y-2.5">
  {faqs.map((item) => (
- <details key={item.q} className="group py-3.5" open={false}>
- <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-sm font-semibold text-kr-text hover:text-kr-accent">
+ <details
+ key={item.q}
+ className="group rounded-xl border border-kr-border bg-kr-bg/60 px-4 py-3.5 transition open:border-kr-accent/40 open:bg-kr-surface"
+ open={false}
+ >
+ <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-sm font-semibold text-kr-text transition-colors hover:text-kr-accent sm:text-base">
  <span>{item.q}</span>
- <span className="text-kr-muted transition group-open:rotate-45">+</span>
+ <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-kr-surface-muted font-mono text-sm text-kr-muted transition-transform duration-200 group-open:rotate-45 group-open:bg-kr-accent-soft group-open:text-kr-accent">
+ +
+ </span>
  </summary>
- <p className="mt-2.5 text-sm leading-relaxed text-kr-muted">{item.a}</p>
+ <p className="mt-3 border-t border-kr-border/70 pt-3 text-sm leading-relaxed text-kr-muted">
+ {item.a}
+ </p>
  </details>
  ))}
  </div>
  </div>
  {/* Internal SEO Cross-Linking */}
- <div className="rounded-md border border-kr-border bg-kr-surface p-6">
+ <div className="kr-card rounded-2xl p-6 sm:p-7">
  <div className="flex flex-wrap items-center justify-between gap-2">
- <h2 className="text-sm font-extrabold uppercase tracking-wider text-kr-muted">
+ <h2 className="text-xs font-bold uppercase tracking-wider text-kr-muted">
  Корисні посилання — {city.nameUk}
  </h2>
  <Link
  href={`/converter/${activeCurrency.code.toLowerCase()}-to-uah`}
- className="text-xs font-bold text-kr-accent underline-offset-4 hover:underline"
+ className="text-sm font-semibold text-kr-accent underline-offset-4 hover:underline"
  >
  Конвертер {activeCurrency.code} → UAH →
  </Link>
  </div>
 
  {currencies.length > 0 && (
- <div className="mt-3 flex flex-wrap gap-2">
+ <div className="mt-4 flex flex-wrap gap-2">
  {currencies.map((c) => (
  <Link
  key={c.code}
  href={`/${city.slug}/${c.code.toLowerCase()}`}
- className={`rounded-md px-3 py-1.5 text-xs font-bold transition ${
+ className={`kr-press rounded-xl px-3.5 py-2 text-xs font-semibold ${
  c.code === activeCurrency.code
- ? 'bg-kr-accent text-kr-accent-ink'
- : 'border border-kr-border bg-kr-bg text-kr-text hover:border-kr-accent'
+ ? 'bg-kr-primary text-kr-primary-ink'
+ : 'border border-kr-border bg-kr-bg text-kr-text hover:border-kr-accent hover:text-kr-accent'
  }`}
  >
  Курс {c.nameGenitiveUk} ({c.code}) {city.nameLocativeUk}
@@ -249,15 +297,15 @@ export function CitySeoInsights({
  );
  if (cityNetworks.length === 0) return null;
  return (
- <div className="mt-3 flex flex-wrap items-center gap-1.5 border-t border-kr-border pt-3">
- <span className="mr-1 font-mono text-[10px] font-semibold uppercase tracking-wider text-kr-muted">
+ <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-kr-border pt-4">
+ <span className="mr-1 text-xs font-semibold text-kr-muted">
  Мережі:
  </span>
  {cityNetworks.map(([slug, name]) => (
  <Link
  key={slug}
  href={`/network/${slug}`}
- className="rounded-md border border-kr-border bg-kr-bg px-2.5 py-1 text-[11px] font-semibold text-kr-text transition hover:border-kr-accent hover:text-kr-accent"
+ className="kr-press rounded-full border border-kr-border bg-kr-bg px-3 py-1 text-xs font-semibold text-kr-text hover:border-kr-accent hover:text-kr-accent"
  >
  {name.replace(/\s*\([^)]*\)/g, '').trim()}
  </Link>
@@ -275,12 +323,12 @@ export function CitySeoInsights({
  );
  if (indexableDistricts.length === 0) return null;
  return (
- <div className="mt-3 flex flex-wrap gap-1.5 border-t border-kr-border pt-3">
+ <div className="mt-4 flex flex-wrap gap-2 border-t border-kr-border pt-4">
  {indexableDistricts.map((d) => (
  <Link
  key={d.slug}
  href={`/${city.slug}/${activeCurrency.code.toLowerCase()}/${d.slug}`}
- className="rounded-md border border-kr-border bg-kr-bg px-2.5 py-1 text-[11px] font-semibold text-kr-muted transition hover:border-kr-accent hover:text-kr-text"
+ className="kr-press rounded-full border border-kr-border bg-kr-bg px-3 py-1 text-xs font-medium text-kr-muted hover:border-kr-accent hover:text-kr-text"
  >
  {activeCurrency.code} — {d.nameUk}
  </Link>

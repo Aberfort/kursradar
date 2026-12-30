@@ -29,12 +29,13 @@
 Next.js 15 (App Router), React 19, TypeScript (`strict`), Tailwind CSS v4, Drizzle ORM + Supabase PostgreSQL (`node-postgres`), MapLibre GL, grammY, Vercel.
 
 ### Дизайн-система (`docs/DESIGN.md`, `docs/BRANDBOOK.md`)
-- Використовуй **тільки** токени палітри `kr-*`: `bg-kr-bg`, `bg-kr-surface`, `bg-kr-surface-hover`, `text-kr-text`, `text-kr-muted`, `text-kr-accent`, `text-kr-accent-ink`, `border-kr-border`, `text-kr-danger`.
+- Сайт підтримує **світлу тему за замовчуванням** та **темну тему** (`html[data-theme="dark"]`).
+- Використовуй **тільки** семантичні токени палітри `kr-*`: `bg-kr-bg`, `bg-kr-surface`, `bg-kr-surface-muted`, `bg-kr-surface-hover`, `text-kr-text`, `text-kr-muted`, `bg-kr-primary`, `text-kr-primary-ink`, `text-kr-accent`, `bg-kr-accent`, `bg-kr-accent-soft`, `text-kr-accent-ink`, `border-kr-border`, `text-kr-danger`.
 - **Заборонено:**
-  - класи світлої теми на темних поверхнях (`text-slate-900`, `text-slate-800`, `bg-slate-50`, `bg-white` всередині `bg-kr-*`);
-  - неконтрастні комбінації на кшталт `bg-kr-accent text-kr-accent` або `bg-kr-accent text-kr-text` (текст на кнопці `bg-kr-accent` має бути `text-kr-accent-ink`);
-  - захардкоджені hex-кольори (`bg-[#...]`), тіні, `backdrop-blur`, градієнти, пульсуючі `LIVE`-крапки.
-- Перевіряй мобільний UX (`< 768px`): навігація, таблиці та фільтри мають бути повноцінно доступними зі смартфона.
+  - сирі неадаптивні класи (`text-slate-900`, `text-slate-800`, `bg-slate-50`, `bg-white`) замість `kr-*` токенів (вони ламають перемикання світлої/темної теми);
+  - неконтрастні комбінації на кшталт `bg-kr-accent text-kr-accent` або `bg-kr-accent text-kr-text` (на кнопці `bg-kr-accent` — `text-kr-accent-ink`, на `bg-kr-primary` — `text-kr-primary-ink`);
+  - захардкоджені hex-кольори (`bg-[#...]`), неонове світіння, пульсуючі `LIVE`-крапки.
+- Перевіряй мобільний UX (`< 768px`): навігація, таблиці, фільтри та карта мають бути повноцінно доступними зі смартфона.
 
 ### База даних, продуктивність і Vercel Cron
 - Жодних full-table scan'ів і циклічних N+1 запитів у гарячих шляхах та cron-задачах. Завжди фільтруй вибірки (`inArray`, індекси) і батчуй запис.

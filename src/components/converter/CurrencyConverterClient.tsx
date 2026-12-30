@@ -94,7 +94,7 @@ export function CurrencyConverterClient({
  <div className="relative space-y-6">
  {/* Currency switcher tabs */}
  <div className="flex flex-wrap items-center justify-between gap-3">
- <div className="flex flex-wrap gap-1.5">
+ <div className="inline-flex flex-wrap gap-1 rounded-xl bg-kr-surface-muted p-1">
  {currencies.map((c) => {
  const isActive = c.code === currencyCode;
  return (
@@ -102,10 +102,10 @@ export function CurrencyConverterClient({
  key={c.code}
  type="button"
  onClick={() => setCurrencyCode(c.code as CurrencyCode)}
- className={`cursor-pointer rounded-md px-3.5 py-2 font-mono text-xs font-bold transition sm:text-sm ${
+ className={`kr-press cursor-pointer rounded-lg px-3.5 py-2 font-mono text-xs font-bold sm:text-sm ${
  isActive
- ? 'bg-kr-accent text-kr-accent-ink'
- : 'border border-kr-border bg-kr-surface/6 text-white hover:border-kr-accent'
+ ? 'bg-kr-primary text-kr-primary-ink shadow-2xs'
+ : 'text-kr-muted hover:text-kr-text'
  }`}
  >
  {c.symbol} {c.code}
@@ -119,7 +119,7 @@ export function CurrencyConverterClient({
  aria-label="Місто для готівкового курсу"
  value={activeCity?.citySlug ?? 'kyiv'}
  onChange={(e) => setSelectedCitySlug(e.target.value)}
- className="rounded-md border border-kr-border bg-kr-surface px-3 py-2 text-xs font-bold text-white outline-none focus:border-kr-accent"
+ className="rounded-xl border border-kr-border bg-kr-bg px-3.5 py-2 text-sm font-semibold text-kr-text outline-none focus:border-kr-accent"
  >
  {citiesForCurrency.map((c) => (
  <option key={c.citySlug} value={c.citySlug}>
@@ -133,9 +133,9 @@ export function CurrencyConverterClient({
  onClick={() =>
  setDirection((d) => (d === 'to_uah' ? 'from_uah' : 'to_uah'))
  }
- className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-kr-border bg-kr-surface/8 px-3.5 py-2 text-xs font-bold text-kr-accent transition hover:bg-kr-surface/14"
+ className="kr-press inline-flex cursor-pointer items-center gap-2 rounded-xl border border-kr-border bg-kr-bg px-4 py-2 text-sm font-semibold text-kr-accent hover:border-kr-accent"
  >
- <ArrowLeftRight className="h-3.5 w-3.5" />
+ <ArrowLeftRight className="h-4 w-4" />
  {direction === 'to_uah'
  ? `${currencyCode} → UAH`
  : `UAH → ${currencyCode}`}
@@ -158,10 +158,10 @@ export function CurrencyConverterClient({
  key={p}
  type="button"
  onClick={() => setAmountStr(String(p))}
- className={`cursor-pointer rounded px-1.5 py-0.5 font-mono text-[10px] font-bold ${
+ className={`kr-press cursor-pointer rounded-md px-2 py-0.5 font-mono text-[11px] font-semibold ${
  amount === p
- ? 'bg-kr-accent text-kr-accent-ink'
- : 'bg-kr-surface/8 text-kr-muted hover:bg-kr-surface/15'
+ ? 'bg-kr-primary text-kr-primary-ink'
+ : 'bg-kr-surface-muted text-kr-muted hover:text-kr-text'
  }`}
  >
  {p}
@@ -175,18 +175,18 @@ export function CurrencyConverterClient({
  step={direction === 'to_uah' ? 100 : 1000}
  value={amountStr}
  onChange={(e) => setAmountStr(e.target.value)}
- className="mt-1.5 w-full rounded-md border border-kr-border bg-kr-surface px-4 py-3.5 font-mono text-2xl font-extrabold tabular-nums text-white outline-none focus:border-kr-accent"
+ className="mt-2 w-full rounded-xl border border-kr-border bg-kr-bg px-4 py-3.5 font-mono text-2xl font-bold tabular-nums text-kr-text outline-none transition focus:border-kr-accent"
  />
  </div>
 
  <div className="grid gap-3 sm:grid-cols-2 lg:col-span-7">
  {/* Best Cash Exchangers */}
- <div className="rounded-md border border-kr-accent/35 bg-kr-surface p-4">
- <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-wider text-kr-accent">
+ <div className="rounded-2xl border border-kr-accent/35 bg-kr-accent-soft p-4">
+ <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-kr-accent">
  <Building2 className="h-3.5 w-3.5" />
  Кращий курс ({activeCity?.cityNameUk ?? 'Київ'})
  </span>
- <span className="mt-1.5 block font-mono text-2xl font-extrabold tabular-nums text-kr-accent">
+ <span className="mt-2 block font-mono text-2xl font-bold tabular-nums text-kr-accent">
  {cashResult != null
  ? direction === 'to_uah'
  ? `${formatUah(cashResult)} ₴`
@@ -201,12 +201,12 @@ export function CurrencyConverterClient({
  </div>
 
  {/* NBU Official */}
- <div className="rounded-md border border-white/12 bg-kr-surface/5 p-4">
- <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-wider text-kr-muted">
+ <div className="rounded-2xl border border-kr-border bg-kr-bg p-4">
+ <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-kr-muted">
  <Landmark className="h-3.5 w-3.5" />
  За офіційним курсом НБУ
  </span>
- <span className="mt-1.5 block font-mono text-2xl font-extrabold tabular-nums text-white">
+ <span className="mt-2 block font-mono text-2xl font-bold tabular-nums text-kr-text">
  {nbuResult != null
  ? direction === 'to_uah'
  ? `${formatUah(nbuResult)} ₴`
@@ -224,13 +224,13 @@ export function CurrencyConverterClient({
 
  {/* Bank Benchmarks Comparison Strip */}
  {(pbResult != null || monoResult != null) && (
- <div className="grid gap-3 border-t border-white/10 pt-5 sm:grid-cols-2">
+ <div className="grid gap-3 border-t border-kr-border pt-5 sm:grid-cols-2">
  {pbResult != null && effectivePbRate != null && (
- <div className="flex items-center justify-between rounded-md border border-white/10 bg-kr-surface/5 px-4 py-2.5 text-xs">
+ <div className="flex items-center justify-between rounded-xl border border-kr-border bg-kr-bg px-4 py-3 text-sm">
  <span className="text-kr-muted">
  ПриватБанк ({formatRate(effectivePbRate)} ₴)
  </span>
- <strong className="font-mono text-sm font-bold text-white">
+ <strong className="font-mono text-base font-bold text-kr-text">
  {direction === 'to_uah'
  ? `${formatUah(pbResult)} ₴`
  : `${pbResult.toFixed(2)} ${activeCurrency.symbol}`}
@@ -238,11 +238,11 @@ export function CurrencyConverterClient({
  </div>
  )}
  {monoResult != null && effectiveMonoRate != null && (
- <div className="flex items-center justify-between rounded-md border border-white/10 bg-kr-surface/5 px-4 py-2.5 text-xs">
+ <div className="flex items-center justify-between rounded-xl border border-kr-border bg-kr-bg px-4 py-3 text-sm">
  <span className="text-kr-muted">
  Monobank ({formatRate(effectiveMonoRate)} ₴)
  </span>
- <strong className="font-mono text-sm font-bold text-white">
+ <strong className="font-mono text-base font-bold text-kr-text">
  {direction === 'to_uah'
  ? `${formatUah(monoResult)} ₴`
  : `${monoResult.toFixed(2)} ${activeCurrency.symbol}`}
@@ -255,7 +255,7 @@ export function CurrencyConverterClient({
  </section>
 
  {/* Where to exchange by city */}
- <section className="rounded-md border border-kr-border bg-kr-surface p-6 sm:p-8">
+ <section className="kr-card rounded-2xl p-6 sm:p-8">
  <div className="flex flex-wrap items-end justify-between gap-3">
  <div>
  <span className="font-mono text-[11px] font-bold uppercase tracking-widest text-kr-accent">

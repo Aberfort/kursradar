@@ -234,9 +234,9 @@ export default async function NewsArticlePage({
  </div>
 
  {/* Contextual CTA */}
- <div className="flex flex-wrap items-center justify-between gap-4 rounded-md border border-kr-border bg-kr-surface p-6 text-kr-text">
+ <div className="kr-card flex flex-wrap items-center justify-between gap-4 rounded-2xl p-6 text-kr-text">
  <div>
- <h2 className="text-base font-extrabold text-white">
+ <h2 className="text-base font-bold text-kr-text">
  {linkedCity
  ? `Актуальний курс валют ${linkedCity.nameLocativeUk}`
  : 'Перевірте живий курс у вашому місті'}
@@ -249,7 +249,7 @@ export default async function NewsArticlePage({
  {linkedCity ? (
  <Link
  href={`/${linkedCity.slug}/usd`}
- className="inline-flex items-center gap-1.5 rounded-md bg-kr-accent px-4 py-2.5 text-xs font-extrabold text-kr-text transition hover:opacity-90"
+ className="kr-press inline-flex items-center gap-1.5 rounded-xl bg-kr-primary px-4 py-2.5 text-xs font-semibold text-kr-primary-ink hover:opacity-90"
  >
  <MapPin className="h-3.5 w-3.5" />
  Курс {linkedCity.nameLocativeUk}
@@ -258,7 +258,7 @@ export default async function NewsArticlePage({
  ) : (
  <Link
  href="/cities"
- className="inline-flex items-center gap-1.5 rounded-md bg-kr-accent px-4 py-2.5 text-xs font-extrabold text-kr-text transition hover:opacity-90"
+ className="kr-press inline-flex items-center gap-1.5 rounded-xl bg-kr-primary px-4 py-2.5 text-xs font-semibold text-kr-primary-ink hover:opacity-90"
  >
  Обрати місто
  <ArrowRight className="h-3.5 w-3.5" />
@@ -266,7 +266,7 @@ export default async function NewsArticlePage({
  )}
  <Link
  href="/converter"
- className="inline-flex items-center gap-1.5 rounded-md border border-kr-border bg-kr-surface/6 px-4 py-2.5 text-xs font-bold text-white transition hover:border-kr-accent"
+ className="kr-press inline-flex items-center gap-1.5 rounded-xl border border-kr-border bg-kr-bg px-4 py-2.5 text-xs font-semibold text-kr-text hover:border-kr-accent hover:text-kr-accent"
  >
  Конвертер
  </Link>
@@ -277,7 +277,7 @@ export default async function NewsArticlePage({
 
  {/* Related Articles */}
  {relatedArticles.length > 0 && (
- <section className="rounded-md border border-kr-border bg-kr-surface p-6 sm:p-8">
+ <section className="kr-card rounded-2xl p-6 sm:p-8">
  <h2 className="text-base font-extrabold text-kr-text">Читайте також</h2>
  <div className="mt-4 grid gap-3 sm:grid-cols-3">
  {relatedArticles.map((rel) => (

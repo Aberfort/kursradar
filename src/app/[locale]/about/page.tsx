@@ -88,20 +88,15 @@ export default async function AboutPage({
  ),
  }}
  />
- {/* Editorial Dark Hero */}
- <section className="relative overflow-hidden rounded-md border border-kr-border bg-kr-surface px-6 py-10 text-kr-text sm:px-10 sm:py-12">
- <div
- aria-hidden="true"
- className="pointer-events-none absolute -top-24 -right-24 h-80 w-80 rounded-full bg-kr-accent/10 blur-3xl"
- />
-
+ {/* Fintech Hero */}
+ <section className="kr-card relative overflow-hidden rounded-2xl px-6 py-10 text-kr-text sm:px-10 sm:py-12">
  <div className="relative max-w-4xl">
- <span className="inline-flex items-center gap-2 rounded-full border border-kr-accent/40 bg-kr-accent/10 px-3.5 py-1 text-xs font-semibold text-kr-accent">
+ <span className="inline-flex items-center gap-2 rounded-full border border-kr-accent/30 bg-kr-accent-soft px-3.5 py-1 text-xs font-semibold text-kr-accent">
  <Radar className="h-3.5 w-3.5" />
  Методологія та прозорість ринку
  </span>
 
- <h1 className="mt-5 text-3xl font-extrabold leading-[1.08] tracking-tight text-white sm:text-5xl">
+ <h1 className="mt-5 text-3xl font-bold leading-[1.08] tracking-tight text-kr-text sm:text-5xl">
  Чесний моніторинг готівкових курсів{' '}
  <span className="text-kr-accent">без сюрпризів на касі</span>
  </h1>
@@ -116,25 +111,25 @@ export default async function AboutPage({
  {/* Live Platform KPI Strip */}
  <div className="mt-8 grid grid-cols-2 gap-4 border-t border-kr-border pt-6 sm:grid-cols-4">
  <div>
- <span className="block font-mono text-2xl font-extrabold tabular-nums text-white">
+ <span className="block font-mono text-2xl font-bold tabular-nums text-kr-text">
  {totalBranches}
  </span>
  <span className="text-xs text-kr-muted">активних відділень у базі</span>
  </div>
  <div>
- <span className="block font-mono text-2xl font-extrabold tabular-nums text-kr-accent">
+ <span className="block font-mono text-2xl font-bold tabular-nums text-kr-accent">
  {cities.length}
  </span>
  <span className="text-xs text-kr-muted">міст України на карті</span>
  </div>
  <div>
- <span className="block font-mono text-2xl font-extrabold tabular-nums text-white">
+ <span className="block font-mono text-2xl font-bold tabular-nums text-kr-text">
  30 хв
  </span>
  <span className="text-xs text-kr-muted">цикл автосинхронізації</span>
  </div>
  <div>
- <span className="block font-mono text-2xl font-extrabold tabular-nums text-kr-accent">
+ <span className="block font-mono text-2xl font-bold tabular-nums text-kr-accent">
  15–100%
  </span>
  <span className="text-xs text-kr-muted">індекс актуальності даних</span>
@@ -340,19 +335,19 @@ export default async function AboutPage({
  </section>
 
  {/* Telegram Alerts & Partner Contact Banner */}
- <section className="relative overflow-hidden rounded-md border border-kr-border bg-kr-surface p-6 text-kr-text sm:p-8">
+ <section className="kr-card relative overflow-hidden rounded-2xl p-6 text-kr-text sm:p-8">
  <div className="grid gap-8 lg:grid-cols-12">
  <div className="lg:col-span-6">
- <div className="inline-flex items-center gap-2 rounded-full border border-kr-accent/40 bg-kr-accent/10 px-3 py-1 text-xs font-semibold text-kr-accent">
+ <div className="inline-flex items-center gap-2 rounded-full border border-kr-accent/30 bg-kr-accent-soft px-3 py-1 text-xs font-semibold text-kr-accent">
  <BellRing className="h-3.5 w-3.5" />
  Telegram-бот @kursradar_ua_bot
  </div>
- <h2 className="mt-4 text-2xl font-extrabold tracking-tight text-white">
+ <h2 className="mt-4 text-2xl font-bold tracking-tight text-kr-text">
  Сповіщення про вигідний курс
  </h2>
  <p className="mt-2 text-sm leading-relaxed text-kr-muted">
  Задайте цільовий курс командою{' '}
- <code className="rounded bg-kr-surface/10 px-1.5 py-0.5 font-mono text-xs text-kr-accent">
+ <code className="rounded-md bg-kr-surface-muted px-1.5 py-0.5 font-mono text-xs text-kr-accent">
  /alert kyiv usd sell 45.40
  </code>{' '}
  — щойно у вибраному місті з’явиться відповідна пропозиція, бот надішле адресу
@@ -363,7 +358,7 @@ export default async function AboutPage({
  href="https://t.me/kursradar_ua_bot"
  target="_blank"
  rel="noopener noreferrer"
- className="inline-flex items-center gap-2 rounded-md bg-kr-accent px-4 py-2.5 text-sm font-extrabold text-kr-accent-ink transition hover:opacity-90"
+ className="kr-press inline-flex items-center gap-2 rounded-xl bg-kr-primary px-4 py-2.5 text-sm font-semibold text-kr-primary-ink hover:opacity-90"
  >
  Відкрити бота в Telegram
  <ArrowRight className="h-4 w-4" />
@@ -372,11 +367,11 @@ export default async function AboutPage({
  </div>
 
  <div className="border-t border-kr-border pt-6 lg:col-span-6 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-8">
- <div className="inline-flex items-center gap-2 font-mono text-[11px] font-semibold uppercase tracking-widest text-kr-accent">
+ <div className="inline-flex items-center gap-2 font-mono text-xs font-semibold uppercase tracking-wider text-kr-accent">
  <Mail className="h-3.5 w-3.5" />
  Для власників мереж і редакції
  </div>
- <h2 className="mt-3 text-2xl font-extrabold tracking-tight text-white">
+ <h2 className="mt-3 text-2xl font-bold tracking-tight text-kr-text">
  Підключити ліцензований обмінник
  </h2>
  <p className="mt-2 text-sm leading-relaxed text-kr-muted">
@@ -384,7 +379,7 @@ export default async function AboutPage({
  України? Напишіть на{' '}
  <a
  href="mailto:kursradar.ua@gmail.com"
- className="font-semibold text-kr-accent underline underline-offset-4 hover:text-white"
+ className="font-semibold text-kr-accent underline underline-offset-4 hover:opacity-80"
  >
  kursradar.ua@gmail.com
  </a>
@@ -397,9 +392,9 @@ export default async function AboutPage({
  <Link
  key={city.slug}
  href={`/${city.slug}/usd`}
- className="inline-flex items-center gap-1.5 rounded-md border border-kr-border bg-kr-surface/6 px-3.5 py-2 text-xs font-bold text-white transition hover:border-kr-accent hover:text-kr-accent"
+ className="kr-press inline-flex items-center gap-1.5 rounded-full border border-kr-border bg-kr-bg px-3.5 py-1.5 text-xs font-semibold text-kr-text hover:border-kr-accent hover:text-kr-accent"
  >
- <MapPin className="h-3.5 w-3.5" />
+ <MapPin className="h-3.5 w-3.5 text-kr-accent" />
  {city.nameUk}
  </Link>
  ))}

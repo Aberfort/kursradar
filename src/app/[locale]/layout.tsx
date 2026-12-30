@@ -17,7 +17,10 @@ const siteUrl = (
 ).replace(/\/$/, '');
 
 export const viewport: Viewport = {
-  themeColor: '#0D100F',
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#F6F8F7' },
+    { media: '(prefers-color-scheme: dark)', color: '#0B0F0E' },
+  ],
 };
 
 export const metadata: Metadata = {
@@ -75,12 +78,22 @@ export default async function LocaleLayout({
   const gaId = process.env.NEXT_PUBLIC_GA_ID?.trim();
 
   return (
-    <html lang={locale} className={`${golosText.variable} ${jetbrainsMono.variable}`}>
+    <html
+      lang={locale}
+      data-theme="light"
+      suppressHydrationWarning
+      className={`${golosText.variable} ${jetbrainsMono.variable}`}
+    >
       <head>
         <link rel="icon" href="/icon.svg" type="image/svg+xml" />
         <link rel="apple-touch-icon" href="/icon-192.png" />
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){try{var t=localStorage.getItem('kursradar_theme_v1');if(t==='dark'){document.documentElement.dataset.theme='dark';}}catch(e){}})();`,
+          }}
+        />
       </head>
-      <body className="flex min-h-screen flex-col bg-kr-bg font-sans text-kr-text">
+      <body className="flex min-h-screen flex-col bg-kr-bg font-sans text-kr-text antialiased">
         <a
           href="#main-content"
           className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-kr-accent focus:px-3 focus:py-2 focus:text-xs focus:font-bold focus:text-kr-accent-ink"
@@ -120,7 +133,7 @@ export default async function LocaleLayout({
         />
         <NextIntlClientProvider messages={messages}>
           <SiteHeader cities={cities} benchmarks={benchmarks} />
-          <main id="main-content" className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 lg:py-8">
+          <main id="main-content" className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6 lg:py-10">
             {children}
           </main>
           <SiteFooter cities={cities} />

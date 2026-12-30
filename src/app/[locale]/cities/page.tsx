@@ -72,19 +72,14 @@ export default async function CitiesDirectoryPage({
  <span className="font-semibold text-kr-text">Усі міста України</span>
  </nav>
 
- {/* Editorial Dark Hero */}
- <section className="relative overflow-hidden rounded-md border border-kr-border bg-kr-surface px-6 py-9 text-kr-text sm:px-10">
- <div
- aria-hidden="true"
- className="pointer-events-none absolute -top-24 -right-24 h-72 w-72 rounded-full bg-kr-accent/10 blur-3xl"
- />
-
+ {/* Fintech Hero */}
+ <section className="kr-card relative overflow-hidden rounded-2xl px-6 py-9 text-kr-text sm:px-10">
  <div className="relative max-w-3xl">
- <span className="inline-flex items-center gap-2 rounded-full border border-kr-accent/40 bg-kr-accent/10 px-3.5 py-1 text-xs font-semibold text-kr-accent">
+ <span className="inline-flex items-center gap-2 rounded-full border border-kr-accent/30 bg-kr-accent-soft px-3.5 py-1 text-xs font-semibold text-kr-accent">
  <Globe2 className="h-3.5 w-3.5" />
  Географія моніторингу
  </span>
- <h1 className="mt-4 text-3xl font-extrabold leading-tight tracking-tight text-white sm:text-4xl">
+ <h1 className="mt-4 text-3xl font-bold leading-tight tracking-tight text-kr-text sm:text-4xl">
  Усі міста України з{' '}
  <span className="text-kr-accent">живими курсами обмінників</span>
  </h1>
@@ -96,13 +91,13 @@ export default async function CitiesDirectoryPage({
 
  <div className="mt-6 flex flex-wrap gap-6 border-t border-kr-border pt-5">
  <div>
- <span className="block font-mono text-2xl font-extrabold tabular-nums text-kr-accent">
+ <span className="block font-mono text-2xl font-bold tabular-nums text-kr-accent">
  {cities.length}
  </span>
  <span className="text-xs text-kr-muted">активних міст</span>
  </div>
  <div>
- <span className="block font-mono text-2xl font-extrabold tabular-nums text-white">
+ <span className="block font-mono text-2xl font-bold tabular-nums text-kr-text">
  {totalBranches}
  </span>
  <span className="text-xs text-kr-muted">пунктів обміну НФУ</span>
@@ -121,7 +116,7 @@ export default async function CitiesDirectoryPage({
  />
 
  {/* Missing city CTA */}
- <section className="rounded-md border border-kr-border bg-kr-surface p-6 sm:p-8">
+ <section className="kr-card rounded-2xl p-6 sm:p-8">
  <div className="flex flex-wrap items-center justify-between gap-4">
  <div className="max-w-xl">
  <h2 className="text-lg font-extrabold text-kr-text">

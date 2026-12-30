@@ -14,8 +14,8 @@ interface RateHistoryChartProps {
 }
 
 const W = 760;
-const H = 250;
-const PAD = { top: 20, right: 56, bottom: 32, left: 10 };
+const H = 260;
+const PAD = { top: 24, right: 58, bottom: 34, left: 12 };
 
 const CURRENCY_SYMBOLS: Record<string, string> = {
   USD: '$',
@@ -50,7 +50,10 @@ function formatShortDateUk(iso: string) {
   const day = Number(parts.find((p) => p.type === 'day')?.value ?? d.getUTCDate());
   const monthIdx = Math.max(
     0,
-    Math.min(11, Number(parts.find((p) => p.type === 'month')?.value ?? d.getUTCMonth() + 1) - 1)
+    Math.min(
+      11,
+      Number(parts.find((p) => p.type === 'month')?.value ?? d.getUTCMonth() + 1) - 1
+    )
   );
   return `${day} ${UK_MONTHS_SHORT[monthIdx]}`;
 }
@@ -146,11 +149,10 @@ export function RateHistoryChart({
     const avgPath = buildSmoothPath(avgPts);
 
     const baseLineY = H - PAD.bottom;
-    const sellArea = `${sellPath} L${sellPts[sellPts.length - 1].x.toFixed(1)},${baseLineY} L${sellPts[0].x.toFixed(1)},${baseLineY} Z`;
+    const buyArea = `${buyPath} L${buyPts[buyPts.length - 1].x.toFixed(1)},${baseLineY} L${buyPts[0].x.toFixed(1)},${baseLineY} Z`;
 
     const yTicks = [max - span * 0.05, (min + max) / 2, min + span * 0.05];
 
-    // 5 рівномірних підписів дат знизу
     const xTickIndices = Array.from(
       new Set([
         0,
@@ -169,7 +171,7 @@ export function RateHistoryChart({
       sellPath,
       buyPath,
       avgPath,
-      sellArea,
+      buyArea,
       yTicks,
       xTickIndices,
       baseLineY,
@@ -187,62 +189,70 @@ export function RateHistoryChart({
   const rangeLabel = range === 365 ? '1 рік' : `${range} дн.`;
 
   return (
-    <section className="rounded-md border border-kr-border bg-kr-surface p-5 sm:p-6">
+    <section className="kr-card rounded-2xl p-5 sm:p-7">
       {/* Top Header: Big rate + delta on left, Currency + Range on right */}
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <p className="font-mono text-[11px] uppercase tracking-wider text-kr-muted">
-            Динаміка {currencyCode} {locationLabel}
+          <p className="text-xs font-semibold uppercase tracking-wider text-kr-muted">
+            Інтерактивна динаміка {currencyCode} • {locationLabel}
           </p>
-          <div className="mt-1.5 flex items-baseline gap-3">
+          <div className="mt-2 flex flex-wrap items-baseline gap-3">
             <span className="font-mono text-3xl font-bold tabular-nums text-kr-text sm:text-4xl">
-              {active ? formatRate(active.bestSell).replace('.', ',') : '—'}
+              {active ? `${formatRate(active.bestSell)} ₴` : '—'}
             </span>
             {hasData && (
               <span
-                className={`inline-flex items-center gap-1 font-mono text-sm font-bold tabular-nums ${
+                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-mono text-xs font-bold tabular-nums ${
                   sellDelta > 0.005
-                    ? 'text-kr-danger'
+                    ? 'bg-kr-danger/10 text-kr-danger'
                     : sellDelta < -0.005
-                      ? 'text-kr-accent'
-                      : 'text-kr-muted'
+                      ? 'bg-kr-accent-soft text-kr-accent'
+                      : 'bg-kr-surface-muted text-kr-muted'
                 }`}
               >
                 {sellDelta > 0.005 ? '▲' : sellDelta < -0.005 ? '▼' : '•'}{' '}
-                {Math.abs(sellDelta).toFixed(2).replace('.', ',')} ₴ (
-                {sellDeltaPct >= 0 ? '+' : ''}
-                {sellDeltaPct.toFixed(2).replace('.', ',')}%)
+                {Math.abs(sellDelta).toFixed(2)} ₴ ({sellDeltaPct >= 0 ? '+' : ''}
+                {sellDeltaPct.toFixed(2)}%)
               </span>
             )}
           </div>
           {active && (
-            <p className="mt-1 font-mono text-[11px] text-kr-muted">
-              {hoverIdx != null ? formatFullDateTimeUk(active.capturedAt) : `За ${rangeLabel}`}
-              {' • '}
-              Купівля <strong className="text-kr-text">{formatRate(active.bestBuy)}</strong>
-              {' / '}
-              Продаж <strong className="text-kr-accent">{formatRate(active.bestSell)}</strong>
+            <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-kr-muted">
+              <span className="rounded-md bg-kr-surface-muted px-2 py-0.5 font-mono font-semibold text-kr-text">
+                {hoverIdx != null ? formatFullDateTimeUk(active.capturedAt) : `За ${rangeLabel}`}
+              </span>
+              <span>
+                Купівля <strong className="font-mono text-kr-accent">{formatRate(active.bestBuy)}</strong>
+              </span>
+              <span>•</span>
+              <span>
+                Продаж <strong className="font-mono text-kr-danger">{formatRate(active.bestSell)}</strong>
+              </span>
               {activeSpread != null && (
                 <>
-                  {' • '}
-                  Спред <strong className="text-kr-text">{activeSpread.toFixed(2)} ₴</strong>
+                  <span>•</span>
+                  <span>
+                    Спред <strong className="font-mono text-kr-text">{activeSpread.toFixed(2)} ₴</strong>
+                  </span>
                 </>
               )}
-            </p>
+            </div>
           )}
         </div>
 
         <div className="flex items-center gap-2.5">
-          <span className="font-mono text-xs font-bold tracking-wider text-kr-text">
-            {currencyCode} / {symbol}
+          <span className="hidden rounded-lg bg-kr-surface-muted px-2.5 py-1 font-mono text-xs font-bold text-kr-text sm:inline-block">
+            {symbol} {currencyCode}
           </span>
-          <div className="inline-flex rounded-md border border-kr-border bg-kr-bg p-0.5">
-            {([
-              { days: 7 as const, label: '7 дн' },
-              { days: 30 as const, label: '30 дн' },
-              { days: 90 as const, label: '90 дн' },
-              { days: 365 as const, label: '1 рік' },
-            ]).map((opt) => (
+          <div className="inline-flex rounded-xl bg-kr-surface-muted p-1">
+            {(
+              [
+                { days: 7 as const, label: '7 дн' },
+                { days: 30 as const, label: '30 дн' },
+                { days: 90 as const, label: '90 дн' },
+                { days: 365 as const, label: '1 рік' },
+              ]
+            ).map((opt) => (
               <button
                 key={opt.days}
                 type="button"
@@ -250,9 +260,9 @@ export function RateHistoryChart({
                   setRange(opt.days);
                   setHoverIdx(null);
                 }}
-                className={`cursor-pointer rounded-md px-2.5 py-1 font-mono text-[11px] font-semibold transition ${
+                className={`kr-press cursor-pointer rounded-lg px-3 py-1.5 font-mono text-xs font-semibold ${
                   range === opt.days
-                    ? 'bg-kr-accent text-kr-accent-ink'
+                    ? 'bg-kr-primary text-kr-primary-ink shadow-2xs'
                     : 'text-kr-muted hover:text-kr-text'
                 }`}
               >
@@ -263,33 +273,26 @@ export function RateHistoryChart({
         </div>
       </div>
 
-      {/* Smooth Spline Chart */}
+      {/* Smooth Spline Chart (Theme-Adaptive SVG) */}
       {!hasData || !chart ? (
-        <div className="mt-6 border border-dashed border-kr-border bg-kr-bg px-4 py-12 text-center text-xs text-kr-muted">
+        <div className="mt-6 rounded-xl border border-dashed border-kr-border bg-kr-bg px-4 py-12 text-center text-sm text-kr-muted">
           Історія курсу ще накопичується. Зрізи зберігаються автоматично кожні 30 хвилин.
         </div>
       ) : (
-        <div className="mt-4">
+        <div className="mt-5">
           <svg
             viewBox={`0 0 ${W} ${H}`}
-            className="h-[220px] w-full select-none sm:h-[250px]"
+            className="h-[230px] w-full cursor-crosshair select-none sm:h-[260px]"
             role="img"
             aria-label={`Графік динаміки курсу ${currencyCode} ${locationLabel}`}
             onMouseLeave={() => setHoverIdx(null)}
           >
             <defs>
-              <linearGradient id={`sellAreaGrad-${currencyCode}`} x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#EF6C57" stopOpacity="0.22" />
-                <stop offset="70%" stopColor="#EF6C57" stopOpacity="0.05" />
-                <stop offset="100%" stopColor="#EF6C57" stopOpacity="0" />
+              <linearGradient id={`buyAreaGrad-${currencyCode}`} x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="var(--kr-accent)" stopOpacity="0.2" />
+                <stop offset="75%" stopColor="var(--kr-accent)" stopOpacity="0.04" />
+                <stop offset="100%" stopColor="var(--kr-accent)" stopOpacity="0" />
               </linearGradient>
-              <filter id="lineGlow" x="-10%" y="-10%" width="120%" height="120%">
-                <feGaussianBlur stdDeviation="2.2" result="blur" />
-                <feMerge>
-                  <feMergeNode in="blur" />
-                  <feMergeNode in="SourceGraphic" />
-                </feMerge>
-              </filter>
             </defs>
 
             {/* Horizontal dotted grid + right-side Y labels */}
@@ -302,63 +305,82 @@ export function RateHistoryChart({
                     x2={W - PAD.right}
                     y1={py}
                     y2={py}
-                    stroke="#2A322E"
+                    stroke="var(--kr-border)"
                     strokeWidth="1"
-                    strokeDasharray="1 5"
+                    strokeDasharray="3 5"
                   />
                   <text
                     x={W - PAD.right + 8}
                     y={py + 4}
-                    fill="#9FA6A2"
+                    fill="var(--kr-muted)"
                     fontSize="11"
                     fontFamily="var(--font-jetbrains-mono), monospace"
                   >
-                    {formatRate(tick).replace('.', ',')}
+                    {formatRate(tick)}
                   </text>
                 </g>
               );
             })}
 
-            {/* Soft vertical area fill */}
-            <path d={chart.sellArea} fill={`url(#sellAreaGrad-${currencyCode})`} />
+            {/* Soft area fill under Buy curve */}
+            <path d={chart.buyArea} fill={`url(#buyAreaGrad-${currencyCode})`} />
 
             {/* Average dotted line */}
             <path
               d={chart.avgPath}
               fill="none"
-              stroke="#6B7671"
-              strokeWidth="1.25"
-              strokeDasharray="2 4"
+              stroke="var(--kr-muted)"
+              strokeOpacity="0.55"
+              strokeWidth="1.35"
+              strokeDasharray="3 4"
             />
 
-            {/* Buy curve (green) */}
+            {/* Buy curve (emerald) */}
             <path
+              key={`buy-${range}`}
               d={chart.buyPath}
+              pathLength={1}
               fill="none"
-              stroke="#22C55E"
-              strokeWidth="2.2"
+              stroke="var(--kr-accent)"
+              strokeWidth="2.5"
               strokeLinecap="round"
-              filter="url(#lineGlow)"
+              className="kr-chart-line"
             />
 
-            {/* Sell curve (coral-red) */}
+            {/* Sell curve (danger/coral) */}
             <path
+              key={`sell-${range}`}
               d={chart.sellPath}
+              pathLength={1}
               fill="none"
-              stroke="#EF6C57"
-              strokeWidth="2.2"
+              stroke="var(--kr-danger)"
+              strokeWidth="2.5"
               strokeLinecap="round"
-              filter="url(#lineGlow)"
+              className="kr-chart-line"
             />
 
-            {/* End-point live dots */}
+            {/* End-point dots */}
             {(() => {
               const lastSell = chart.sellPts[chart.sellPts.length - 1];
               const lastBuy = chart.buyPts[chart.buyPts.length - 1];
               return (
                 <>
-                  <circle cx={lastSell.x} cy={lastSell.y} r="3.5" fill="#EF6C57" stroke="#0D100F" strokeWidth="1.5" />
-                  <circle cx={lastBuy.x} cy={lastBuy.y} r="3.5" fill="#22C55E" stroke="#0D100F" strokeWidth="1.5" />
+                  <circle
+                    cx={lastSell.x}
+                    cy={lastSell.y}
+                    r="4"
+                    fill="var(--kr-danger)"
+                    stroke="var(--kr-surface)"
+                    strokeWidth="2"
+                  />
+                  <circle
+                    cx={lastBuy.x}
+                    cy={lastBuy.y}
+                    r="4"
+                    fill="var(--kr-accent)"
+                    stroke="var(--kr-surface)"
+                    strokeWidth="2"
+                  />
                 </>
               );
             })()}
@@ -371,25 +393,26 @@ export function RateHistoryChart({
                   x2={chart.sellPts[hoverIdx].x}
                   y1={PAD.top}
                   y2={chart.baseLineY}
-                  stroke="#9FA6A2"
-                  strokeOpacity="0.45"
+                  stroke="var(--kr-text)"
+                  strokeOpacity="0.28"
+                  strokeWidth="1.2"
                   strokeDasharray="3 3"
                 />
                 <circle
                   cx={chart.sellPts[hoverIdx].x}
                   cy={chart.sellPts[hoverIdx].y}
-                  r="4.5"
-                  fill="#EF6C57"
-                  stroke="#F4F5F3"
-                  strokeWidth="1.5"
+                  r="5.5"
+                  fill="var(--kr-danger)"
+                  stroke="var(--kr-surface)"
+                  strokeWidth="2"
                 />
                 <circle
                   cx={chart.buyPts[hoverIdx].x}
                   cy={chart.buyPts[hoverIdx].y}
-                  r="4.5"
-                  fill="#22C55E"
-                  stroke="#F4F5F3"
-                  strokeWidth="1.5"
+                  r="5.5"
+                  fill="var(--kr-accent)"
+                  stroke="var(--kr-surface)"
+                  strokeWidth="2"
                 />
               </g>
             )}
@@ -401,8 +424,8 @@ export function RateHistoryChart({
                 x={chart.sellPts[i].x}
                 y={H - 8}
                 textAnchor={i === 0 ? 'start' : i === data.length - 1 ? 'end' : 'middle'}
-                fill="#9FA6A2"
-                fontSize="10"
+                fill="var(--kr-muted)"
+                fontSize="11"
                 fontFamily="var(--font-jetbrains-mono), monospace"
               >
                 {formatShortDateUk(data[i].capturedAt)}
@@ -415,7 +438,10 @@ export function RateHistoryChart({
               const prevX = i > 0 ? chart.sellPts[i - 1].x : PAD.left;
               const nextX = i < data.length - 1 ? chart.sellPts[i + 1].x : W - PAD.right;
               const bandX = i === 0 ? PAD.left : (prevX + currX) / 2;
-              const bandW = Math.max(4, (i === data.length - 1 ? W - PAD.right : (currX + nextX) / 2) - bandX);
+              const bandW = Math.max(
+                4,
+                (i === data.length - 1 ? W - PAD.right : (currX + nextX) / 2) - bandX
+              );
               return (
                 <rect
                   key={i}
@@ -432,18 +458,23 @@ export function RateHistoryChart({
           </svg>
 
           {/* Compact Legend */}
-          <div className="mt-2 flex flex-wrap items-center gap-5 border-t border-kr-border pt-3 font-mono text-[11px] text-kr-muted">
-            <span className="inline-flex items-center gap-2">
-              <span className="h-0.5 w-4 bg-[#EF6C57]" />
-              Найкращий продаж
-            </span>
-            <span className="inline-flex items-center gap-2">
-              <span className="h-0.5 w-4 bg-[#22C55E]" />
-              Найкраща купівля
-            </span>
-            <span className="inline-flex items-center gap-2">
-              <span className="h-0.5 w-4 border-t border-dashed border-kr-muted" />
-              Середній ринок
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-4 border-t border-kr-border pt-3.5 text-xs text-kr-muted">
+            <div className="flex flex-wrap items-center gap-5 font-medium">
+              <span className="inline-flex items-center gap-2">
+                <span className="h-1 w-4 rounded-full bg-kr-danger" />
+                Найкращий продаж
+              </span>
+              <span className="inline-flex items-center gap-2">
+                <span className="h-1 w-4 rounded-full bg-kr-accent" />
+                Найкраща купівля
+              </span>
+              <span className="inline-flex items-center gap-2">
+                <span className="h-0.5 w-4 border-t-2 border-dashed border-kr-muted" />
+                Середній ринок
+              </span>
+            </div>
+            <span className="text-[11px] text-kr-muted">
+              Наведіть курсор на графік для перегляду точного часу
             </span>
           </div>
         </div>

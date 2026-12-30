@@ -180,12 +180,12 @@ export default async function BorderExchangePage({
  <span className="font-semibold text-kr-text">Обмін валют перед кордоном</span>
  </nav>
 
- <header className="rounded-md bg-kr-surface p-7 text-kr-text sm:p-10">
- <div className="inline-flex items-center gap-2 rounded-full border border-kr-accent/40 bg-kr-accent/10 px-3 py-1 font-mono text-[11px] font-semibold uppercase tracking-wider text-kr-accent">
+ <header className="kr-card rounded-2xl p-7 text-kr-text sm:p-10">
+ <div className="inline-flex items-center gap-2 rounded-full border border-kr-accent/30 bg-kr-accent-soft px-3.5 py-1 font-mono text-xs font-semibold uppercase tracking-wider text-kr-accent">
  <Compass className="h-3.5 w-3.5" />
  Шегині • Краківець • Ягодин • Ужгород • Порубне
  </div>
- <h1 className="mt-4 text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
+ <h1 className="mt-4 text-3xl font-bold tracking-tight text-kr-text sm:text-4xl">
  Курс злотого (PLN) та євро (EUR) перед кордоном
  </h1>
  <p className="mt-3 max-w-2xl text-sm leading-relaxed text-kr-muted">

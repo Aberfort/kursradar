@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
-import { Search, X } from 'lucide-react';
+import { Search, X, Zap } from 'lucide-react';
 import type { CityMarketSummary } from '@/lib/data/city-summaries';
 import type { CurrencyDTO } from '@/lib/data/repository';
 import { formatRate } from '@/lib/utils';
@@ -71,48 +71,55 @@ export function CityMatrixSection({
       ? Math.max(0, filteredAndSorted.length - initialLimit)
       : 0;
 
+    const globalBestUsdSell = useMemo(() => {
+      const sells = summaries
+        .map((s) => s.bestUsdSell)
+        .filter((v): v is number => v != null);
+      return sells.length > 0 ? Math.min(...sells) : null;
+    }, [summaries]);
+
   return (
     <section>
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="font-mono text-[11px] uppercase tracking-wider text-kr-muted">
+          <p className="text-xs font-semibold uppercase tracking-wider text-kr-muted">
             {eyebrow}
           </p>
-          <h2 className="mt-1 text-xl font-bold tracking-tight text-kr-text sm:text-2xl">
+          <h2 className="mt-1 text-2xl font-bold tracking-tight text-kr-text">
             {heading}
           </h2>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="relative w-full sm:w-56">
-            <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-kr-muted" />
+        <div className="flex flex-wrap items-center gap-2.5">
+          <div className="relative w-full sm:w-60">
+            <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-kr-muted" />
             <input
               type="text"
               aria-label="Фільтр міст"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Фільтр міст..."
-              className="w-full rounded-md border border-kr-border bg-kr-surface py-1.5 pr-8 pl-8 text-xs text-kr-text outline-none placeholder:text-kr-muted focus:border-kr-accent"
+              className="w-full rounded-xl border border-kr-border bg-kr-surface py-2 pr-9 pl-10 text-sm text-kr-text outline-none transition placeholder:text-kr-muted focus:border-kr-accent"
             />
             {query && (
               <button
                 type="button"
                 onClick={() => setQuery('')}
                 aria-label="Очистити фільтр"
-                className="absolute top-1/2 right-2.5 -translate-y-1/2 cursor-pointer text-kr-muted hover:text-kr-text"
+                className="absolute top-1/2 right-3 -translate-y-1/2 cursor-pointer text-kr-muted hover:text-kr-text"
               >
-                <X className="h-3.5 w-3.5" />
+                <X className="h-4 w-4" />
               </button>
             )}
           </div>
 
           {currencies.length > 0 && (
-            <div className="hidden flex-wrap gap-1 lg:flex">
+            <div className="hidden flex-wrap gap-1.5 lg:flex">
               {currencies.map((c) => (
                 <Link
                   key={c.code}
                   href={`/kyiv/${c.code.toLowerCase()}`}
-                  className="rounded-md border border-kr-border bg-kr-surface px-2.5 py-1.5 font-mono text-xs font-semibold text-kr-text transition hover:border-kr-accent hover:text-kr-accent"
+                  className="rounded-xl border border-kr-border bg-kr-surface px-3 py-2 font-mono text-xs font-semibold text-kr-text transition hover:border-kr-accent hover:text-kr-accent"
                 >
                   {c.code}
                 </Link>
@@ -123,7 +130,7 @@ export function CityMatrixSection({
       </div>
 
       {showSortControls && (
-        <div className="mt-4 flex flex-wrap items-center gap-1.5">
+        <div className="mt-4 flex flex-wrap items-center gap-2">
           {(
             [
               { id: 'branches', label: 'За кількістю кас' },
@@ -136,9 +143,9 @@ export function CityMatrixSection({
               key={opt.id}
               type="button"
               onClick={() => setSortMode(opt.id)}
-              className={`cursor-pointer rounded-md border px-3 py-1 text-xs font-semibold transition ${
+              className={`cursor-pointer rounded-xl border px-3.5 py-1.5 text-sm font-semibold transition ${
                 sortMode === opt.id
-                  ? 'border-kr-accent bg-kr-accent text-kr-accent-ink'
+                  ? 'border-kr-primary bg-kr-primary text-kr-primary-ink'
                   : 'border-kr-border bg-kr-surface text-kr-muted hover:text-kr-text'
               }`}
             >
@@ -149,106 +156,143 @@ export function CityMatrixSection({
       )}
 
       {visible.length === 0 ? (
-        <div className="mt-5 border border-kr-border bg-kr-surface px-6 py-10 text-center">
-          <p className="text-sm font-semibold text-kr-text">
+        <div className="kr-card mt-6 rounded-2xl px-6 py-12 text-center">
+          <p className="text-base font-semibold text-kr-text">
             За запитом «{query}» міст не знайдено
           </p>
-          <p className="mt-1 text-xs text-kr-muted">
+          <p className="mt-1.5 text-sm text-kr-muted">
             Очистіть фільтр, щоб побачити всі {summaries.length} міст.
           </p>
         </div>
       ) : (
-        /* Відкрита швейцарська таблиця замість 3 карток у ряд */
-        <div className="mt-5 overflow-x-auto border-t border-kr-border">
-          <table className="w-full min-w-[680px] text-left text-sm">
-            <thead>
-              <tr className="border-b border-kr-border font-mono text-[11px] uppercase tracking-wider text-kr-muted">
-                <th className="py-3 pr-4">Місто</th>
-                <th className="px-3 py-3 text-right">USD купівля</th>
-                <th className="px-3 py-3 text-right">USD продаж</th>
-                <th className="px-3 py-3 text-right">Опт USD</th>
-                <th className="px-3 py-3 text-right">EUR продаж</th>
-                <th className="px-3 py-3 text-right">PLN продаж</th>
-                <th className="px-3 py-3 text-right">Спред</th>
-                <th className="py-3 pl-3 text-right">Каси</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-kr-border">
-              {visible.map(
-                ({
-                  city,
-                  bestUsdBuy,
-                  bestUsdSell,
-                  bestUsdWholesaleSell,
-                  bestEurSell,
-                  bestPlnSell,
-                  spread,
-                }) => (
-                  <tr
-                    key={city.slug}
-                    className="group transition hover:bg-kr-surface-hover"
-                  >
-                    <td className="py-3.5 pr-4">
-                      <Link
-                        href={`/${city.slug}/usd`}
-                        className="font-bold text-kr-text group-hover:text-kr-accent"
-                      >
-                        {city.nameUk}
-                      </Link>
-                      <span className="ml-2 font-mono text-[11px] tabular-nums text-kr-muted">
-                        {city.branchCount} т.
-                      </span>
-                    </td>
-                    <td className="px-3 py-3.5 text-right font-mono font-semibold tabular-nums text-kr-text">
-                      {bestUsdBuy ? formatRate(bestUsdBuy) : '—'}
-                    </td>
-                    <td className="px-3 py-3.5 text-right font-mono font-bold tabular-nums text-kr-accent">
-                      {bestUsdSell ? formatRate(bestUsdSell) : '—'}
-                    </td>
-                    <td className="px-3 py-3.5 text-right font-mono tabular-nums text-kr-muted">
-                      {bestUsdWholesaleSell ? formatRate(bestUsdWholesaleSell) : '—'}
-                    </td>
-                    <td className="px-3 py-3.5 text-right font-mono tabular-nums text-kr-text">
-                      <Link href={`/${city.slug}/eur`} className="hover:text-kr-accent">
-                        {bestEurSell ? formatRate(bestEurSell) : '—'}
-                      </Link>
-                    </td>
-                    <td className="px-3 py-3.5 text-right font-mono tabular-nums text-kr-muted">
-                      <Link href={`/${city.slug}/pln`} className="hover:text-kr-accent">
-                        {bestPlnSell ? formatRate(bestPlnSell) : '—'}
-                      </Link>
-                    </td>
-                    <td className="px-3 py-3.5 text-right font-mono text-xs tabular-nums text-kr-muted">
-                      {spread != null ? `${spread.toFixed(2)} ₴` : '—'}
-                    </td>
-                    <td className="py-3.5 pl-3 text-right">
-                      <Link
-                        href={`/${city.slug}/usd`}
-                        className="font-mono text-xs font-semibold text-kr-accent hover:underline"
-                      >
-                        Відкрити →
-                      </Link>
-                    </td>
-                  </tr>
-                )
-              )}
-            </tbody>
-          </table>
+        <div className="kr-card mt-6 overflow-hidden rounded-2xl">
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[700px] text-left">
+              <thead>
+                <tr className="border-b border-kr-border bg-kr-surface-muted/60 text-xs font-semibold uppercase tracking-wider text-kr-muted">
+                  <th className="py-3.5 pr-4 pl-5">Місто</th>
+                  <th className="px-3 py-3.5 text-right">USD купівля</th>
+                  <th className="px-3 py-3.5 text-right">USD продаж</th>
+                  <th className="px-3 py-3.5 text-right">Опт USD</th>
+                  <th className="px-3 py-3.5 text-right">EUR продаж</th>
+                  <th className="px-3 py-3.5 text-right">PLN продаж</th>
+                  <th className="px-3 py-3.5 text-right">Спред</th>
+                  <th className="py-3.5 pr-5 pl-3 text-right">Каси</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-kr-border">
+                {visible.map(
+                  ({
+                    city,
+                    bestUsdBuy,
+                    bestUsdSell,
+                    bestUsdWholesaleSell,
+                    bestEurSell,
+                    bestPlnSell,
+                    spread,
+                  }) => (
+                    <tr
+                      key={city.slug}
+                      className="group transition hover:bg-kr-surface-hover"
+                    >
+                      <td className="py-4 pr-4 pl-5">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Link
+                            href={`/${city.slug}/usd`}
+                            className="text-base font-bold text-kr-text transition-colors group-hover:text-kr-accent"
+                          >
+                            {city.nameUk}
+                          </Link>
+                          <span className="rounded-full bg-kr-surface-muted px-2 py-0.5 font-mono text-xs tabular-nums text-kr-muted">
+                            {city.branchCount} т.
+                          </span>
+                          {summaries.find((s) => s.city.slug === city.slug)?.generatorCount ? (
+                            <span
+                              title="Відділення з генератором"
+                              className="inline-flex items-center gap-0.5 rounded-full bg-kr-surface-muted px-2 py-0.5 font-mono text-[11px] font-semibold text-kr-muted"
+                            >
+                              <Zap className="h-3 w-3 text-amber-500" />
+                              {summaries.find((s) => s.city.slug === city.slug)?.generatorCount}
+                            </span>
+                          ) : null}
+                        </div>
+                      </td>
+                      <td className="px-3 py-4 text-right font-mono text-base font-semibold tabular-nums text-kr-text">
+                        {bestUsdBuy ? formatRate(bestUsdBuy) : '—'}
+                      </td>
+                      <td className="px-3 py-4 text-right">
+                        <span
+                          className={`inline-flex items-center gap-1.5 font-mono text-base font-bold tabular-nums ${
+                            globalBestUsdSell != null && bestUsdSell === globalBestUsdSell
+                              ? 'rounded-lg bg-kr-accent-soft px-2.5 py-1 text-kr-accent'
+                              : 'text-kr-accent'
+                          }`}
+                        >
+                          {bestUsdSell ? formatRate(bestUsdSell) : '—'}
+                        </span>
+                      </td>
+                      <td className="px-3 py-4 text-right font-mono text-sm tabular-nums text-kr-muted">
+                        {bestUsdWholesaleSell ? formatRate(bestUsdWholesaleSell) : '—'}
+                      </td>
+                      <td className="px-3 py-4 text-right font-mono text-base tabular-nums text-kr-text">
+                        <Link href={`/${city.slug}/eur`} className="hover:text-kr-accent">
+                          {bestEurSell ? formatRate(bestEurSell) : '—'}
+                        </Link>
+                      </td>
+                      <td className="px-3 py-4 text-right font-mono text-sm tabular-nums text-kr-muted">
+                        <Link href={`/${city.slug}/pln`} className="hover:text-kr-accent">
+                          {bestPlnSell ? formatRate(bestPlnSell) : '—'}
+                        </Link>
+                      </td>
+                      <td className="px-3 py-4 text-right">
+                        {spread != null ? (
+                          <div className="inline-flex flex-col items-end gap-1">
+                            <span className="font-mono text-sm tabular-nums text-kr-muted">
+                              {spread.toFixed(2)} ₴
+                            </span>
+                            <span className="h-1 w-12 overflow-hidden rounded-full bg-kr-surface-muted">
+                              <span
+                                style={{
+                                  width: `${Math.max(18, Math.min(100, 100 - spread * 90))}%`,
+                                }}
+                                className="block h-full rounded-full bg-kr-accent"
+                              />
+                            </span>
+                          </div>
+                        ) : (
+                          <span className="font-mono text-sm text-kr-muted">—</span>
+                        )}
+                      </td>
+                      <td className="py-4 pr-5 pl-3 text-right">
+                        <Link
+                          href={`/${city.slug}/usd`}
+                          className="kr-press inline-flex items-center gap-1 rounded-xl bg-kr-surface-muted px-3 py-1.5 text-xs font-semibold text-kr-text group-hover:bg-kr-primary group-hover:text-kr-primary-ink"
+                        >
+                          <span>Відкрити</span>
+                          <span className="transition-transform duration-200 group-hover:translate-x-0.5">→</span>
+                        </Link>
+                      </td>
+                    </tr>
+                  )
+                )}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
 
       {hiddenCount > 0 && (
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
           <button
             type="button"
             onClick={() => setExpanded((v) => !v)}
-            className="cursor-pointer rounded-md border border-kr-border bg-kr-surface px-4 py-2 font-mono text-xs font-semibold text-kr-text transition hover:border-kr-accent hover:text-kr-accent"
+            className="cursor-pointer rounded-xl border border-kr-border bg-kr-surface px-4 py-2.5 text-sm font-semibold text-kr-text transition hover:border-kr-accent hover:text-kr-accent"
           >
             {expanded ? 'Згорнути список' : `Показати ще ${hiddenCount} міст`}
           </button>
           <Link
             href="/cities"
-            className="font-mono text-xs font-semibold text-kr-accent underline-offset-4 hover:underline"
+            className="text-sm font-semibold text-kr-accent underline-offset-4 hover:underline"
           >
             Усі {summaries.length} міст →
           </Link>

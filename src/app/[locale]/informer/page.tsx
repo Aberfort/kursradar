@@ -52,17 +52,13 @@ export default async function InformerPage({
  <span className="font-semibold text-kr-text">Інформер курсів</span>
  </nav>
 
- <section className="relative overflow-hidden rounded-md border border-kr-border bg-kr-surface px-6 py-9 text-kr-text sm:px-10">
- <div
- aria-hidden="true"
- className="pointer-events-none absolute -top-24 -right-24 h-72 w-72 rounded-full bg-kr-accent/10 blur-3xl"
- />
+ <section className="kr-card relative overflow-hidden rounded-2xl px-6 py-9 text-kr-text sm:px-10">
  <div className="relative max-w-3xl">
- <span className="inline-flex items-center gap-2 rounded-full border border-kr-accent/40 bg-kr-accent/10 px-3.5 py-1 text-xs font-semibold text-kr-accent">
+ <span className="inline-flex items-center gap-2 rounded-full border border-kr-accent/30 bg-kr-accent-soft px-3.5 py-1 text-xs font-semibold text-kr-accent">
  <Code2 className="h-3.5 w-3.5" />
  Безкоштовний віджет
  </span>
- <h1 className="mt-4 text-3xl font-extrabold leading-tight tracking-tight text-white sm:text-4xl">
+ <h1 className="mt-4 text-3xl font-bold leading-tight tracking-tight text-kr-text sm:text-4xl">
  Інформер готівкових курсів валют{' '}
  <span className="text-kr-accent">для вашого сайту</span>
  </h1>
@@ -77,13 +73,13 @@ export default async function InformerPage({
  <InformerBuilder cities={cities} siteUrl={siteUrl} />
 
  {/* Partner Barter Offer */}
- <section className="rounded-md border border-kr-accent/40 bg-kr-surface p-6 text-kr-text sm:p-8">
+ <section className="kr-card rounded-2xl border-kr-accent/35 p-6 text-kr-text sm:p-8">
  <div className="flex flex-wrap items-center justify-between gap-6">
  <div className="max-w-2xl">
- <span className="font-mono text-[11px] font-bold uppercase tracking-widest text-kr-accent">
+ <span className="font-mono text-xs font-semibold uppercase tracking-wider text-kr-accent">
  Партнерська програма за розміщення віджета
  </span>
- <h2 className="mt-1.5 text-xl font-extrabold text-white sm:text-2xl">
+ <h2 className="mt-1.5 text-xl font-bold text-kr-text sm:text-2xl">
  Безкоштовний статус «Партнер» на 3 місяці для вашого обмінника
  </h2>
  <p className="mt-2 text-sm leading-relaxed text-kr-muted">
@@ -95,7 +91,7 @@ export default async function InformerPage({
  </div>
  <a
  href="mailto:kursradar.ua@gmail.com?subject=%D0%92%D1%81%D1%82%D0%B0%D0%BD%D0%BE%D0%B2%D0%B8%D0%BB%D0%B8%20%D1%96%D0%BD%D1%84%D0%BE%D1%80%D0%BC%D0%B5%D1%80%20%D0%9A%D1%83%D1%80%D1%81%D0%A0%D0%B0%D0%B4%D0%B0%D1%80%20%E2%80%94%20%D0%BF%D1%96%D0%B4%D0%BA%D0%BB%D1%8E%D1%87%D0%B5%D0%BD%D0%BD%D1%8F%20%D0%BF%D0%B0%D1%80%D1%82%D0%BD%D0%B5%D1%80%D0%B0"
- className="inline-flex shrink-0 items-center gap-2 rounded-md bg-kr-accent px-5 py-3 text-xs font-extrabold text-kr-text transition hover:opacity-90"
+ className="kr-press inline-flex shrink-0 items-center gap-2 rounded-xl bg-kr-primary px-5 py-3 text-sm font-semibold text-kr-primary-ink hover:opacity-90"
  >
  Надіслати посилання на перевірку →
  </a>
