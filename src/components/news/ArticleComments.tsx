@@ -49,7 +49,7 @@ export function ArticleComments({ articleId, initialComments }: ArticleCommentsP
  }
 
  return (
- <section className="rounded-md border border-kr-border bg-kr-surface p-6 sm:p-8">
+ <section className="kr-card rounded-2xl p-6 sm:p-8">
  <div className="flex items-center gap-2">
  <MessageSquare className="h-5 w-5 text-kr-accent" />
  <h2 className="text-lg font-extrabold tracking-tight text-kr-text">

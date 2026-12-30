@@ -66,7 +66,7 @@ export default async function ConverterIndexPage({
  />
 
  {/* SEO Links to dedicated pair pages */}
- <section className="rounded-md border border-kr-border bg-kr-surface p-6">
+ <section className="kr-card rounded-2xl p-6">
  <h2 className="text-sm font-extrabold uppercase tracking-wider text-kr-muted">
  Популярні напрямки конвертації
  </h2>

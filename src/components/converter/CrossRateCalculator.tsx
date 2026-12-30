@@ -96,7 +96,7 @@ export function CrossRateCalculator({ cities, nbuRates }: CrossRateCalculatorPro
  return (
  <div className="space-y-8">
  {/* Interactive Cross-Converter Card */}
- <section className="rounded-md border border-kr-border bg-kr-surface p-6 sm:p-8">
+ <section className="kr-card rounded-2xl p-6 sm:p-8">
  <div className="flex flex-wrap items-center justify-between gap-3">
  <div>
  <p className="font-mono text-[11px] font-semibold uppercase tracking-widest text-kr-accent">
@@ -302,7 +302,7 @@ export function CrossRateCalculator({ cities, nbuRates }: CrossRateCalculatorPro
  </section>
 
  {/* Popular Cross-Rates Table for Selected City */}
- <section className="rounded-md border border-kr-border bg-kr-surface p-6 sm:p-8">
+ <section className="kr-card rounded-2xl p-6 sm:p-8">
  <div className="flex flex-wrap items-center justify-between gap-2">
  <div className="flex items-center gap-2">
  <Scale className="h-5 w-5 text-kr-accent" />
@@ -379,7 +379,7 @@ export function CrossRateCalculator({ cities, nbuRates }: CrossRateCalculatorPro
  </section>
 
  {/* City quick links */}
- <section className="rounded-md border border-kr-border bg-kr-surface p-6">
+ <section className="kr-card rounded-2xl p-6">
  <div className="flex items-center gap-2 text-sm font-extrabold text-kr-text">
  <Building2 className="h-4 w-4 text-kr-accent" />
  Живі таблиці обмінників по містах

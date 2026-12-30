@@ -74,7 +74,7 @@ export function NewsDirectoryClient({ articles }: { articles: ArticleDTO[] }) {
  <Link
  key={article.id}
  href={`/news/${article.slug}`}
- className="group flex flex-col justify-between overflow-hidden rounded-md border border-kr-border bg-kr-surface transition duration-200 hover:-translate-y-0.5 hover:border-kr-accent hover:shadow-[0_12px_30px_rgba(14,26,22,0.08)]"
+ className="kr-card-interactive group flex flex-col justify-between overflow-hidden rounded-2xl"
  >
  <div>
  {article.imageUrl && (

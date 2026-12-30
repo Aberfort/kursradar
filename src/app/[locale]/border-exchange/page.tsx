@@ -221,7 +221,7 @@ export default async function BorderExchangePage({
  {hubRows.map((hub) => (
  <article
  key={hub.citySlug}
- className="rounded-md border border-kr-border bg-kr-surface p-6 "
+ className="kr-card rounded-2xl p-6"
  >
  <div className="flex flex-wrap items-start justify-between gap-4 border-b border-kr-border pb-4">
  <div>
@@ -249,7 +249,7 @@ export default async function BorderExchangePage({
 
  <div className="mt-4 grid gap-4 md:grid-cols-2">
  {/* PLN Box */}
- <div className="rounded-md border border-kr-border bg-kr-surface p-4">
+ <div className="kr-card rounded-2xl p-4">
  <div className="flex items-center justify-between">
  <span className="font-mono text-xs font-extrabold uppercase text-kr-text">
  Польський злотий (PLN)
@@ -287,7 +287,7 @@ export default async function BorderExchangePage({
  </div>
 
  {/* EUR Box */}
- <div className="rounded-md border border-kr-border bg-kr-surface p-4">
+ <div className="kr-card rounded-2xl p-4">
  <div className="flex items-center justify-between">
  <span className="font-mono text-xs font-extrabold uppercase text-kr-text">
  Євро (EUR)
@@ -330,7 +330,7 @@ export default async function BorderExchangePage({
 
  {/* Practical border tips */}
  <section className="mt-10 grid gap-4 md:grid-cols-2">
- <div className="rounded-md border border-kr-border bg-kr-surface p-6">
+ <div className="kr-card rounded-2xl p-6">
  <Wallet className="h-5 w-5 text-kr-accent" />
  <h2 className="mt-3 text-base font-extrabold text-kr-text">
  Чому вигідніше міняти до КПП?
@@ -341,7 +341,7 @@ export default async function BorderExchangePage({
  зазвичай складає 1–1.5%. Для сум від 1 000 EUR/USD запитуйте оптовий курс.
  </p>
  </div>
- <div className="rounded-md border border-kr-border bg-kr-surface p-6">
+ <div className="kr-card rounded-2xl p-6">
  <ShieldCheck className="h-5 w-5 text-kr-accent" />
  <h2 className="mt-3 text-base font-extrabold text-kr-text">
  Митний ліміт без декларування

@@ -78,7 +78,7 @@ export function PwaRegistrar() {
   }
 
   return (
-    <div className="fixed right-4 bottom-4 z-50 flex items-center gap-2 rounded-md border border-kr-border bg-kr-surface px-4 py-2.5 text-xs text-kr-text">
+    <div className="kr-card fixed right-4 bottom-4 z-50 flex items-center gap-2 rounded-2xl px-4 py-2.5 text-xs text-kr-text">
       <button
         type="button"
         onClick={handleInstall}

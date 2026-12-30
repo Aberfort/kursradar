@@ -84,7 +84,7 @@ export function BranchDetailActions({
         target="_blank"
         rel="noopener noreferrer"
         onClick={() => trackBranchEvent(branchId, 'open_route', citySlug)}
-        className="inline-flex items-center gap-2 rounded-md border border-kr-border bg-kr-surface px-4 py-2.5 text-sm font-bold text-kr-text transition hover:border-kr-border"
+        className="kr-press inline-flex items-center gap-2 rounded-xl border border-kr-border bg-kr-bg px-4 py-2.5 text-sm font-semibold text-kr-text hover:border-kr-accent hover:text-kr-accent"
       >
         Apple Maps
       </a>
@@ -101,7 +101,7 @@ export function BranchDetailActions({
       <button
         type="button"
         onClick={handleCopyAddress}
-        className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-kr-border bg-kr-surface px-3.5 py-2.5 text-xs font-bold text-kr-muted transition hover:border-kr-border hover:text-kr-text"
+        className="kr-press inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-kr-border bg-kr-bg px-3.5 py-2.5 text-xs font-semibold text-kr-muted hover:border-kr-accent hover:text-kr-text"
       >
         {copied ? (
           <>
@@ -120,7 +120,7 @@ export function BranchDetailActions({
           href={telegramShareUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex items-center gap-1.5 rounded-md border border-kr-border bg-kr-surface px-3.5 py-2.5 text-xs font-bold text-kr-accent transition hover:border-kr-border"
+          className="kr-press inline-flex items-center gap-1.5 rounded-xl border border-kr-accent/35 bg-kr-accent-soft px-3.5 py-2.5 text-xs font-semibold text-kr-accent hover:border-kr-accent"
         >
           <Send className="h-3.5 w-3.5" />
           У Telegram
@@ -129,7 +129,7 @@ export function BranchDetailActions({
       <button
         type="button"
         onClick={handleShare}
-        className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-kr-border bg-kr-surface px-3.5 py-2.5 text-xs font-bold text-kr-muted transition hover:border-kr-border hover:text-kr-text"
+        className="kr-press inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-kr-border bg-kr-bg px-3.5 py-2.5 text-xs font-semibold text-kr-muted hover:border-kr-accent hover:text-kr-text"
       >
         {sharedCopied ? (
           <>

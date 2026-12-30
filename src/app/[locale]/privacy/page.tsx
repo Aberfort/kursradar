@@ -19,7 +19,7 @@ export default async function PrivacyPage({
  const { locale } = await params;
  setRequestLocale(locale);
  return (
- <article className="mx-auto max-w-3xl space-y-6 rounded-md border border-kr-border bg-kr-surface p-6 sm:p-8">
+ <article className="kr-card mx-auto max-w-3xl space-y-6 rounded-2xl p-6 sm:p-8">
  <div>
  <h1 className="text-2xl font-extrabold text-kr-text">
  Політика конфіденційності (Privacy Policy)

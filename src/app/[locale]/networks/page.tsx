@@ -91,12 +91,12 @@ export default async function NetworksDirectoryPage({
         <span className="font-semibold text-kr-text">Мережі обмінників</span>
       </nav>
 
-      <header className="border-b border-kr-border pb-7">
-        <div className="inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-wider text-kr-accent">
+      <header className="kr-card rounded-2xl p-6 sm:p-8">
+        <div className="inline-flex items-center gap-1.5 rounded-full bg-kr-accent-soft px-3 py-1 text-xs font-semibold text-kr-accent">
           <Building2 className="h-3.5 w-3.5" />
           {networks.length} мереж • {totalBranches} активних відділень
         </div>
-        <h1 className="mt-2 text-2xl font-extrabold tracking-tight text-kr-text sm:text-4xl">
+        <h1 className="mt-3 text-3xl font-bold tracking-tight text-kr-text sm:text-4xl">
           Мережі обмінників валют в Україні
         </h1>
         <p className="mt-3 max-w-3xl text-sm leading-relaxed text-kr-muted sm:text-base">
@@ -112,15 +112,15 @@ export default async function NetworksDirectoryPage({
             <Link
               key={net.slug}
               href={`/network/${net.slug}`}
-              className="group flex flex-col justify-between rounded-md border border-kr-border bg-kr-surface p-5 transition hover:border-kr-accent hover:bg-kr-surface-hover"
+              className="kr-card-interactive group flex flex-col justify-between rounded-2xl p-5"
             >
               <div>
                 <div className="flex items-start justify-between gap-2">
-                  <h2 className="text-base font-extrabold text-kr-text group-hover:text-kr-accent">
+                  <h2 className="text-base font-bold text-kr-text transition-colors group-hover:text-kr-accent">
                     {net.name}
                   </h2>
                   {net.nbuRegistryVerified && (
-                    <span className="inline-flex shrink-0 items-center gap-1 rounded-md border border-kr-accent/35 bg-kr-accent/10 px-2 py-0.5 font-mono text-[10px] font-semibold text-kr-accent">
+                    <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-kr-accent-soft px-2.5 py-0.5 font-mono text-[11px] font-semibold text-kr-accent">
                       <ShieldCheck className="h-3 w-3" />
                       ПОВ НБУ
                     </span>
@@ -148,29 +148,36 @@ export default async function NetworksDirectoryPage({
                 </div>
               </div>
 
-              <div className="mt-5 flex items-center justify-between border-t border-kr-border pt-3 text-xs">
+              <div className="mt-5 flex items-center justify-between border-t border-kr-border pt-3.5 text-xs">
                 <span className="font-semibold text-kr-accent group-hover:underline">
                   Курси та адреси
                 </span>
-                <ArrowRight className="h-3.5 w-3.5 text-kr-muted transition group-hover:translate-x-0.5 group-hover:text-kr-accent" />
+                <ArrowRight className="h-4 w-4 text-kr-muted transition-transform duration-200 group-hover:translate-x-1 group-hover:text-kr-accent" />
               </div>
             </Link>
           ))}
         </div>
       </section>
 
-      <section className="rounded-md border border-kr-border bg-kr-surface p-6">
-        <h2 className="text-lg font-bold text-kr-text">
+      <section className="kr-card rounded-2xl p-6 sm:p-7">
+        <h2 className="text-xl font-bold text-kr-text">
           Часті питання про мережі обміну валют
         </h2>
-        <div className="mt-4 divide-y divide-kr-border">
+        <div className="mt-4 space-y-2.5">
           {FAQ_ITEMS.map((item) => (
-            <details key={item.q} className="group py-3.5">
+            <details
+              key={item.q}
+              className="group rounded-xl border border-kr-border bg-kr-bg/60 px-4 py-3.5 transition open:border-kr-accent/40 open:bg-kr-surface"
+            >
               <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-sm font-semibold text-kr-text hover:text-kr-accent">
                 <span>{item.q}</span>
-                <span className="text-kr-muted transition group-open:rotate-45">+</span>
+                <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-kr-surface-muted font-mono text-sm text-kr-muted transition-transform duration-200 group-open:rotate-45 group-open:bg-kr-accent-soft group-open:text-kr-accent">
+                  +
+                </span>
               </summary>
-              <p className="mt-2.5 text-sm leading-relaxed text-kr-muted">{item.a}</p>
+              <p className="mt-2.5 border-t border-kr-border/70 pt-2.5 text-sm leading-relaxed text-kr-muted">
+                {item.a}
+              </p>
             </details>
           ))}
         </div>

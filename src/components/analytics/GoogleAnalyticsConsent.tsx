@@ -129,7 +129,7 @@ export function GoogleAnalyticsConsent({ gaId }: { gaId?: string }) {
     <aside
       role="dialog"
       aria-label="Налаштування cookies та аналітики"
-      className="fixed right-4 bottom-4 left-4 z-50 mx-auto max-w-md rounded-md border border-kr-border bg-kr-surface p-4 text-kr-text sm:left-auto sm:mx-0"
+      className="kr-card fixed right-4 bottom-4 left-4 z-50 mx-auto max-w-md rounded-2xl p-4 text-kr-text sm:left-auto sm:mx-0"
     >
       <p className="font-mono text-[11px] font-semibold uppercase tracking-wider text-kr-accent">
         Cookies та аналітика

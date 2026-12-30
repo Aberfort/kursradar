@@ -131,7 +131,7 @@ export default async function OldDollarsPage({
 
  {/* NBU Rules Summary */}
  <section className="mt-8 grid gap-4 md:grid-cols-3">
- <div className="rounded-md border border-kr-border bg-kr-surface p-5">
+ <div className="kr-card rounded-2xl p-5">
  <ShieldCheck className="h-5 w-5 text-kr-accent" />
  <h2 className="mt-3 text-sm font-extrabold text-kr-text">
  Рік випуску не обмежує обмін
@@ -141,7 +141,7 @@ export default async function OldDollarsPage({
  без ознак значного зношення підлягають обміну на загальних умовах.
  </p>
  </div>
- <div className="rounded-md border border-kr-border bg-kr-surface p-5">
+ <div className="kr-card rounded-2xl p-5">
  <CheckCircle2 className="h-5 w-5 text-kr-accent" />
  <h2 className="mt-3 text-sm font-extrabold text-kr-text">
  Незначні потертості — норма
@@ -151,7 +151,7 @@ export default async function OldDollarsPage({
  відмови або відправки купюри на інкасо.
  </p>
  </div>
- <div className="rounded-md border border-kr-border bg-kr-surface p-5">
+ <div className="kr-card rounded-2xl p-5">
  <Info className="h-5 w-5 text-kr-accent" />
  <h2 className="mt-3 text-sm font-extrabold text-kr-text">
  Коли потрібне інкасо
@@ -164,7 +164,7 @@ export default async function OldDollarsPage({
  </section>
 
  {/* Series by Year Table — SEO target for 1996 / 2001 / 2003 / 2006 queries */}
- <section className="mt-8 overflow-hidden rounded-md border border-kr-border bg-kr-surface">
+ <section className="kr-card mt-8 overflow-hidden rounded-2xl">
  <div className="border-b border-kr-border px-6 py-4">
  <h2 className="text-base font-extrabold text-kr-text sm:text-lg">
  Чи дійсні долари 1996, 2001, 2003 та 2006 року випуску в Україні
@@ -276,7 +276,7 @@ export default async function OldDollarsPage({
  return (
  <div
  key={city.slug}
- className="rounded-md border border-kr-border bg-kr-surface p-6 "
+ className="kr-card rounded-2xl p-6"
  >
  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-kr-border pb-4">
  <div className="flex items-center gap-2">
@@ -341,7 +341,7 @@ export default async function OldDollarsPage({
  })}
  </section>
 
- <p className="mt-8 rounded-md border border-kr-border bg-kr-surface p-4 text-xs leading-relaxed text-kr-muted">
+ <p className="kr-card mt-8 rounded-2xl p-4 text-xs leading-relaxed text-kr-muted">
  Увага: умови прийому зношених купюр та можлива різниця між курсом нових («синіх») і
  старих («білих») банкнот встановлюються безпосередньо касою. Рекомендуємо зателефонувати
  до відділення перед візитом.

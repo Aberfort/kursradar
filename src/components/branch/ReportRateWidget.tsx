@@ -68,7 +68,7 @@ export function ReportRateWidget({
   };
 
   return (
-    <div className="rounded-md border border-kr-border bg-kr-surface p-5 ">
+    <div className="kr-card rounded-2xl p-5 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2">
@@ -133,7 +133,7 @@ export function ReportRateWidget({
               <select
                 value={currencyCode}
                 onChange={(e) => setCurrencyCode(e.target.value as CurrencyCode)}
-                className="mt-1 w-full rounded-md border border-kr-border bg-kr-surface px-3 py-2 text-xs font-medium"
+                className="mt-1 w-full rounded-xl border border-kr-border bg-kr-bg px-3 py-2 text-xs font-medium text-kr-text outline-none focus:border-kr-accent"
               >
                 <option value="USD">USD</option>
                 <option value="EUR">EUR</option>
@@ -151,7 +151,7 @@ export function ReportRateWidget({
                 onChange={(e) =>
                   setReportType(e.target.value as 'mismatch' | 'closed' | 'no_cash')
                 }
-                className="mt-1 w-full rounded-md border border-kr-border bg-kr-surface px-3 py-2 text-xs font-medium"
+                className="mt-1 w-full rounded-xl border border-kr-border bg-kr-bg px-3 py-2 text-xs font-medium text-kr-text outline-none focus:border-kr-accent"
               >
                 <option value="mismatch">На табло інший курс</option>
                 <option value="no_cash">Немає готівки в касі</option>
@@ -170,7 +170,7 @@ export function ReportRateWidget({
               value={comment}
               onChange={(e) => setComment(e.target.value)}
               placeholder="Наприклад: продаж долара фактично 41.95"
-              className="mt-1 w-full rounded-md border border-kr-border bg-kr-surface px-3 py-2 text-xs"
+              className="mt-1 w-full rounded-xl border border-kr-border bg-kr-bg px-3 py-2 text-xs text-kr-text outline-none focus:border-kr-accent"
             />
           </div>
 

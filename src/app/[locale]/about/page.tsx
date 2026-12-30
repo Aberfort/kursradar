@@ -150,7 +150,7 @@ export default async function AboutPage({
  </div>
 
  <div className="grid gap-5 sm:grid-cols-2">
- <div className="rounded-md border border-kr-border bg-kr-surface p-6 sm:p-7">
+ <div className="kr-card rounded-2xl p-6 sm:p-7">
  <div className="flex h-10 w-10 items-center justify-center rounded-md bg-kr-accent text-kr-accent-ink">
  <Building2 className="h-5 w-5" />
  </div>
@@ -165,7 +165,7 @@ export default async function AboutPage({
  </p>
  </div>
 
- <div className="rounded-md border border-kr-border bg-kr-surface p-6 sm:p-7">
+ <div className="kr-card rounded-2xl p-6 sm:p-7">
  <div className="flex h-10 w-10 items-center justify-center rounded-md bg-kr-accent/10 text-kr-accent">
  <Clock className="h-5 w-5" />
  </div>
@@ -179,7 +179,7 @@ export default async function AboutPage({
  </p>
  </div>
 
- <div className="rounded-md border border-kr-border bg-kr-surface p-6 sm:p-7">
+ <div className="kr-card rounded-2xl p-6 sm:p-7">
  <div className="flex h-10 w-10 items-center justify-center rounded-md bg-amber-500/15 text-amber-700">
  <Compass className="h-5 w-5" />
  </div>
@@ -194,7 +194,7 @@ export default async function AboutPage({
  </p>
  </div>
 
- <div className="rounded-md border border-kr-border bg-kr-surface p-6 sm:p-7">
+ <div className="kr-card rounded-2xl p-6 sm:p-7">
  <div className="flex h-10 w-10 items-center justify-center rounded-md bg-kr-accent/100/12 text-kr-accent">
  <Zap className="h-5 w-5" />
  </div>
@@ -211,7 +211,7 @@ export default async function AboutPage({
  </section>
 
  {/* Trust Score Formula & Anti-Fraud Quarantine */}
- <section className="rounded-md border border-kr-border bg-kr-surface p-6 sm:p-8">
+ <section className="kr-card rounded-2xl p-6 sm:p-8">
  <div className="flex flex-wrap items-center justify-between gap-3">
  <div>
  <span className="font-mono text-[11px] font-bold uppercase tracking-widest text-kr-accent">
@@ -303,7 +303,7 @@ export default async function AboutPage({
 
  {/* Live NBU Reference Card */}
  {nbuRates.length > 0 && (
- <div className="rounded-md border border-kr-border bg-kr-surface p-5">
+ <div className="kr-card rounded-2xl p-5">
  <div className="flex items-center justify-between gap-2">
  <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-kr-muted">
  Орієнтир НБУ сьогодні

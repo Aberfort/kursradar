@@ -149,7 +149,7 @@ export default async function NewsArticlePage({
  <span className="truncate font-semibold text-kr-text">{article.title}</span>
  </nav>
 
- <header className="overflow-hidden rounded-md border border-kr-border bg-kr-surface">
+ <header className="kr-card overflow-hidden rounded-2xl">
  {article.imageUrl && (
  <div className="aspect-[1200/630] w-full overflow-hidden border-b border-kr-border bg-kr-surface">
  <img
@@ -190,7 +190,7 @@ export default async function NewsArticlePage({
  </div>
  </header>
 
- <div className="space-y-4 rounded-md border border-kr-border bg-kr-surface p-6 text-[15px] leading-relaxed text-kr-text sm:p-10">
+ <div className="kr-card space-y-4 rounded-2xl p-6 text-[15px] leading-relaxed text-kr-text sm:p-10">
  {blocks.map((block, idx) => {
  if (block.startsWith('## ')) {
  return (

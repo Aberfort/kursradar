@@ -150,8 +150,8 @@ export default async function GuideDetailPage({
         </p>
 
         {/* TL;DR summary box for fast scanning & AI Overviews */}
-        <div className="mt-6 border-l-2 border-l-kr-accent bg-kr-surface px-4 py-3.5">
-          <p className="font-mono text-[11px] font-semibold uppercase tracking-wider text-kr-accent">
+        <div className="mt-6 rounded-2xl border border-kr-accent/30 bg-kr-accent-soft px-5 py-4">
+          <p className="font-mono text-xs font-semibold uppercase tracking-wider text-kr-accent">
             Головне коротко
           </p>
           <p className="mt-1.5 text-sm leading-relaxed text-kr-text">{guide.tldr}</p>
@@ -159,7 +159,7 @@ export default async function GuideDetailPage({
       </header>
 
       {/* Table of Contents */}
-      <nav aria-label="Зміст гайда" className="border-b border-kr-border pb-6">
+      <nav aria-label="Зміст гайда" className="kr-card rounded-2xl p-5 sm:p-6">
         <p className="font-mono text-[11px] uppercase tracking-wider text-kr-muted">
           Зміст матеріалу
         </p>
@@ -209,45 +209,47 @@ export default async function GuideDetailPage({
             )}
 
             {section.table && (
-              <div className="overflow-x-auto border-y border-kr-border">
-                <table className="w-full min-w-[540px] border-collapse text-left text-xs sm:text-sm">
-                  <thead>
-                    <tr className="border-b border-kr-border bg-kr-surface font-mono text-[11px] uppercase tracking-wider text-kr-muted">
-                      {section.table.headers.map((header, idx) => (
-                        <th key={idx} className="px-3.5 py-2.5 font-semibold">
-                          {header}
-                        </th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-kr-border">
-                    {section.table.rows.map((row, rIdx) => (
-                      <tr key={rIdx} className="hover:bg-kr-surface-hover">
-                        {row.map((cell, cIdx) => (
-                          <td
-                            key={cIdx}
-                            className={`px-3.5 py-3 align-top leading-relaxed ${
-                              cIdx === 0 ? 'font-semibold text-kr-text' : 'text-kr-muted'
-                            }`}
-                          >
-                            {cell}
-                          </td>
+              <div className="kr-card overflow-hidden rounded-2xl">
+                <div className="overflow-x-auto">
+                  <table className="w-full min-w-[540px] border-collapse text-left text-xs sm:text-sm">
+                    <thead>
+                      <tr className="border-b border-kr-border bg-kr-surface-muted/60 font-mono text-[11px] uppercase tracking-wider text-kr-muted">
+                        {section.table.headers.map((header, idx) => (
+                          <th key={idx} className="px-4 py-3 font-semibold">
+                            {header}
+                          </th>
                         ))}
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
+                    </thead>
+                    <tbody className="divide-y divide-kr-border">
+                      {section.table.rows.map((row, rIdx) => (
+                        <tr key={rIdx} className="transition hover:bg-kr-surface-hover">
+                          {row.map((cell, cIdx) => (
+                            <td
+                              key={cIdx}
+                              className={`px-4 py-3.5 align-top leading-relaxed ${
+                                cIdx === 0 ? 'font-semibold text-kr-text' : 'text-kr-muted'
+                              }`}
+                            >
+                              {cell}
+                            </td>
+                          ))}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               </div>
             )}
 
             {section.callout && (
               <div
-                className={`border-l-2 bg-kr-surface px-4 py-3.5 ${
+                className={`rounded-2xl border bg-kr-surface px-5 py-4 ${
                   section.callout.tone === 'danger'
-                    ? 'border-l-kr-danger'
+                    ? 'border-kr-danger/40 bg-kr-danger/5'
                     : section.callout.tone === 'accent'
-                      ? 'border-l-kr-accent'
-                      : 'border-l-kr-border'
+                      ? 'border-kr-accent/35 bg-kr-accent-soft'
+                      : 'border-kr-border'
                 }`}
               >
                 <p

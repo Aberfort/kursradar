@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 
 export default function LocaleNotFound() {
  return (
- <section className="mx-auto my-8 max-w-2xl rounded-md border border-kr-border bg-kr-surface p-8 text-center sm:p-12">
+ <section className="kr-card mx-auto my-8 max-w-2xl rounded-2xl p-8 text-center sm:p-12">
  <div className="mx-auto inline-flex items-center gap-2 rounded-full bg-kr-surface px-3.5 py-1 font-mono text-xs font-bold text-kr-accent">
  Помилка 404
  </div>

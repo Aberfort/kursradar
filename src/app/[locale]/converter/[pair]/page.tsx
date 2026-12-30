@@ -282,7 +282,7 @@ export default async function ConverterPairPage({
         </section>
       )}
 
-      <section className="rounded-md border border-kr-border bg-kr-surface p-5">
+      <section className="kr-card rounded-2xl p-5 sm:p-6">
         <h2 className="font-mono text-xs font-bold uppercase tracking-wider text-kr-muted">
           Інші валютні пари
         </h2>

@@ -121,18 +121,18 @@ export default async function NetworkDetailPage({
  <span className="font-semibold text-kr-text">{network.name}</span>
  </nav>
 
- {/* Hero Header (Brandbook #0E1A16 / #C8F169) */}
- <section className="rounded-md border border-kr-border bg-kr-surface p-6 text-kr-text sm:p-8">
+ {/* Hero Header */}
+ <section className="kr-card rounded-2xl p-6 text-kr-text sm:p-8">
  <div className="flex flex-wrap items-start justify-between gap-4">
  <div className="max-w-2xl">
- <span className="font-mono text-[11px] font-bold uppercase tracking-widest text-kr-accent">
+ <span className="inline-flex rounded-full bg-kr-accent-soft px-3 py-1 text-xs font-semibold text-kr-accent">
  Мережа пунктів обміну • {network.branchCount} відділень у {network.cityCount} містах
  </span>
- <h1 className="mt-2 text-2xl font-extrabold tracking-tight text-kr-text sm:text-4xl">
+ <h1 className="mt-3 text-3xl font-bold tracking-tight text-kr-text sm:text-4xl">
  Курс валют у мережі {network.name}
  </h1>
  {network.legalEntity && (
- <p className="mt-2 text-xs text-kr-muted">Юрособа: {network.legalEntity}</p>
+ <p className="mt-2 text-sm text-kr-muted">Юрособа: {network.legalEntity}</p>
  )}
  </div>
 
@@ -142,7 +142,7 @@ export default async function NetworkDetailPage({
  href="https://bank.gov.ua/ua/supervision/ree-pov"
  target="_blank"
  rel="noopener noreferrer"
- className="inline-flex items-center gap-1.5 rounded-md border border-kr-accent/35 bg-kr-accent/12 px-3.5 py-2 text-xs font-bold text-kr-accent"
+ className="inline-flex items-center gap-1.5 rounded-xl border border-kr-accent/35 bg-kr-accent-soft px-3.5 py-2 text-xs font-semibold text-kr-accent"
  >
  <ShieldCheck className="h-4 w-4" />
  Є в реєстрі ПОВ НБУ •{' '}
@@ -158,7 +158,7 @@ export default async function NetworkDetailPage({
  href="https://bank.gov.ua/ua/supervision/ree-pov"
  target="_blank"
  rel="noopener noreferrer"
- className="inline-flex items-center gap-1.5 rounded-md border border-kr-border bg-kr-surface/5 px-3.5 py-2 text-xs font-semibold text-kr-muted"
+ className="inline-flex items-center gap-1.5 rounded-xl border border-kr-border bg-kr-bg px-3.5 py-2 text-xs font-semibold text-kr-muted transition hover:border-kr-accent hover:text-kr-text"
  >
  <Building2 className="h-4 w-4" />
  Реєстр ПОВ НБУ
@@ -177,7 +177,7 @@ export default async function NetworkDetailPage({
  href={network.website}
  target="_blank"
  rel="noopener noreferrer nofollow"
- className="inline-flex items-center gap-1.5 rounded-md bg-kr-accent px-3.5 py-2 text-xs font-extrabold text-kr-accent-ink transition hover:opacity-90"
+ className="kr-press inline-flex items-center gap-1.5 rounded-xl bg-kr-primary px-4 py-2 text-xs font-semibold text-kr-primary-ink hover:opacity-90"
  >
  Офіційний сайт
  <ExternalLink className="h-3.5 w-3.5" />
@@ -188,12 +188,12 @@ export default async function NetworkDetailPage({
  </section>
 
  {/* City-by-city rates table */}
- <section className="space-y-4">
- <h2 className="text-xl font-extrabold text-kr-text">
+ <section className="space-y-5">
+ <h2 className="text-2xl font-bold tracking-tight text-kr-text">
  Актуальні курси та відділення по містах
  </h2>
 
- <div className="grid gap-4 md:grid-cols-2">
+ <div className="grid gap-5 md:grid-cols-2">
  {cityGroups.map((group) => {
  const first = group.branches[0];
  const usd = first?.rates.find((r) => r.currencyCode === 'USD');
@@ -203,13 +203,13 @@ export default async function NetworkDetailPage({
  return (
  <div
  key={group.citySlug}
- className="rounded-md border border-kr-border bg-kr-surface p-5 sm:p-6"
+ className="kr-card rounded-2xl p-5 sm:p-6"
  >
- <div className="flex items-center justify-between gap-2 border-b border-kr-border pb-3">
+ <div className="flex items-center justify-between gap-2 border-b border-kr-border pb-3.5">
  <div>
  <Link
  href={`/${group.citySlug}/usd`}
- className="text-lg font-extrabold text-kr-text hover:text-kr-accent"
+ className="text-lg font-bold text-kr-text transition hover:text-kr-accent"
  >
  {group.cityNameUk}
  </Link>
@@ -219,14 +219,14 @@ export default async function NetworkDetailPage({
  </div>
  <Link
  href={`/${group.citySlug}/usd`}
- className="rounded-md bg-kr-bg px-3 py-1.5 text-xs font-bold text-kr-accent hover:bg-kr-surface"
+ className="kr-press rounded-xl bg-kr-surface-muted px-3 py-1.5 text-xs font-semibold text-kr-accent hover:bg-kr-accent-soft"
  >
  Усі обмінники міста →
  </Link>
  </div>
 
  {/* Snapshot rates */}
- <div className="mt-4 grid grid-cols-3 gap-2">
+ <div className="mt-4 grid grid-cols-3 gap-2.5">
  {[
  { code: 'USD', r: usd },
  { code: 'EUR', r: eur },
@@ -234,17 +234,17 @@ export default async function NetworkDetailPage({
  ].map(({ code, r }) => (
  <div
  key={code}
- className="rounded-md border border-kr-border bg-kr-bg px-3 py-2"
+ className="rounded-xl border border-kr-border bg-kr-bg px-3 py-2.5"
  >
- <span className="block font-mono text-[10px] font-bold text-kr-muted">
+ <span className="block font-mono text-[11px] font-semibold text-kr-muted">
  {code}
  </span>
  {r ? (
- <span className="mt-0.5 block font-mono text-xs font-extrabold tabular-nums text-kr-text">
+ <span className="mt-1 block font-mono text-sm font-bold tabular-nums text-kr-text">
  {formatRate(r.buyRate)} / {formatRate(r.sellRate)}
  </span>
  ) : (
- <span className="mt-0.5 block font-mono text-xs text-kr-muted">—</span>
+ <span className="mt-1 block font-mono text-sm text-kr-muted">—</span>
  )}
  </div>
  ))}
@@ -255,7 +255,7 @@ export default async function NetworkDetailPage({
  {group.branches.map((b) => (
  <li
  key={b.id}
- className="flex items-center justify-between gap-2 rounded-md bg-kr-surface px-3 py-2 text-xs"
+ className="flex items-center justify-between gap-2 rounded-xl border border-kr-border/70 bg-kr-bg px-3.5 py-2.5 text-xs transition hover:border-kr-accent/50"
  >
  <span className="flex items-center gap-1.5 font-medium text-kr-text">
  <MapPin className="h-3.5 w-3.5 shrink-0 text-kr-accent" />
@@ -263,7 +263,7 @@ export default async function NetworkDetailPage({
  </span>
  <Link
  href={`/${b.citySlug}/branch/${b.slug}`}
- className="shrink-0 font-bold text-kr-accent hover:underline"
+ className="shrink-0 font-semibold text-kr-accent hover:underline"
  >
  Детальніше →
  </Link>

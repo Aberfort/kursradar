@@ -68,9 +68,9 @@ export default async function GuidesIndexPage({
         <span className="font-semibold text-kr-text">Гайди</span>
       </nav>
 
-      {/* Swiss Terminal Header */}
-      <section className="border-b border-kr-border pb-8">
-        <p className="font-mono text-[11px] uppercase tracking-wider text-kr-accent">
+      {/* Fintech Header */}
+      <section className="kr-card rounded-2xl p-6 sm:p-8">
+        <p className="inline-flex rounded-full bg-kr-accent-soft px-3 py-1 text-xs font-semibold text-kr-accent">
           Довідник КурсРадар • {guides.length} практичних матеріалів
         </p>
         <h1 className="mt-3 max-w-3xl text-3xl font-bold leading-tight tracking-tight text-kr-text sm:text-4xl">
@@ -82,9 +82,9 @@ export default async function GuidesIndexPage({
         </p>
       </section>
 
-      {/* Guides Grid — Obsidian Grid hairline cards */}
+      {/* Guides Grid */}
       <section aria-label="Список гайдів">
-        <div className="grid gap-6 md:grid-cols-2">
+        <div className="grid gap-5 md:grid-cols-2">
           {guides.map((guide) => {
             const updatedLabel = new Date(guide.updatedAt).toLocaleDateString('uk-UA', {
               day: '2-digit',
@@ -96,16 +96,16 @@ export default async function GuidesIndexPage({
               <Link
                 key={guide.slug}
                 href={guide.href}
-                className="group flex flex-col justify-between border-t border-kr-border bg-kr-surface/40 p-5 transition hover:border-kr-accent hover:bg-kr-surface-hover"
+                className="kr-card-interactive group flex flex-col justify-between rounded-2xl p-6"
               >
                 <div>
-                  <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] text-kr-muted">
-                    <span className="uppercase tracking-wider text-kr-accent">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-kr-muted">
+                    <span className="rounded-full bg-kr-accent-soft px-2.5 py-0.5 font-semibold text-kr-accent">
                       {GUIDE_CATEGORY_LABELS[guide.category]}
                     </span>
                     <div className="flex items-center gap-2">
                       {guide.badge && (
-                        <span className="rounded-md border border-kr-border bg-kr-bg px-2 py-0.5 text-[10px] font-semibold text-kr-text">
+                        <span className="rounded-full border border-kr-border bg-kr-bg px-2.5 py-0.5 text-[11px] font-semibold text-kr-text">
                           {guide.badge}
                         </span>
                       )}
@@ -113,7 +113,7 @@ export default async function GuidesIndexPage({
                     </div>
                   </div>
 
-                  <h2 className="mt-3 text-lg font-bold leading-snug text-kr-text group-hover:text-kr-accent">
+                  <h2 className="mt-3.5 text-lg font-bold leading-snug text-kr-text transition-colors group-hover:text-kr-accent">
                     {guide.title}
                   </h2>
 
@@ -122,10 +122,11 @@ export default async function GuidesIndexPage({
                   </p>
                 </div>
 
-                <div className="mt-5 flex items-center justify-between border-t border-kr-border pt-3.5 font-mono text-xs">
+                <div className="mt-5 flex items-center justify-between border-t border-kr-border pt-3.5 text-xs">
                   <span className="text-kr-muted">Оновлено: {updatedLabel}</span>
-                  <span className="font-semibold text-kr-text group-hover:text-kr-accent">
-                    Читати гайд →
+                  <span className="inline-flex items-center gap-1 font-semibold text-kr-text group-hover:text-kr-accent">
+                    <span>Читати гайд</span>
+                    <span className="transition-transform duration-200 group-hover:translate-x-0.5">→</span>
                   </span>
                 </div>
               </Link>
@@ -135,10 +136,10 @@ export default async function GuidesIndexPage({
       </section>
 
       {/* Commercial Transition Strip */}
-      <section className="border-t border-kr-border pt-6">
+      <section className="kr-card rounded-2xl p-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <p className="font-mono text-[11px] uppercase tracking-wider text-kr-muted">
+            <p className="text-xs font-semibold uppercase tracking-wider text-kr-accent">
               Перейти до живих котирувань
             </p>
             <p className="mt-1 text-sm text-kr-text">
@@ -148,19 +149,19 @@ export default async function GuidesIndexPage({
           <div className="flex flex-wrap gap-2">
             <Link
               href="/kyiv/usd"
-              className="rounded-md bg-kr-accent px-4 py-2 font-mono text-xs font-bold text-kr-accent-ink transition hover:opacity-90"
+              className="kr-press rounded-xl bg-kr-primary px-4 py-2 text-xs font-semibold text-kr-primary-ink hover:opacity-90"
             >
               Курс USD у Києві
             </Link>
             <Link
               href="/converter"
-              className="rounded-md border border-kr-border bg-kr-surface px-4 py-2 font-mono text-xs font-semibold text-kr-text transition hover:border-kr-accent hover:text-kr-accent"
+              className="kr-press rounded-xl border border-kr-border bg-kr-bg px-4 py-2 text-xs font-semibold text-kr-text hover:border-kr-accent hover:text-kr-accent"
             >
               Конвертер валют
             </Link>
             <Link
               href="/banks"
-              className="rounded-md border border-kr-border bg-kr-surface px-4 py-2 font-mono text-xs font-semibold text-kr-text transition hover:border-kr-accent hover:text-kr-accent"
+              className="kr-press rounded-xl border border-kr-border bg-kr-bg px-4 py-2 text-xs font-semibold text-kr-text hover:border-kr-accent hover:text-kr-accent"
             >
               Курси банків
             </Link>

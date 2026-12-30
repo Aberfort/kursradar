@@ -99,7 +99,7 @@ export default async function InformerPage({
  </section>
 
  {/* Trust Badge for Verified Partners */}
- <section className="rounded-md border border-kr-border bg-kr-surface p-6 sm:p-8">
+ <section className="kr-card rounded-2xl p-6 sm:p-8">
  <div className="grid items-center gap-6 lg:grid-cols-12">
  <div className="lg:col-span-7">
  <span className="font-mono text-[11px] font-bold uppercase tracking-widest text-kr-accent">

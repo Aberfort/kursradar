@@ -1,7 +1,6 @@
 import Link from 'next/link';
 import type { BenchmarkDTO, CityDTO } from '@/lib/data/repository';
 import { KursRadarLogo } from '@/components/brand/KursRadarLogo';
-import { ThemeToggle } from '@/components/theme/ThemeToggle';
 import { CityPickerNav } from './CityPickerNav';
 import { HeaderNavLinks } from './HeaderNavLinks';
 
@@ -30,7 +29,6 @@ export function SiteHeader({ cities }: SiteHeaderProps) {
         <div className="flex min-w-0 items-center gap-2 sm:gap-2.5">
           <CityPickerNav cities={cities} />
           <HeaderNavLinks />
-          <ThemeToggle />
         </div>
       </div>
     </header>

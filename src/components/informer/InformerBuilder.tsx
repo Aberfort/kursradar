@@ -44,7 +44,7 @@ export function InformerBuilder({ cities, siteUrl }: InformerBuilderProps) {
  return (
  <div className="grid gap-6 lg:grid-cols-12">
  {/* Left: Settings + Code */}
- <div className="space-y-5 rounded-md border border-kr-border bg-kr-surface p-6 sm:p-8 lg:col-span-7">
+ <div className="kr-card space-y-5 rounded-2xl p-6 sm:p-8 lg:col-span-7">
  <div>
  <span className="font-mono text-[11px] font-bold uppercase tracking-widest text-kr-accent">
  Налаштування
@@ -151,7 +151,7 @@ export function InformerBuilder({ cities, siteUrl }: InformerBuilderProps) {
  </div>
 
  {/* Right: Live Preview */}
- <div className="flex flex-col justify-between rounded-md border border-kr-border bg-kr-surface p-6 sm:p-8 lg:col-span-5">
+ <div className="kr-card flex flex-col justify-between rounded-2xl p-6 sm:p-8 lg:col-span-5">
  <div>
  <span className="font-mono text-[11px] font-bold uppercase tracking-widest text-kr-accent">
  Живий перегляд

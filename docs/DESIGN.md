@@ -1,24 +1,24 @@
-# DESIGN.md — КурсРадар (Modern Fintech Light + Dark)
+# DESIGN.md — КурсРадар (Modern Fintech Dark)
 
 ## 1. Color Tokens (CSS Variables via Tailwind `@theme`)
 
-Тема за замовчуванням — **світла** (`:root`), з перемикачем на **темну** (`html[data-theme="dark"]`).
+Єдина темна фінтех-тема (`:root`, `color-scheme: dark`).
 
-| Token | Light (`:root`) | Dark (`[data-theme="dark"]`) | Usage |
-|---|---|---|---|
-| `--color-kr-bg` | `#F6F8F7` | `#0B0F0E` | Page canvas background |
-| `--color-kr-surface` | `#FFFFFF` | `#131A17` | Cards, header bar, inputs, dropdowns, modals |
-| `--color-kr-surface-muted` | `#EEF2F0` | `#1A231F` | Segmented controls, secondary chips, soft table headers |
-| `--color-kr-surface-hover` | `#F1F5F3` | `#1E2824` | Row hover, secondary button hover |
-| `--color-kr-text` | `#0F172A` | `#F4F6F5` | Primary headings, branch names, exchange rates |
-| `--color-kr-muted` | `#52606D` | `#9BA8A2` | Labels, addresses, timestamps, disclaimers |
-| `--color-kr-primary` | `#111827` | `#F4F6F5` | Primary CTA buttons (Wise-style high-contrast ink) |
-| `--color-kr-primary-ink` | `#FFFFFF` | `#0B0F0E` | Text on `bg-kr-primary` buttons |
-| `--color-kr-accent` | `#047857` | `#22C55E` | Best exchange rate, savings badges, active states, accents |
-| `--color-kr-accent-soft` | `#ECFDF5` | `rgba(34, 197, 94, 0.12)` | Soft highlight for best rate row & savings pills |
-| `--color-kr-accent-ink` | `#FFFFFF` | `#052E16` | Text on `bg-kr-accent` buttons/badges |
-| `--color-kr-border` | `#E2E8F0` | `#26312C` | Card borders, subtle table dividers, input borders |
-| `--color-kr-danger` | `#DC2626` | `#F87171` | Stale data (>24h), rate mismatch badge, validation errors |
+| Token | Value | Usage |
+|---|---|---|
+| `--color-kr-bg` | `#0A0E0D` | Page canvas background |
+| `--color-kr-surface` | `#121916` | Cards, header bar, inputs, dropdowns, modals |
+| `--color-kr-surface-muted` | `#19231F` | Segmented controls, secondary chips, soft table headers |
+| `--color-kr-surface-hover` | `#1E2A25` | Row hover, secondary button hover |
+| `--color-kr-text` | `#F4F6F5` | Primary headings, branch names, exchange rates |
+| `--color-kr-muted` | `#96A59E` | Labels, addresses, timestamps, disclaimers |
+| `--color-kr-primary` | `#F4F6F5` | Primary CTA buttons (high-contrast light ink) |
+| `--color-kr-primary-ink` | `#0A0E0D` | Text on `bg-kr-primary` buttons |
+| `--color-kr-accent` | `#22C55E` | Best exchange rate, savings badges, active states, accents |
+| `--color-kr-accent-soft` | `rgba(34, 197, 94, 0.13)` | Soft highlight for best rate row & savings pills |
+| `--color-kr-accent-ink` | `#052E16` | Text on `bg-kr-accent` buttons/badges |
+| `--color-kr-border` | `#24302B` | Card borders, subtle table dividers, input borders |
+| `--color-kr-danger` | `#F87171` | Stale data (>24h), rate mismatch badge, validation errors |
 
 ## 2. Typography
 

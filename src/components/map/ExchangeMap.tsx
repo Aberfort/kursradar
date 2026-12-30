@@ -33,13 +33,7 @@ interface ExchangeMapProps {
   benchmarks?: BenchmarkDTO[];
 }
 
-const OPENFREEMAP_LIGHT_STYLE = 'https://tiles.openfreemap.org/styles/positron';
 const OPENFREEMAP_DARK_STYLE = 'https://tiles.openfreemap.org/styles/dark';
-
-function getCurrentTheme(): 'light' | 'dark' {
-  if (typeof document === 'undefined') return 'light';
-  return document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
-}
 
 /** Генерує GeoJSON для концентричних радарних кілець 1, 3, 5 км навколо центру */
 function buildRadarRingsGeoJson(lat: number, lng: number) {
@@ -115,11 +109,9 @@ export function ExchangeMap({
   useEffect(() => {
     if (!containerRef.current || mapRef.current || validItems.length === 0) return;
 
-    const initialTheme = getCurrentTheme();
     const map = new maplibregl.Map({
       container: containerRef.current,
-      style:
-        initialTheme === 'dark' ? OPENFREEMAP_DARK_STYLE : OPENFREEMAP_LIGHT_STYLE,
+      style: OPENFREEMAP_DARK_STYLE,
       center: [safeCenterLng, safeCenterLat],
       zoom: safeZoom,
       attributionControl: { compact: true },
@@ -128,9 +120,6 @@ export function ExchangeMap({
     map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
 
     const attachRadarLayers = () => {
-      const dark = getCurrentTheme() === 'dark';
-      const accentColor = dark ? '#22C55E' : '#047857';
-      const haloColor = dark ? '#0B0F0E' : '#FFFFFF';
       const geo = buildRadarRingsGeoJson(ringLat, ringLng);
 
       if (!map.getSource('radar-rings')) {
@@ -140,8 +129,8 @@ export function ExchangeMap({
           type: 'line',
           source: 'radar-rings',
           paint: {
-            'line-color': accentColor,
-            'line-opacity': dark ? 0.32 : 0.4,
+            'line-color': '#22C55E',
+            'line-opacity': 0.32,
             'line-width': 1,
             'line-dasharray': [4, 4],
           },
@@ -160,8 +149,8 @@ export function ExchangeMap({
             'text-allow-overlap': true,
           },
           paint: {
-            'text-color': accentColor,
-            'text-halo-color': haloColor,
+            'text-color': '#22C55E',
+            'text-halo-color': '#0A0E0D',
             'text-halo-width': 1.5,
           },
         });
@@ -169,19 +158,9 @@ export function ExchangeMap({
     };
 
     map.on('style.load', attachRadarLayers);
-
-    const handleThemeChange = (e: Event) => {
-      const next = (e as CustomEvent<'light' | 'dark'>).detail;
-      map.setStyle(
-        next === 'dark' ? OPENFREEMAP_DARK_STYLE : OPENFREEMAP_LIGHT_STYLE
-      );
-    };
-    window.addEventListener('kr-theme-change', handleThemeChange);
-
     mapRef.current = map;
 
     return () => {
-      window.removeEventListener('kr-theme-change', handleThemeChange);
       map.remove();
       mapRef.current = null;
     };

@@ -29,10 +29,10 @@
 Next.js 15 (App Router), React 19, TypeScript (`strict`), Tailwind CSS v4, Drizzle ORM + Supabase PostgreSQL (`node-postgres`), MapLibre GL, grammY, Vercel.
 
 ### Дизайн-система (`docs/DESIGN.md`, `docs/BRANDBOOK.md`)
-- Сайт підтримує **світлу тему за замовчуванням** та **темну тему** (`html[data-theme="dark"]`).
+- Сайт працює в **єдиній темній фінтех-темі** (`:root` у `src/app/globals.css`).
 - Використовуй **тільки** семантичні токени палітри `kr-*`: `bg-kr-bg`, `bg-kr-surface`, `bg-kr-surface-muted`, `bg-kr-surface-hover`, `text-kr-text`, `text-kr-muted`, `bg-kr-primary`, `text-kr-primary-ink`, `text-kr-accent`, `bg-kr-accent`, `bg-kr-accent-soft`, `text-kr-accent-ink`, `border-kr-border`, `text-kr-danger`.
 - **Заборонено:**
-  - сирі неадаптивні класи (`text-slate-900`, `text-slate-800`, `bg-slate-50`, `bg-white`) замість `kr-*` токенів (вони ламають перемикання світлої/темної теми);
+  - сирі неадаптивні класи (`text-slate-900`, `text-slate-800`, `bg-slate-50`, `bg-white`) замість `kr-*` токенів;
   - неконтрастні комбінації на кшталт `bg-kr-accent text-kr-accent` або `bg-kr-accent text-kr-text` (на кнопці `bg-kr-accent` — `text-kr-accent-ink`, на `bg-kr-primary` — `text-kr-primary-ink`);
   - захардкоджені hex-кольори (`bg-[#...]`), неонове світіння, пульсуючі `LIVE`-крапки.
 - Перевіряй мобільний UX (`< 768px`): навігація, таблиці, фільтри та карта мають бути повноцінно доступними зі смартфона.

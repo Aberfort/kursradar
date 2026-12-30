@@ -64,7 +64,7 @@ export default async function ForExchangesPage({
  {/* 3 Honest Tiers */}
  <div className="grid gap-5 lg:grid-cols-3">
  {/* Free */}
- <div className="flex flex-col justify-between rounded-md border border-kr-border bg-kr-surface p-6">
+ <div className="kr-card flex flex-col justify-between rounded-2xl p-6">
  <div>
  <span className="font-mono text-[11px] font-bold uppercase tracking-widest text-kr-accent">
  Базовий
@@ -92,7 +92,7 @@ export default async function ForExchangesPage({
  </div>
  <a
  href={`mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent('Підключення безкоштовного кабінету обмінника')}`}
- className="mt-6 inline-flex items-center justify-center rounded-md border border-kr-border bg-kr-surface px-4 py-2.5 text-xs font-extrabold text-kr-text transition hover:bg-kr-accent hover:text-kr-accent-ink"
+ className="kr-press mt-6 inline-flex items-center justify-center rounded-xl border border-kr-border bg-kr-bg px-4 py-2.5 text-xs font-bold text-kr-text hover:bg-kr-accent hover:text-kr-accent-ink"
  >
  Подати заявку на підключення
  </a>
@@ -138,7 +138,7 @@ export default async function ForExchangesPage({
  </div>
 
  {/* PRO */}
- <div className="flex flex-col justify-between rounded-md border border-kr-border bg-kr-surface p-6">
+ <div className="kr-card flex flex-col justify-between rounded-2xl p-6">
  <div>
  <span className="font-mono text-[11px] font-bold uppercase tracking-widest text-kr-accent">
  Мережам (PRO)
@@ -176,7 +176,7 @@ export default async function ForExchangesPage({
  </div>
  </div>
 
- <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-kr-border bg-kr-surface px-5 py-4 text-xs text-kr-muted">
+ <div className="kr-card flex flex-wrap items-center justify-between gap-3 rounded-2xl px-5 py-4 text-xs text-kr-muted">
  <span>Вже маєте підключений акаунт мережі обмінників?</span>
  <Link
  href="/partner"

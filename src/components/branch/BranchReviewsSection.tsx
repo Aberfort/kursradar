@@ -64,7 +64,7 @@ export function BranchReviewsSection({
  }
 
  return (
- <section className="rounded-md border border-kr-border bg-kr-surface p-6 sm:p-8">
+ <section className="kr-card rounded-2xl p-6 sm:p-8">
  <div className="flex flex-wrap items-center justify-between gap-3">
  <div>
  <span className="font-mono text-[11px] font-bold uppercase tracking-widest text-kr-accent">

@@ -172,7 +172,7 @@ export default async function CrossRatesPage({
 
  <CrossRateCalculator cities={validCities} nbuRates={nbuRates} />
 
- <section className="mt-10 rounded-md border border-kr-border bg-kr-surface p-6 sm:p-8">
+ <section className="kr-card mt-10 rounded-2xl p-6 sm:p-8">
  <h2 className="text-lg font-extrabold text-kr-text">
  Поширені запитання про крос-курси
  </h2>

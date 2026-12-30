@@ -17,10 +17,7 @@ const siteUrl = (
 ).replace(/\/$/, '');
 
 export const viewport: Viewport = {
-  themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#F6F8F7' },
-    { media: '(prefers-color-scheme: dark)', color: '#0B0F0E' },
-  ],
+  themeColor: '#0A0E0D',
 };
 
 export const metadata: Metadata = {
@@ -80,18 +77,11 @@ export default async function LocaleLayout({
   return (
     <html
       lang={locale}
-      data-theme="light"
-      suppressHydrationWarning
       className={`${golosText.variable} ${jetbrainsMono.variable}`}
     >
       <head>
         <link rel="icon" href="/icon.svg" type="image/svg+xml" />
         <link rel="apple-touch-icon" href="/icon-192.png" />
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `(function(){try{var t=localStorage.getItem('kursradar_theme_v1');if(t==='dark'){document.documentElement.dataset.theme='dark';}}catch(e){}})();`,
-          }}
-        />
       </head>
       <body className="flex min-h-screen flex-col bg-kr-bg font-sans text-kr-text antialiased">
         <a

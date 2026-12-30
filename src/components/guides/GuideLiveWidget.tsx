@@ -26,7 +26,7 @@ export async function GuideLiveWidget({ variant }: GuideLiveWidgetProps) {
       : null;
 
     return (
-      <aside className="border-y border-kr-border bg-kr-surface/60 px-5 py-5">
+      <aside className="kr-card rounded-2xl px-6 py-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="font-mono text-[11px] font-semibold uppercase tracking-wider text-kr-accent">
             Живий моніторинг КурсРадар
@@ -104,7 +104,7 @@ export async function GuideLiveWidget({ variant }: GuideLiveWidgetProps) {
   if (!exBuy && !avgBankBuy && !nbuUsd) return null;
 
   return (
-    <aside className="border-y border-kr-border bg-kr-surface/60 px-5 py-5">
+    <aside className="kr-card rounded-2xl px-6 py-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="font-mono text-[11px] font-semibold uppercase tracking-wider text-kr-accent">
           Живе порівняння USD / UAH зараз (Київ vs банки)
@@ -129,7 +129,7 @@ export async function GuideLiveWidget({ variant }: GuideLiveWidgetProps) {
           </thead>
           <tbody className="divide-y divide-kr-border font-mono tabular-nums">
             {exBuy && exSell && (
-              <tr className="border-l-2 border-l-kr-accent bg-kr-surface/80">
+              <tr className="bg-kr-accent-soft">
                 <td className="py-2.5 pr-3 pl-2 font-sans font-semibold text-kr-text">
                   Найкращі обмінники (Київ)
                 </td>

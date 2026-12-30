@@ -85,7 +85,7 @@ export function CurrencyConverterClient({
  return (
  <div className="space-y-8">
  {/* Main Interactive Converter Card */}
- <section className="relative overflow-hidden rounded-md border border-kr-border bg-kr-surface p-6 text-kr-text sm:p-8">
+ <section className="kr-card relative overflow-hidden rounded-2xl p-6 text-kr-text sm:p-8">
  <div
  aria-hidden="true"
  className="pointer-events-none absolute -top-24 -right-24 h-72 w-72 rounded-full bg-kr-accent/10 blur-3xl"
@@ -312,7 +312,7 @@ export function CurrencyConverterClient({
  </section>
 
  {/* Quick SEO Reference Table (1, 10, 50, 100, 500, 1000, 5000) */}
- <section className="rounded-md border border-kr-border bg-kr-surface p-6 sm:p-8">
+ <section className="kr-card rounded-2xl p-6 sm:p-8">
  <h2 className="text-xl font-extrabold tracking-tight text-kr-text">
  Таблиця конвертації {currencyCode} у гривню (UAH)
  </h2>
