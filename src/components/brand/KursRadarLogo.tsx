@@ -51,7 +51,7 @@ export function KursRadarLogo({ className = 'h-9 w-9' }: { className?: string })
         />
         <circle cx="28.5" cy="11.5" r="2.2" fill="#FFFFFF" />
       </g>
-      <circle cx="20" cy="20" r="2.8" fill="#22C55E" />
+      <circle cx="20" cy="20" r="2.8" fill="#22C55E" className="kr-radar-dot" />
     </svg>
   );
 }

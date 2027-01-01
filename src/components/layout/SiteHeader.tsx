@@ -12,7 +12,7 @@ interface SiteHeaderProps {
 
 export function SiteHeader({ cities }: SiteHeaderProps) {
   return (
-    <header className="sticky top-0 z-40 border-b border-kr-border bg-kr-surface shadow-xs">
+    <header className="sticky top-0 z-40 border-b border-kr-border bg-kr-surface/80 backdrop-blur-md shadow-xs">
       <div className="relative mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6">
         <Link href="/" className="group flex shrink-0 items-center gap-2.5">
           <KursRadarLogo className="h-9 w-9 shrink-0 transition-transform duration-300 group-hover:scale-105" />

@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { RateHistoryPointDTO } from '@/lib/data/repository';
 import { formatRate } from '@/lib/utils';
 
@@ -13,9 +13,9 @@ interface RateHistoryChartProps {
   history365?: RateHistoryPointDTO[];
 }
 
-const W = 760;
+const DEFAULT_W = 1080;
 const H = 260;
-const PAD = { top: 24, right: 58, bottom: 34, left: 12 };
+const PAD = { top: 24, right: 56, bottom: 34, left: 10 };
 
 const CURRENCY_SYMBOLS: Record<string, string> = {
   USD: '$',
@@ -104,6 +104,27 @@ export function RateHistoryChart({
 }: RateHistoryChartProps) {
   const [range, setRange] = useState<7 | 30 | 90 | 365>(30);
   const [hoverIdx, setHoverIdx] = useState<number | null>(null);
+  const [chartWidth, setChartWidth] = useState<number>(DEFAULT_W);
+  const chartContainerRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const el = chartContainerRef.current;
+    if (!el) return;
+
+    const updateWidth = () => {
+      const next = Math.max(320, Math.round(el.clientWidth));
+      if (next > 0) setChartWidth(next);
+    };
+
+    updateWidth();
+
+    if (typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(() => updateWidth());
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  const W = chartWidth;
 
   const data = useMemo(() => {
     if (range === 7) return history7;
@@ -176,7 +197,7 @@ export function RateHistoryChart({
       xTickIndices,
       baseLineY,
     };
-  }, [data, hasData]);
+  }, [data, hasData, W]);
 
   const first = data[0];
   const last = data[data.length - 1];
@@ -279,10 +300,13 @@ export function RateHistoryChart({
           Історія курсу ще накопичується. Зрізи зберігаються автоматично кожні 30 хвилин.
         </div>
       ) : (
-        <div className="mt-5">
+        <div ref={chartContainerRef} className="mt-5 w-full min-w-0">
           <svg
+            width="100%"
+            height={H}
             viewBox={`0 0 ${W} ${H}`}
-            className="h-[230px] w-full cursor-crosshair select-none sm:h-[260px]"
+            preserveAspectRatio="xMidYMid meet"
+            className="block h-[230px] w-full cursor-crosshair select-none sm:h-[260px]"
             role="img"
             aria-label={`Графік динаміки курсу ${currencyCode} ${locationLabel}`}
             onMouseLeave={() => setHoverIdx(null)}
@@ -322,8 +346,13 @@ export function RateHistoryChart({
               );
             })}
 
-            {/* Soft area fill under Buy curve */}
-            <path d={chart.buyArea} fill={`url(#buyAreaGrad-${currencyCode})`} />
+            {/* Soft area fill under Buy curve (delayed fade-in 250ms) */}
+            <path
+              key={`area-${range}`}
+              d={chart.buyArea}
+              fill={`url(#buyAreaGrad-${currencyCode})`}
+              className="kr-chart-area"
+            />
 
             {/* Average dotted line */}
             <path
@@ -385,34 +414,50 @@ export function RateHistoryChart({
               );
             })()}
 
-            {/* Hover vertical guide & active dots */}
+            {/* Smooth Hover vertical guide & active dots */}
             {hoverIdx != null && (
-              <g>
+              <g
+                style={{
+                  transition: 'opacity 140ms ease',
+                }}
+              >
                 <line
-                  x1={chart.sellPts[hoverIdx].x}
-                  x2={chart.sellPts[hoverIdx].x}
+                  x1={0}
+                  x2={0}
                   y1={PAD.top}
                   y2={chart.baseLineY}
                   stroke="var(--kr-text)"
-                  strokeOpacity="0.28"
+                  strokeOpacity="0.32"
                   strokeWidth="1.2"
                   strokeDasharray="3 3"
+                  style={{
+                    transform: `translateX(${chart.sellPts[hoverIdx].x}px)`,
+                    transition: 'transform 110ms var(--kr-ease-out)',
+                  }}
                 />
                 <circle
-                  cx={chart.sellPts[hoverIdx].x}
-                  cy={chart.sellPts[hoverIdx].y}
+                  cx={0}
+                  cy={0}
                   r="5.5"
                   fill="var(--kr-danger)"
                   stroke="var(--kr-surface)"
                   strokeWidth="2"
+                  style={{
+                    transform: `translate(${chart.sellPts[hoverIdx].x}px, ${chart.sellPts[hoverIdx].y}px)`,
+                    transition: 'transform 110ms var(--kr-ease-out)',
+                  }}
                 />
                 <circle
-                  cx={chart.buyPts[hoverIdx].x}
-                  cy={chart.buyPts[hoverIdx].y}
+                  cx={0}
+                  cy={0}
                   r="5.5"
                   fill="var(--kr-accent)"
                   stroke="var(--kr-surface)"
                   strokeWidth="2"
+                  style={{
+                    transform: `translate(${chart.buyPts[hoverIdx].x}px, ${chart.buyPts[hoverIdx].y}px)`,
+                    transition: 'transform 110ms var(--kr-ease-out)',
+                  }}
                 />
               </g>
             )}

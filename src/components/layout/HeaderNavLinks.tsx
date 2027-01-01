@@ -76,7 +76,7 @@ export function HeaderNavLinks() {
         <nav
           id="mobile-nav-menu"
           aria-label="Мобільна навігація"
-          className="kr-card absolute inset-x-0 top-full z-50 rounded-b-2xl border-t-0 px-4 py-4 md:hidden"
+          className="kr-card kr-dropdown-in absolute inset-x-0 top-full z-50 rounded-b-2xl border-t-0 px-4 py-4 md:hidden"
         >
           <div className="grid grid-cols-2 gap-2">
             {NAV_ITEMS.map((item) => {

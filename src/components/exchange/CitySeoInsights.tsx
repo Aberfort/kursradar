@@ -241,7 +241,7 @@ export function CitySeoInsights({
  {faqs.map((item) => (
  <details
  key={item.q}
- className="group rounded-xl border border-kr-border bg-kr-bg/60 px-4 py-3.5 transition open:border-kr-accent/40 open:bg-kr-surface"
+ className="kr-details group rounded-xl border border-kr-border bg-kr-bg/60 px-4 py-3.5 transition open:border-kr-accent/40 open:bg-kr-surface"
  open={false}
  >
  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-sm font-semibold text-kr-text transition-colors hover:text-kr-accent sm:text-base">

@@ -48,7 +48,7 @@ const ExchangeMap = dynamic(
  {
  ssr: false,
  loading: () => (
- <div className="kr-card flex h-[480px] w-full items-center justify-center rounded-2xl text-sm font-medium text-kr-muted">
+ <div className="kr-card kr-shimmer flex h-[480px] w-full items-center justify-center rounded-2xl text-sm font-medium text-kr-muted">
  Завантаження векторної карти...
  </div>
  ),
@@ -463,10 +463,10 @@ export function CityExchangeExplorer({
  </div>
 
  {/* Main Control & Filter Bar */}
- <div className="kr-card rounded-2xl p-5 sm:p-6">
- <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+ <div className="kr-card rounded-2xl p-4 sm:p-5">
+ <div className="flex flex-col gap-3 lg:flex-row lg:flex-nowrap lg:items-center lg:justify-between lg:gap-2.5">
  {/* Currency Tabs */}
- <div className="flex flex-wrap items-center gap-1.5">
+ <div className="flex flex-wrap items-center gap-1 lg:shrink-0 lg:flex-nowrap">
  {currencies.map((c) => {
  const active = c.code === currency;
  return (
@@ -488,7 +488,7 @@ export function CityExchangeExplorer({
  : `/${city.slug}/${c.code.toLowerCase()}`
  );
  }}
- className={`rounded-xl px-4 py-2 font-mono text-sm font-bold transition ${
+ className={`whitespace-nowrap rounded-xl px-2.5 py-2 font-mono text-xs font-bold transition xl:px-3 xl:text-sm ${
  active
  ? 'bg-kr-primary text-kr-primary-ink'
  : 'bg-kr-surface-muted text-kr-muted hover:text-kr-text'
@@ -501,12 +501,12 @@ export function CityExchangeExplorer({
  </div>
 
  {/* Operation + Amount Calculator + Presets */}
- <div className="flex flex-wrap items-center gap-2.5">
- <div className="inline-flex rounded-xl bg-kr-surface-muted p-1">
+ <div className="flex flex-wrap items-center gap-2 lg:flex-nowrap lg:justify-end">
+ <div className="inline-flex shrink-0 rounded-xl bg-kr-surface-muted p-1">
  <button
  type="button"
  onClick={() => setOperation('buy')}
- className={`cursor-pointer rounded-lg px-3.5 py-2 text-sm font-semibold transition ${
+ className={`cursor-pointer whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-semibold transition xl:px-3 xl:text-sm ${
  operation === 'buy'
  ? 'bg-kr-surface text-kr-text shadow-xs'
  : 'text-kr-muted hover:text-kr-text'
@@ -517,7 +517,7 @@ export function CityExchangeExplorer({
  <button
  type="button"
  onClick={() => setOperation('sell')}
- className={`cursor-pointer rounded-lg px-3.5 py-2 text-sm font-semibold transition ${
+ className={`cursor-pointer whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-semibold transition xl:px-3 xl:text-sm ${
  operation === 'sell'
  ? 'bg-kr-surface text-kr-text shadow-xs'
  : 'text-kr-muted hover:text-kr-text'
@@ -527,30 +527,30 @@ export function CityExchangeExplorer({
  </button>
  </div>
 
- <div className="relative flex items-center">
- <Calculator className="pointer-events-none absolute left-3.5 h-4 w-4 text-kr-muted" />
+ <div className="relative flex shrink-0 items-center">
+ <Calculator className="pointer-events-none absolute left-3 h-3.5 w-3.5 text-kr-muted" />
  <input
  type="number"
  min={0}
- step={100}
+ step="any"
  value={amountInput}
  onChange={(e) => setAmountInput(e.target.value)}
  placeholder="Сума"
  aria-label="Сума обміну"
- className="w-36 rounded-xl border border-kr-border bg-kr-bg py-2.5 pr-3 pl-10 font-mono text-base font-bold tabular-nums text-kr-text outline-none transition focus:border-kr-accent focus:bg-kr-surface"
+ className="w-24 rounded-xl border border-kr-border bg-kr-bg py-2 pr-2.5 pl-8 font-mono text-sm font-bold tabular-nums text-kr-text outline-none transition focus:border-kr-accent focus:bg-kr-surface xl:w-28"
  />
- <span className="ml-2 font-mono text-xs font-bold text-kr-muted">
+ <span className="ml-1.5 font-mono text-xs font-bold text-kr-muted">
  {activeCurrencyMeta.code}
  </span>
  </div>
 
- <div className="hidden items-center gap-1.5 xl:flex">
+ <div className="hidden shrink-0 items-center gap-1 xl:flex">
  {PRESET_AMOUNTS.map((preset) => (
  <button
  key={preset}
  type="button"
  onClick={() => setAmountInput(String(preset))}
- className={`cursor-pointer rounded-lg px-2.5 py-2 font-mono text-xs font-semibold transition ${
+ className={`cursor-pointer rounded-lg px-2 py-1.5 font-mono text-xs font-semibold transition ${
  parsedAmount === preset
  ? 'bg-kr-primary text-kr-primary-ink'
  : 'bg-kr-surface-muted text-kr-muted hover:text-kr-text'
@@ -565,13 +565,13 @@ export function CityExchangeExplorer({
  type="button"
  onClick={handleDetectLocation}
  disabled={geoLoading}
- className={`inline-flex cursor-pointer items-center gap-1.5 rounded-xl px-4 py-2.5 text-sm font-semibold transition ${
+ className={`inline-flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-2 text-xs font-semibold transition xl:px-3.5 xl:text-sm ${
  userLocation
  ? 'border border-kr-accent/40 bg-kr-accent-soft text-kr-accent'
  : 'bg-kr-primary text-kr-primary-ink hover:opacity-90'
  }`}
  >
- <LocateFixed className="h-4 w-4" />
+ <LocateFixed className="h-3.5 w-3.5 xl:h-4 xl:w-4" />
  {geoLoading
  ? 'Визначаємо...'
  : userLocation

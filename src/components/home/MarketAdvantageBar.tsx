@@ -61,18 +61,22 @@ export function MarketAdvantageBar({ benchmarks, summaries }: MarketAdvantageBar
   const symbol = ccy === 'USD' ? '$' : '€';
 
   return (
-    <section>
+    <section className="kr-reveal">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-kr-accent">
-            Живе порівняння • {refCity?.city.nameUk ?? 'Київ'}
+          <p className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-kr-accent">
+            <span className="relative flex h-2 w-2 shrink-0" aria-hidden="true">
+              <span className="kr-live-ping absolute inline-flex h-full w-full rounded-full bg-kr-accent" />
+              <span className="relative inline-flex h-2 w-2 rounded-full bg-kr-accent" />
+            </span>
+            <span>Живе порівняння • {refCity?.city.nameUk ?? 'Київ'}</span>
           </p>
           <h2 className="mt-1 text-2xl font-bold tracking-tight text-kr-text">
             Каси обмінників проти банків
           </h2>
         </div>
 
-        {/* Interactive Controls: City + Currency + Sample Amount */}
+        {/* Interactive Controls: Unified active pill style across City + Currency + Sample Amount */}
         <div className="flex flex-wrap items-center gap-2">
           {topSummaries.length > 1 && (
             <div className="inline-flex flex-wrap rounded-xl bg-kr-surface-muted p-1">
@@ -83,10 +87,10 @@ export function MarketAdvantageBar({ benchmarks, summaries }: MarketAdvantageBar
                     key={s.city.slug}
                     type="button"
                     onClick={() => setCitySlug(s.city.slug)}
-                    className={`kr-press cursor-pointer rounded-lg px-2.5 py-1 text-xs font-semibold ${
+                    className={`kr-press cursor-pointer rounded-lg border px-2.5 py-1 text-xs font-semibold ${
                       active
-                        ? 'bg-kr-surface text-kr-text shadow-2xs'
-                        : 'text-kr-muted hover:text-kr-text'
+                        ? 'border-kr-accent/40 bg-kr-accent-soft text-kr-accent shadow-2xs'
+                        : 'border-transparent text-kr-muted hover:text-kr-text'
                     }`}
                   >
                     {s.city.nameUk}
@@ -102,10 +106,10 @@ export function MarketAdvantageBar({ benchmarks, summaries }: MarketAdvantageBar
                 key={code}
                 type="button"
                 onClick={() => setCcy(code)}
-                className={`kr-press cursor-pointer rounded-lg px-3 py-1 font-mono text-xs font-bold ${
+                className={`kr-press cursor-pointer rounded-lg border px-3 py-1 font-mono text-xs font-bold ${
                   ccy === code
-                    ? 'bg-kr-primary text-kr-primary-ink shadow-2xs'
-                    : 'text-kr-muted hover:text-kr-text'
+                    ? 'border-kr-accent/40 bg-kr-accent-soft text-kr-accent shadow-2xs'
+                    : 'border-transparent text-kr-muted hover:text-kr-text'
                 }`}
               >
                 {code}
@@ -119,10 +123,10 @@ export function MarketAdvantageBar({ benchmarks, summaries }: MarketAdvantageBar
                 key={a}
                 type="button"
                 onClick={() => setAmount(a)}
-                className={`kr-press cursor-pointer rounded-lg px-2.5 py-1 font-mono text-xs font-semibold tabular-nums ${
+                className={`kr-press cursor-pointer rounded-lg border px-2.5 py-1 font-mono text-xs font-semibold tabular-nums ${
                   amount === a
-                    ? 'bg-kr-surface text-kr-accent shadow-2xs'
-                    : 'text-kr-muted hover:text-kr-text'
+                    ? 'border-kr-accent/40 bg-kr-accent-soft text-kr-accent shadow-2xs'
+                    : 'border-transparent text-kr-muted hover:text-kr-text'
                 }`}
               >
                 {symbol}
@@ -134,10 +138,10 @@ export function MarketAdvantageBar({ benchmarks, summaries }: MarketAdvantageBar
       </div>
 
       <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {/* Card 1: Best Exchanger */}
+        {/* Card 1: Best Exchanger (Level 3 Spotlight) */}
         <Link
           href={`/${refCity?.city.slug ?? 'kyiv'}/${ccy.toLowerCase()}`}
-          className="kr-card-interactive group relative overflow-hidden rounded-2xl border-kr-accent/40 bg-kr-accent-soft p-5"
+          className="kr-card-spotlight group relative overflow-hidden rounded-2xl p-5"
         >
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-semibold uppercase tracking-wider text-kr-accent">
@@ -150,7 +154,8 @@ export function MarketAdvantageBar({ benchmarks, summaries }: MarketAdvantageBar
             className="kr-pop mt-2 font-mono text-2xl font-bold tabular-nums text-kr-accent"
           >
             {bestCashBuy ? formatRate(bestCashBuy) : '—'} /{' '}
-            {bestCashSell ? formatRate(bestCashSell) : '—'} ₴
+            {bestCashSell ? formatRate(bestCashSell) : '—'}{' '}
+            <span className="text-[0.76em] font-medium opacity-75">₴</span>
           </p>
           <div className="mt-3 flex flex-wrap items-center gap-2">
             {diffOnAmount != null && diffOnAmount > 0 ? (
@@ -181,7 +186,14 @@ export function MarketAdvantageBar({ benchmarks, summaries }: MarketAdvantageBar
             key={`${ccy}-nbu`}
             className="kr-pop mt-2 font-mono text-2xl font-bold tabular-nums text-kr-text"
           >
-            {nbu ? `${formatRate(nbu.buyRate)} ₴` : '—'}
+            {nbu ? (
+              <>
+                {formatRate(nbu.buyRate)}{' '}
+                <span className="text-[0.76em] font-medium opacity-70">₴</span>
+              </>
+            ) : (
+              '—'
+            )}
           </p>
           <span className="mt-3 block text-xs text-kr-muted">
             {nbu && bestCashSell != null
@@ -205,13 +217,26 @@ export function MarketAdvantageBar({ benchmarks, summaries }: MarketAdvantageBar
             key={`${ccy}-pb`}
             className="kr-pop mt-2 font-mono text-2xl font-bold tabular-nums text-kr-text"
           >
-            {pb ? `${formatRate(pb.buyRate)} / ${formatRate(pb.sellRate)} ₴` : '—'}
+            {pb ? (
+              <>
+                {formatRate(pb.buyRate)} / {formatRate(pb.sellRate)}{' '}
+                <span className="text-[0.76em] font-medium opacity-70">₴</span>
+              </>
+            ) : (
+              '—'
+            )}
           </p>
-          <span className="mt-3 block text-xs text-kr-muted">
-            {pb && bestCashSell != null && pb.sellRate > bestCashSell
-              ? `+${formatUah(Math.round((pb.sellRate - bestCashSell) * amount))} ₴ дорожче на ${symbol}${amount.toLocaleString('uk-UA')}`
-              : 'Касовий курс банку'}
-          </span>
+          <div className="mt-3">
+            {pb && bestCashSell != null && pb.sellRate > bestCashSell ? (
+              <span className="inline-flex items-center rounded-full bg-kr-danger/10 px-2.5 py-1 text-xs font-semibold text-kr-danger">
+                +{formatUah(Math.round((pb.sellRate - bestCashSell) * amount))} ₴ дорожче на{' '}
+                {symbol}
+                {amount.toLocaleString('uk-UA')}
+              </span>
+            ) : (
+              <span className="block text-xs text-kr-muted">Касовий курс банку</span>
+            )}
+          </div>
         </Link>
 
         {/* Card 4: Monobank */}
@@ -223,17 +248,22 @@ export function MarketAdvantageBar({ benchmarks, summaries }: MarketAdvantageBar
             <span className="text-xs font-semibold uppercase tracking-wider text-kr-muted">
               Monobank (картка)
             </span>
-            <ArrowUpRight className="h-4 w-4 text-kr-muted transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-kr-accent" />
+            <ArrowUpRight className="h-4 w-4 text-kr-muted transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-kr-text" />
           </div>
           <p
             key={`${ccy}-mono`}
             className="kr-pop mt-2 font-mono text-2xl font-bold tabular-nums text-kr-text"
           >
-            {mono
-              ? `${formatRate(mono.buyRate)} / ${formatRate(mono.sellRate)} ₴`
-              : '—'}
+            {mono ? (
+              <>
+                {formatRate(mono.buyRate)} / {formatRate(mono.sellRate)}{' '}
+                <span className="text-[0.76em] font-medium opacity-70">₴</span>
+              </>
+            ) : (
+              '—'
+            )}
           </p>
-          <span className="mt-3 inline-block text-xs font-semibold text-kr-accent group-hover:underline">
+          <span className="mt-3 inline-block text-xs font-semibold text-kr-muted transition-colors group-hover:text-kr-text group-hover:underline">
             Порівняти в конвертері →
           </span>
         </Link>

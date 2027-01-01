@@ -46,8 +46,8 @@ export function HeroCityQuickJump({ cities }: HeroCityQuickJumpProps) {
   }, []);
 
   return (
-    <div className="mt-7 space-y-4">
-      <div className="relative max-w-lg">
+    <div className="mt-7 min-w-0 max-w-full space-y-3.5">
+      <div className="relative w-full max-w-xl">
         <Search className="pointer-events-none absolute top-1/2 left-4 h-4 w-4 -translate-y-1/2 text-kr-muted" />
         <input
           ref={inputRef}
@@ -63,7 +63,7 @@ export function HeroCityQuickJump({ cities }: HeroCityQuickJumpProps) {
             }
           }}
           placeholder="Знайти місто (Київ, Львів, Харків, Одеса...)"
-          className="w-full rounded-2xl border border-kr-border bg-kr-surface py-3.5 pr-12 pl-11 text-sm font-medium text-kr-text shadow-xs outline-none transition placeholder:text-kr-muted hover:border-kr-accent/45 focus:border-kr-accent focus:ring-2 focus:ring-kr-accent/15"
+          className="w-full min-w-0 rounded-2xl border border-kr-border bg-kr-surface py-3.5 pr-11 pl-11 text-sm font-medium text-kr-text shadow-xs outline-none transition placeholder:text-kr-muted hover:border-kr-accent/45 focus:border-kr-accent focus:ring-2 focus:ring-kr-accent/15"
         />
         {query ? (
           <button
@@ -110,15 +110,15 @@ export function HeroCityQuickJump({ cities }: HeroCityQuickJumpProps) {
         )}
       </div>
 
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex max-w-xl flex-wrap items-center gap-1.5 sm:gap-2">
         {topCities.map((city) => (
           <Link
             key={city.slug}
             href={`/${city.slug}/usd`}
-            className="kr-press group inline-flex items-center gap-1.5 rounded-full border border-kr-border bg-kr-surface px-3.5 py-1.5 text-sm font-medium text-kr-text shadow-2xs hover:border-kr-accent hover:text-kr-accent"
+            className="kr-press group inline-flex items-center gap-1.5 rounded-full border border-kr-border bg-kr-surface px-2.5 py-1.5 text-xs font-medium text-kr-text shadow-2xs hover:border-kr-accent hover:text-kr-accent sm:px-3 sm:text-[13px]"
           >
             <span>{city.nameUk}</span>
-            <span className="rounded-full bg-kr-surface-muted px-1.5 py-0.5 font-mono text-[11px] font-semibold tabular-nums text-kr-muted transition-colors group-hover:bg-kr-accent-soft group-hover:text-kr-accent">
+            <span className="rounded-full bg-kr-surface-muted px-1.5 py-0.5 font-mono text-[10px] font-semibold tabular-nums text-kr-muted transition-colors group-hover:bg-kr-accent-soft group-hover:text-kr-accent">
               {city.branchCount}
             </span>
           </Link>
@@ -126,7 +126,7 @@ export function HeroCityQuickJump({ cities }: HeroCityQuickJumpProps) {
 
         <Link
           href="/cities"
-          className="kr-press group inline-flex items-center gap-1 rounded-full bg-kr-surface-muted px-3.5 py-1.5 text-sm font-semibold text-kr-accent hover:bg-kr-accent-soft"
+          className="kr-press group inline-flex items-center gap-1 rounded-full bg-kr-surface-muted px-3 py-1.5 text-xs font-semibold text-kr-accent hover:bg-kr-accent-soft sm:text-[13px]"
         >
           <span>Усі {cities.length} міст</span>
           <span className="transition-transform duration-200 group-hover:translate-x-0.5">→</span>

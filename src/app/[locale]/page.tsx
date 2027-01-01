@@ -145,11 +145,15 @@ export default async function HomePage({
       />
       {/* Modern Fintech Hero — головний фокус на конвертері та швидкому виборі міста */}
       <section className="kr-hero-stage pt-2 pb-4 lg:pt-5">
-        <div className="grid items-center gap-10 lg:grid-cols-12 lg:gap-12">
+        <div className="grid min-w-0 max-w-full items-center gap-8 sm:gap-10 lg:grid-cols-12 lg:gap-12">
           {/* Left column */}
-          <div className="kr-enter lg:col-span-6">
-            <div className="inline-flex flex-wrap items-center gap-2 rounded-full border border-kr-accent/25 bg-kr-accent-soft px-3.5 py-1.5 text-xs font-semibold text-kr-accent">
-              <RadarCrosshair className="h-3.5 w-3.5" />
+          <div className="min-w-0 max-w-full lg:col-span-6">
+            <div className="inline-flex max-w-full flex-wrap items-center gap-2 rounded-full border border-kr-accent/25 bg-kr-accent-soft px-3.5 py-1.5 text-xs font-semibold text-kr-accent">
+              <span className="relative flex h-2 w-2 shrink-0" aria-hidden="true">
+                <span className="kr-live-ping absolute inline-flex h-full w-full rounded-full bg-kr-accent" />
+                <span className="relative inline-flex h-2 w-2 rounded-full bg-kr-accent" />
+              </span>
+              <RadarCrosshair className="h-3.5 w-3.5 shrink-0" />
               <span>
                 {cities.length} міст • {totalBranches} ліцензованих кас
               </span>
@@ -158,7 +162,7 @@ export default async function HomePage({
               )}
             </div>
 
-            <h1 className="mt-5 text-4xl font-bold leading-[1.08] tracking-tight text-kr-text sm:text-5xl">
+            <h1 className="mt-5 break-words text-[2rem] font-bold leading-[1.1] tracking-tight text-kr-text sm:text-5xl sm:leading-[1.08]">
               Готівковий курс валют в обмінниках{' '}
               <span className="text-kr-accent">поруч із вами</span>
             </h1>
@@ -201,7 +205,7 @@ export default async function HomePage({
           </div>
 
           {/* Right interactive converter column */}
-          <div className="kr-enter kr-delay-1 lg:col-span-6">
+          <div className="min-w-0 max-w-full lg:col-span-6">
             <HeroInstantConverter
               cities={cities}
               currencies={currencies}
@@ -227,14 +231,16 @@ export default async function HomePage({
       />
 
       {/* Official Bank Rates Summary */}
-      <BanksSummaryBlock
-        benchmarks={benchmarks}
-        bankBranchCount={bankBranchCount}
-        bestExchangerUsd={bestExchangerUsd}
-      />
+      <div className="kr-reveal">
+        <BanksSummaryBlock
+          benchmarks={benchmarks}
+          bankBranchCount={bankBranchCount}
+          bestExchangerUsd={bestExchangerUsd}
+        />
+      </div>
 
       {/* Evergreen Practical Guides — ключовий SEO-хаб */}
-      <section>
+      <section className="kr-reveal">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <p className="text-xs font-semibold uppercase tracking-wider text-kr-accent">
@@ -268,7 +274,7 @@ export default async function HomePage({
                     </span>
                     <span>{guide.readingMinutes} хв</span>
                   </div>
-                  <h3 className="mt-3.5 line-clamp-2 text-base font-bold leading-snug text-kr-text transition-colors group-hover:text-kr-accent">
+                  <h3 className="mt-3.5 line-clamp-3 text-base font-bold leading-snug text-kr-text transition-colors group-hover:text-kr-accent">
                     {guide.title}
                   </h3>
                   <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-kr-muted">
@@ -286,7 +292,7 @@ export default async function HomePage({
 
       {/* Latest Market News */}
       {latestNews.length > 0 && (
-        <section>
+        <section className="kr-reveal">
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
               <p className="text-xs font-semibold uppercase tracking-wider text-kr-muted">
@@ -342,7 +348,7 @@ export default async function HomePage({
 
       {/* Latest User Reviews */}
       {latestReviews.length > 0 && (
-        <section>
+        <section className="kr-reveal">
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
               <p className="text-xs font-semibold uppercase tracking-wider text-kr-muted">
@@ -391,7 +397,7 @@ export default async function HomePage({
       )}
 
       {/* Methodology Strip */}
-      <section className="kr-card rounded-2xl p-6 sm:p-8">
+      <section className="kr-card kr-reveal rounded-2xl p-6 sm:p-8">
         <div className="grid gap-6 md:grid-cols-3">
           <div>
             <p className="font-mono text-xs font-semibold uppercase tracking-wider text-kr-accent">

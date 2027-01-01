@@ -91,6 +91,7 @@ export function ExchangeMap({
   const userMarkerRef = useRef<maplibregl.Marker | null>(null);
   const [showBanks, setShowBanks] = useState(false);
   const [selectedBankBranch, setSelectedBankBranch] = useState<BankBranchDTO | null>(null);
+  const [mapReady, setMapReady] = useState(false);
 
   const validItems = items.filter(
     (item) =>
@@ -157,12 +158,17 @@ export function ExchangeMap({
       }
     };
 
-    map.on('style.load', attachRadarLayers);
+    map.on('style.load', () => {
+      attachRadarLayers();
+      setMapReady(true);
+    });
+    map.on('load', () => setMapReady(true));
     mapRef.current = map;
 
     return () => {
       map.remove();
       mapRef.current = null;
+      setMapReady(false);
     };
   }, [safeCenterLat, safeCenterLng, safeZoom]);
 
@@ -310,6 +316,18 @@ export function ExchangeMap({
   return (
     <div className="kr-card relative h-full min-h-[480px] w-full overflow-hidden rounded-2xl">
       <div ref={containerRef} className="h-full w-full" />
+
+      {/* Dark shimmer skeleton while map tiles initialize (CLS = 0) */}
+      <div
+        aria-hidden="true"
+        className={`kr-shimmer pointer-events-none absolute inset-0 z-10 flex items-center justify-center transition-opacity duration-300 ${
+          mapReady ? 'opacity-0' : 'opacity-100'
+        }`}
+      >
+        <span className="rounded-xl border border-kr-border bg-kr-surface/90 px-3.5 py-2 font-mono text-xs font-medium text-kr-muted">
+          Завантаження карти...
+        </span>
+      </div>
 
       {/* Top overlay legend + bank layer toggle */}
       <div className="absolute top-3 left-3 z-20 flex flex-wrap items-center gap-1.5">

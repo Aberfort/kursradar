@@ -85,7 +85,7 @@ export function CurrencyConverterClient({
  return (
  <div className="space-y-8">
  {/* Main Interactive Converter Card */}
- <section className="kr-card relative overflow-hidden rounded-2xl p-6 text-kr-text sm:p-8">
+ <section className="kr-card-elevated relative overflow-hidden rounded-2xl p-6 text-kr-text sm:p-8">
  <div
  aria-hidden="true"
  className="pointer-events-none absolute -top-24 -right-24 h-72 w-72 rounded-full bg-kr-accent/10 blur-3xl"

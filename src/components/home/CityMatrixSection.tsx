@@ -79,7 +79,7 @@ export function CityMatrixSection({
     }, [summaries]);
 
   return (
-    <section>
+    <section className="kr-reveal">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-xs font-semibold uppercase tracking-wider text-kr-muted">
@@ -165,15 +165,19 @@ export function CityMatrixSection({
           </p>
         </div>
       ) : (
-        <div className="kr-card mt-6 overflow-hidden rounded-2xl">
+        <div className="kr-card relative mt-6 overflow-hidden rounded-2xl">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute top-0 right-0 bottom-0 z-10 w-8 bg-gradient-to-l from-kr-surface to-transparent md:hidden"
+          />
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[700px] text-left">
+            <table className="w-full min-w-[580px] text-left md:min-w-[700px]">
               <thead>
                 <tr className="border-b border-kr-border bg-kr-surface-muted/60 text-xs font-semibold uppercase tracking-wider text-kr-muted">
                   <th className="py-3.5 pr-4 pl-5">Місто</th>
                   <th className="px-3 py-3.5 text-right">USD купівля</th>
                   <th className="px-3 py-3.5 text-right">USD продаж</th>
-                  <th className="px-3 py-3.5 text-right">Опт USD</th>
+                  <th className="hidden px-3 py-3.5 text-right md:table-cell">Опт USD</th>
                   <th className="px-3 py-3.5 text-right">EUR продаж</th>
                   <th className="px-3 py-3.5 text-right">PLN продаж</th>
                   <th className="px-3 py-3.5 text-right">Спред</th>
@@ -182,18 +186,31 @@ export function CityMatrixSection({
               </thead>
               <tbody className="divide-y divide-kr-border">
                 {visible.map(
-                  ({
-                    city,
-                    bestUsdBuy,
-                    bestUsdSell,
-                    bestUsdWholesaleSell,
-                    bestEurSell,
-                    bestPlnSell,
-                    spread,
-                  }) => (
+                  (
+                    {
+                      city,
+                      bestUsdBuy,
+                      bestUsdSell,
+                      bestUsdWholesaleSell,
+                      bestEurSell,
+                      bestPlnSell,
+                      spread,
+                    },
+                    idx
+                  ) => {
+                    const isNewlyRevealed =
+                      expanded && !isSearching && initialLimit !== null && idx >= initialLimit;
+                    const revealDelay = isNewlyRevealed
+                      ? `${Math.min((idx - initialLimit) * 20, 200)}ms`
+                      : undefined;
+
+                    return (
                     <tr
                       key={city.slug}
-                      className="group transition hover:bg-kr-surface-hover"
+                      style={revealDelay ? { animationDelay: revealDelay } : undefined}
+                      className={`group transition hover:bg-kr-surface-hover ${
+                        isNewlyRevealed ? 'kr-enter' : ''
+                      }`}
                     >
                       <td className="py-4 pr-4 pl-5">
                         <div className="flex flex-wrap items-center gap-2">
@@ -231,7 +248,7 @@ export function CityMatrixSection({
                           {bestUsdSell ? formatRate(bestUsdSell) : '—'}
                         </span>
                       </td>
-                      <td className="px-3 py-4 text-right font-mono text-sm tabular-nums text-kr-muted">
+                      <td className="hidden px-3 py-4 text-right font-mono text-sm tabular-nums text-kr-muted md:table-cell">
                         {bestUsdWholesaleSell ? formatRate(bestUsdWholesaleSell) : '—'}
                       </td>
                       <td className="px-3 py-4 text-right font-mono text-base tabular-nums text-kr-text">
@@ -273,7 +290,8 @@ export function CityMatrixSection({
                         </Link>
                       </td>
                     </tr>
-                  )
+                  );
+                  }
                 )}
               </tbody>
             </table>

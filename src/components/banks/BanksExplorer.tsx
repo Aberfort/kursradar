@@ -59,6 +59,7 @@ export function BanksExplorer({
   const [citySlug, setCitySlug] = useState<string>('kyiv');
   const [bankFilter, setBankFilter] = useState<string>('all');
   const [selectedBranchId, setSelectedBranchId] = useState<number | null>(null);
+  const [mapReady, setMapReady] = useState(false);
 
   const mapContainerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
@@ -114,11 +115,14 @@ export function BanksExplorer({
       attributionControl: { compact: true },
     });
     map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
+    map.on('load', () => setMapReady(true));
+    map.on('style.load', () => setMapReady(true));
     mapRef.current = map;
 
     return () => {
       map.remove();
       mapRef.current = null;
+      setMapReady(false);
     };
   }, [selectedCity]);
 
@@ -387,6 +391,16 @@ export function BanksExplorer({
           {/* Карта */}
           <div className="relative h-[420px] overflow-hidden rounded-xl border border-kr-border bg-kr-surface lg:col-span-7">
             <div ref={mapContainerRef} className="h-full w-full" />
+            <div
+              aria-hidden="true"
+              className={`kr-shimmer pointer-events-none absolute inset-0 z-10 flex items-center justify-center transition-opacity duration-300 ${
+                mapReady ? 'opacity-0' : 'opacity-100'
+              }`}
+            >
+              <span className="rounded-xl border border-kr-border bg-kr-surface/90 px-3.5 py-2 font-mono text-xs font-medium text-kr-muted">
+                Завантаження карти...
+              </span>
+            </div>
 
             {selectedBranch && (
               <div className="absolute bottom-3 left-3 right-3 z-10 rounded-lg border border-kr-border bg-kr-bg/95 p-3 shadow-lg">

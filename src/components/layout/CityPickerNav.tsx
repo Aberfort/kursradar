@@ -190,7 +190,7 @@ export function CityPickerNav({ cities }: CityPickerNavProps) {
           <span className="hidden xl:inline">Усі міста</span>
           <span className="font-mono text-xs text-kr-muted">({cities.length})</span>
           <ChevronDown
-            className={`h-4 w-4 text-kr-muted transition-transform ${open ? 'rotate-180' : ''}`}
+            className={`h-4 w-4 text-kr-muted transition-transform duration-200 ${open ? 'rotate-180' : ''}`}
           />
         </button>
       </nav>
@@ -200,7 +200,7 @@ export function CityPickerNav({ cities }: CityPickerNavProps) {
         <div
           role="dialog"
           aria-label="Підтвердження міста"
-          className="kr-card absolute top-full right-0 z-50 mt-2.5 w-76 rounded-2xl p-4 text-kr-text"
+          className="kr-card kr-dropdown-in absolute top-full right-0 z-50 mt-2.5 w-76 rounded-2xl p-4 text-kr-text"
         >
           <div className="flex items-start justify-between gap-2">
             <div>
@@ -240,7 +240,7 @@ export function CityPickerNav({ cities }: CityPickerNavProps) {
       )}
 
       {open && (
-        <div className="kr-card absolute top-full right-0 z-50 mt-2.5 w-76 overflow-hidden rounded-2xl sm:w-84">
+        <div className="kr-card kr-dropdown-in absolute top-full right-0 z-50 mt-2.5 w-76 overflow-hidden rounded-2xl sm:w-84">
           <div className="border-b border-kr-border p-3">
             <div className="relative">
               <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-kr-muted" />
@@ -266,7 +266,7 @@ export function CityPickerNav({ cities }: CityPickerNavProps) {
             </div>
           </div>
 
-          <div className="max-h-76 overflow-y-auto divide-y divide-kr-border/60">
+          <div className="kr-scroll-fade-b max-h-76 overflow-y-auto divide-y divide-kr-border/60 pb-4">
             {filteredCities.length === 0 ? (
               <p className="px-4 py-6 text-center text-sm text-kr-muted">
                 Місто «{query}» ще не додано.
