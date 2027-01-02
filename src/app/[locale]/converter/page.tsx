@@ -9,9 +9,9 @@ import { buildBreadcrumbJsonLd, buildPageMetadata, safeJsonLd } from '@/lib/seo'
 export const revalidate = 1800;
 
 export const metadata: Metadata = buildPageMetadata({
- title: 'Конвертер валют онлайн — курс НБУ, банків та обмінників України',
+ title: 'Конвертер валют онлайн — реальний курс обмінників і НБУ',
  description:
- 'Онлайн конвертер долара (USD), євро (EUR), злотого (PLN), фунта (GBP) та франка (CHF) у гривню за реальним готівковим курсом обмінників України, НБУ, ПриватБанку та Monobank.',
+ 'Переведіть долар (USD), євро (EUR), злотий (PLN), фунт і франк у гривню за живим курсом обмінників, НБУ, ПриватБанку та Monobank. Порівняння по 30 містах.',
  path: '/converter',
 });
 

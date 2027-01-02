@@ -19,6 +19,14 @@ const SINGULAR_LABEL_UK: Record<CurrencyCode, string> = {
   CHF: 'франк',
 };
 
+const TITLE_UNIT_UK: Record<CurrencyCode, string> = {
+  USD: 'Долар',
+  EUR: 'Євро',
+  PLN: 'Злотий',
+  GBP: 'Фунт',
+  CHF: 'Франк',
+};
+
 const QUICK_AMOUNTS: Record<CurrencyCode, number[]> = {
   USD: [1, 5, 10, 50, 100, 500, 1000],
   EUR: [1, 5, 10, 50, 100, 500, 1000],
@@ -65,25 +73,29 @@ export async function generateMetadata({
   );
   const { bestBuy, bestSell } = pickReferenceRates(cityRates[matched.code] ?? []);
   const unitWord = SINGULAR_LABEL_UK[matched.code];
+  const titleUnit = TITLE_UNIT_UK[matched.code];
   const headlineRate = bestBuy ?? nbu?.buyRate ?? bestSell;
 
-  const rawTitle = headlineRate
-    ? `1 ${unitWord} (${currency.code}) в грн = ${formatRate(headlineRate)} ₴ — конвертер`
-    : `1 ${unitWord} (${currency.code}) в гривнях — конвертер сьогодні`;
+  const rawTitle =
+    bestBuy && bestSell
+      ? `${titleUnit} в грн: курс ${formatRate(bestBuy)}/${formatRate(bestSell)} ₴ — конвертер ${currency.code}`
+      : headlineRate
+        ? `${titleUnit} в грн сьогодні: ${formatRate(headlineRate)} ₴ — конвертер ${currency.code}`
+        : `${titleUnit} (${currency.code}) в гривнях сьогодні — курс та конвертер`;
 
   const hundredVal = headlineRate
     ? Math.round(headlineRate * 100).toLocaleString('uk-UA')
     : null;
-  const thousandVal = headlineRate
-    ? Math.round(headlineRate * 1000).toLocaleString('uk-UA')
-    : null;
 
-  const rawDesc = headlineRate
-    ? `1 ${unitWord} (${currency.code}) сьогодні = ${formatRate(headlineRate)} ₴${nbu ? ` (НБУ: ${formatRate(nbu.buyRate)} ₴)` : ''}. 100 ${currency.code} = ${hundredVal} ₴, 1 000 ${currency.code} = ${thousandVal} ₴. Порівняння обмінників по містах.`
-    : `Переведіть ${currency.nameUk} (${currency.code}) у гривню за реальним курсом обмінників та НБУ. Порівняння по містах України.`;
+  const rawDesc =
+    bestBuy && bestSell
+      ? `Конвертер ${currency.nameGenitiveUk} (${currency.code}) в гривню сьогодні: купівля ${formatRate(bestBuy)} ₴, продаж ${formatRate(bestSell)} ₴${nbu ? `, НБУ ${formatRate(nbu.buyRate)} ₴` : ''}. 100 ${currency.code} = ${hundredVal} ₴. Порівняйте обмінники та банки онлайн.`
+      : headlineRate
+        ? `1 ${unitWord} (${currency.code}) в гривнях сьогодні = ${formatRate(headlineRate)} ₴${nbu ? ` (НБУ: ${formatRate(nbu.buyRate)} ₴)` : ''}. 100 ${currency.code} = ${hundredVal} ₴. Порівняйте обмінники та банки онлайн.`
+        : `Переведіть ${currency.nameUk} (${currency.code}) у гривню за реальним курсом обмінників, банків та НБУ. Порівняння по 30 містах України.`;
 
   return buildPageMetadata({
-    title: truncateAtWord(rawTitle, 58),
+    title: truncateAtWord(rawTitle, 56),
     description: truncateAtWord(rawDesc, 158),
     path: `/converter/${matched.slug}`,
   });
@@ -199,7 +211,7 @@ export default async function ConverterPairPage({
           1 {currency.code} = {bestBuy ? formatRate(bestBuy) : nbu ? formatRate(nbu.buyRate) : '—'} ₴
         </span>
         <h1 className="mt-1 text-2xl font-bold tracking-tight text-kr-text sm:text-4xl">
-          1 {unitWord} ({currency.code}) в гривнях сьогодні — конвертер
+          {TITLE_UNIT_UK[matched.code]} ({currency.code}) в гривнях сьогодні — курс та конвертер
         </h1>
         <p className="mt-2 max-w-2xl text-sm leading-relaxed text-kr-muted">
           Актуальний перерахунок {currency.nameGenitiveUk} ({currency.code}) у гривню за живими

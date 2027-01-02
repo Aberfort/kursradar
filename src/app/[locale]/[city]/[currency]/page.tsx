@@ -43,18 +43,18 @@ export async function generateMetadata({
 
   const rawTitle =
     maxBuy && minSell
-      ? `Курс ${currency.nameGenitiveUk} (${currency.code}) ${city.nameLocativeUk}: обмінники ${formatRate(maxBuy)}/${formatRate(minSell)} ₴`
+      ? `Курс ${currency.nameGenitiveUk} ${city.nameLocativeUk} сьогодні: ${formatRate(maxBuy)}/${formatRate(minSell)} ₴`
       : minSell
-        ? `Курс ${currency.nameGenitiveUk} (${currency.code}) в обмінниках ${city.nameLocativeUk} — від ${formatRate(minSell)} ₴`
-        : `Курс ${currency.nameGenitiveUk} (${currency.code}) в обмінниках ${city.nameLocativeUk}`;
+        ? `Курс ${currency.nameGenitiveUk} ${city.nameLocativeUk} сьогодні — від ${formatRate(minSell)} ₴`
+        : `Курс ${currency.nameGenitiveUk} (${currency.code}) ${city.nameLocativeUk} сьогодні`;
 
   const rawDesc =
     maxBuy && minSell
-      ? `Готівковий курс ${currency.nameGenitiveUk} (${currency.code}) в обмінниках ${city.nameLocativeUk} сьогодні: здати до ${formatRate(maxBuy)} ₴, купити від ${formatRate(minSell)} ₴. Роздріб і опт на карті (${activeRates.length} кас), час перевірки.`
-      : `Актуальний готівковий курс ${currency.nameGenitiveUk} (${currency.code}) в обмінниках ${city.nameLocativeUk}: роздріб та опт, пункти обміну поруч на карті та індекс актуальності.`;
+      ? `Обмінники ${city.nameLocativeUk} сьогодні: здати ${currency.code} до ${formatRate(maxBuy)} ₴, купити від ${formatRate(minSell)} ₴. Порівняйте ${activeRates.length} кас на карті, оптові курси та графік роботи.`
+      : `Актуальний готівковий курс ${currency.nameGenitiveUk} (${currency.code}) в обмінниках ${city.nameLocativeUk} сьогодні: роздріб та опт, пункти обміну поруч на карті та час перевірки.`;
 
   return buildPageMetadata({
-    title: truncateAtWord(rawTitle, 56),
+    title: truncateAtWord(rawTitle, 58),
     description: truncateAtWord(rawDesc, 158),
     path: `/${city.slug}/${currency.code.toLowerCase()}`,
   });
